@@ -1,4 +1,4 @@
-// Aurea simgesi: bordo zemin + beyaz, çizgisel "A" (kullanıcının el çizimi temel alındı).
+// Aurea simgesi: koyu bordo zemin, beyaz serif "A" ve etrafında ince halka.
 // Kullanım: swift mac/icon.swift <çıktı.png> <boyut> <mac|full>
 //   mac  → macOS tarzı: kenarlarda boşluk, yuvarlak köşeli kare, hafif gölge
 //   full → web/iPhone için tam kare (iOS köşeleri kendisi yuvarlar)
@@ -28,34 +28,33 @@ let shape = macStyle ? CGPath(roundedRect: body, cornerWidth: 185, cornerHeight:
 if macStyle {   // macOS simgelerindeki yumuşak gölge
     ctx.saveGState()
     ctx.setShadow(offset: CGSize(width: 0, height: 12), blur: 28, color: CGColor(gray: 0, alpha: 0.30))
-    ctx.addPath(shape); ctx.setFillColor(rgb(0x6a1832)); ctx.fillPath()
+    ctx.addPath(shape); ctx.setFillColor(rgb(0x5c122a)); ctx.fillPath()
     ctx.restoreGState()
 }
 ctx.saveGState()
 ctx.addPath(shape); ctx.clip()
-let grad = CGGradient(colorsSpace: cs, colors: [rgb(0x9a2c4d), rgb(0x7b1e3a), rgb(0x4d0f23)] as CFArray,
-                      locations: [0, 0.5, 1])!
-ctx.drawLinearGradient(grad, start: CGPoint(x: body.minX, y: body.minY),
-                       end: CGPoint(x: body.maxX, y: body.maxY), options: [])
+ctx.setFillColor(rgb(0x5c122a)); ctx.fill(body)
 ctx.restoreGState()
 
-// "A": iki bacak + sol ayaktan sağ yukarı uzanan çapraz çizgi
+// Halka + serif "A" (eski simgedeki düzen, 512'lik tasarımın 2 katı)
 let scale: CGFloat = macStyle ? 0.80 : 1.0
 ctx.translateBy(x: 512, y: 512); ctx.scaleBy(x: scale, y: scale); ctx.translateBy(x: -512, y: -512)
 
-let apex = CGPoint(x: 466, y: 314)
-let leftFoot = CGPoint(x: 306, y: 710)
-let rightFoot = CGPoint(x: 626, y: 710)
-let barEnd = CGPoint(x: 719, y: 372)
+ctx.setStrokeColor(CGColor(gray: 1, alpha: 0.5))
+ctx.setLineWidth(20)
+ctx.strokeEllipse(in: CGRect(x: 512 - 340, y: 512 - 340, width: 680, height: 680))
 
-ctx.setStrokeColor(CGColor(gray: 1, alpha: 1))
-ctx.setLineWidth(34)
-ctx.setLineCap(.round)
-ctx.setLineJoin(.round)
-ctx.move(to: leftFoot); ctx.addLine(to: apex); ctx.addLine(to: rightFoot)
-ctx.strokePath()
-ctx.move(to: leftFoot); ctx.addLine(to: barEnd)
-ctx.strokePath()
+// Metin çizimi için y eksenini geri çevir
+ctx.saveGState()
+ctx.translateBy(x: 0, y: 1024); ctx.scaleBy(x: 1, y: -1)
+NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+let font = NSFont(name: "Georgia", size: 500) ?? NSFont.systemFont(ofSize: 500)
+let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.white]
+let str = NSAttributedString(string: "A", attributes: attrs)
+let w = str.size().width
+// Büyük harf yüksekliğine göre tam ortaya hizala
+str.draw(at: CGPoint(x: 512 - w / 2, y: 512 - font.capHeight / 2 + font.descender))
+ctx.restoreGState()
 
 let img = ctx.makeImage()!
 let rep = NSBitmapImageRep(cgImage: img)
