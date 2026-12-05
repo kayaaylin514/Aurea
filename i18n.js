@@ -25,7 +25,7 @@ window.I18N = (() => {
       // takvim
       "cal.prevMonth": "Önceki ay", "cal.nextMonth": "Sonraki ay", "cal.today": "Bugün",
       "cal.weekdays": ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"],
-      "todo.title": "Bugün Yapılacaklar", "todo.ph": "Yeni madde ekle…", "todo.add": "Ekle", "todo.empty": "Liste boş. Yukarıdan ekleyebilirsin.", "todo.fromCal": "Takvimden (Görevler)", "shop.title": "Alınacaklar", "shop.ph": "Alınacak bir şey ekle…", "shop.empty": "Alınacak bir şey yok.", "shop.clear": "Alınanları temizle",
+      "todo.title": "Yapılacaklar", "todo.ph": "Yeni madde ekle…", "todo.add": "Ekle", "todo.empty": "Liste boş. Yukarıdan ekleyebilirsin.", "todo.fromCal": "Takvimden (Görevler)", "shop.title": "Alınacaklar", "shop.ph": "Alınacak bir şey ekle…", "shop.empty": "Alınacak bir şey yok.", "shop.clear": "Alınanları temizle",
       "cal.add": "+ Ekle", "cal.empty": "Bu gün için bir kayıt yok.",
       "cal.newEvent": "Yeni kayıt", "cal.editEvent": "Kaydı düzenle",
       "cal.eventTitle": "Başlık", "cal.eventTitlePh": "Ne var?", "cal.date": "Tarih", "cal.time": "Başlangıç saati", "cal.endTime": "Bitiş saati", "cal.endBeforeStart": "Bitiş saati başlangıçtan sonra olmalı.",
