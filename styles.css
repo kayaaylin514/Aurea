@@ -255,12 +255,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- Dark theme (bordo tonları korunur) ---------- */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  /* Karanlık tema da bordo: zeminler bordo-siyah, vurgu koyu zeminde okunabilen bordo */
-  --bg: #160c10;
-  --surface: #21121a;
-  --ink: #f2ecee;
-  --muted: #a3949a;
-  --line: #3a1f2a;
+  /* Karanlık tema: zemin tamamen siyah, vurgular bordo */
+  --bg: #000000;
+  --surface: #121212;
+  --ink: #f2f2f2;
+  --muted: #a0a0a0;
+  --line: #2a2a2a;
   --accent: #a52c4c;
   --accent-soft: #3a1622;
   --shadow: 0 6px 24px rgba(0, 0, 0, 0.45);

@@ -367,7 +367,7 @@
   // Hücre arka planları aydınlık temada beyaza, karanlık temada koyu zemine doğru açılır.
   const monthColors = () => {
     const dark = document.documentElement.dataset.theme === "dark";
-    const base = dark ? [33, 18, 26] : [255, 255, 255];
+    const base = dark ? [18, 18, 18] : [255, 255, 255];
     return Array.from({ length: 12 }, (_, i) => {
       const k = i / 11;
       const from = dark ? [142, 46, 74] : [214, 158, 175], to = dark ? [58, 10, 28] : [92, 18, 42];

@@ -132,12 +132,12 @@
 /* Dark theme */
 :root[data-theme="dark"] #view-wellness {
   --w-head: #5c122a;
-  --w-sub: #2a141c;
-  --w-bg: #21121a;
-  --w-ink: #f2ecee;
-  --w-muted: #a3949a;
+  --w-sub: #1c1c1c;
+  --w-bg: #121212;
+  --w-ink: #f2f2f2;
+  --w-muted: #a0a0a0;
   --w-acc: #a52c4c;
-  --w-box: #160c10;
+  --w-box: #000000;
   --w-today: #3a1622;
 }
 :root[data-theme="dark"] .wy-title { background: #5c122a; }
