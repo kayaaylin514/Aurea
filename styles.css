@@ -255,16 +255,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- Dark theme (bordo tonları korunur) ---------- */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #141012;
-  --surface: #1e181a;
-  --ink: #f3e9ec;
-  --muted: #a8969b;
-  --line: #3a2c31;
-  --accent: #c9577b;
-  --accent-soft: #3a1f28;
+  /* Karanlık tema da bordo: zeminler bordo-siyah, vurgu koyu zeminde okunabilen bordo */
+  --bg: #160c10;
+  --surface: #21121a;
+  --ink: #f2ecee;
+  --muted: #a3949a;
+  --line: #3a1f2a;
+  --accent: #a52c4c;
+  --accent-soft: #3a1622;
   --shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
 }
-:root[data-theme="dark"] .brand { background-image: linear-gradient(135deg, #f2b3c5, #c9577b 50%, #8e2a4a); }
+:root[data-theme="dark"] .brand { background-image: linear-gradient(135deg, #b23a58, #a52c4c 50%, #7b1e3a); }
 :root[data-theme="dark"] .btn-danger { border-color: #ef6b62; color: #ef6b62; }
 :root[data-theme="dark"] .d-x.confirm { background: #c4362c; }
 

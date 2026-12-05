@@ -68,12 +68,13 @@
 .fc3 { background: #f8ebe6; color: #7a3b2e; }
 .fc4 { background: #ede3ea; color: #5a2d4a; }
 .fc5 { background: #f6e0e8; color: #8e2a4a; }
-:root[data-theme="dark"] .fc0 { background: #3a1f28; color: #f2b3c5; }
-:root[data-theme="dark"] .fc1 { background: #44202d; color: #e9a7b9; }
-:root[data-theme="dark"] .fc2 { background: #33272b; color: #d9c2c8; }
-:root[data-theme="dark"] .fc3 { background: #3b2520; color: #eab9a8; }
-:root[data-theme="dark"] .fc4 { background: #33232f; color: #ddb3cf; }
-:root[data-theme="dark"] .fc5 { background: #46202f; color: #f0a8c0; }
+/* Karanlık temada kategori etiketleri: farklı bordo zeminler, açık yazı */
+:root[data-theme="dark"] .fc0 { background: #4a1426; color: #f2ecee; }
+:root[data-theme="dark"] .fc1 { background: #5c122a; color: #f2ecee; }
+:root[data-theme="dark"] .fc2 { background: #33232a; color: #e6dde0; }
+:root[data-theme="dark"] .fc3 { background: #3e1a20; color: #f2ecee; }
+:root[data-theme="dark"] .fc4 { background: #3a1830; color: #f2ecee; }
+:root[data-theme="dark"] .fc5 { background: #6b1a35; color: #f2ecee; }
 
 /* Detail */
 .wo-detail { width: min(760px, calc(100vw - 24px)); }

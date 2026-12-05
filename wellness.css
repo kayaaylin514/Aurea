@@ -131,13 +131,13 @@
 
 /* Dark theme */
 :root[data-theme="dark"] #view-wellness {
-  --w-head: #4a2330;
-  --w-sub: #2a1d22;
-  --w-bg: #1e181a;
-  --w-ink: #f3e9ec;
-  --w-muted: #a8969b;
-  --w-acc: #c9577b;
-  --w-box: #141012;
-  --w-today: #3d2029;
+  --w-head: #5c122a;
+  --w-sub: #2a141c;
+  --w-bg: #21121a;
+  --w-ink: #f2ecee;
+  --w-muted: #a3949a;
+  --w-acc: #a52c4c;
+  --w-box: #160c10;
+  --w-today: #3a1622;
 }
-:root[data-theme="dark"] .wy-title { background: #6b1a35; }
+:root[data-theme="dark"] .wy-title { background: #5c122a; }

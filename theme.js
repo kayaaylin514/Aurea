@@ -8,7 +8,7 @@
   function apply() {
     document.documentElement.dataset.theme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = theme === "dark" ? "#141012" : "#ffffff";
+    if (meta) meta.content = theme === "dark" ? "#160c10" : "#ffffff";
     document.querySelectorAll("[data-theme-toggle]").forEach((b) => {
       b.textContent = theme === "dark" ? "☀️" : "🌙";
       if (window.I18N) b.setAttribute("aria-label", I18N.t(theme === "dark" ? "theme.toLight" : "theme.toDark"));
