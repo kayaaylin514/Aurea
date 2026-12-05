@@ -2,12 +2,12 @@
   color-scheme: light;
   --bg: #ffffff;
   --surface: #ffffff;
-  --ink: #2b2620;
-  --muted: #8a8172;
-  --line: #ece4d4;
-  --gold: #b8913a;
-  --gold-soft: #f3e8cc;
-  --shadow: 0 6px 24px rgba(80, 60, 20, 0.08);
+  --ink: #2a1f22;
+  --muted: #857479;
+  --line: #eee1e4;
+  --accent: #7b1e3a;
+  --accent-soft: #f7e7ec;
+  --shadow: 0 6px 24px rgba(90, 20, 40, 0.08);
   --radius: 18px;
 }
 
@@ -35,7 +35,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   font-weight: 600;
   letter-spacing: .04em;
   margin: 0;
-  background: linear-gradient(135deg, #e6c879, var(--gold) 50%, #8f6b22);
+  background: linear-gradient(135deg, #b5476a, var(--accent) 50%, #4d0f23);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .hero-date { color: var(--muted); text-transform: uppercase; letter-spacing: .15em; font-size: 12px; margin: 0; }
@@ -47,7 +47,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   padding: 24px; text-align: left; display: flex; flex-direction: column; gap: 4px;
   box-shadow: var(--shadow); transition: transform .15s, border-color .15s;
 }
-.tile:hover { transform: translateY(-2px); border-color: var(--gold); }
+.tile:hover { transform: translateY(-2px); border-color: var(--accent); }
 .tile-icon { font-size: 30px; }
 .tile-title { font-family: "Cormorant Garamond", serif; font-size: 26px; font-weight: 600; }
 .tile-sub { color: var(--muted); font-size: 13px; }
@@ -60,7 +60,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   width: 100%; padding: 12px 16px; border-radius: 999px; border: 1px solid var(--line);
   background: var(--surface); color: var(--ink); font: inherit; margin-bottom: 20px;
 }
-.search:focus { outline: 2px solid var(--gold-soft); border-color: var(--gold); }
+.search:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
 
 /* Recipe cards */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
@@ -69,21 +69,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
   overflow: hidden; text-align: left; padding: 0; box-shadow: var(--shadow);
   transition: transform .15s, border-color .15s;
 }
-.card:hover { transform: translateY(-3px); border-color: var(--gold); }
+.card:hover { transform: translateY(-3px); border-color: var(--accent); }
 .card-art {
   height: 150px; overflow: hidden; display: grid; place-items: center; font-size: 52px;
-  background: linear-gradient(135deg, var(--gold-soft), transparent);
+  background: linear-gradient(135deg, var(--accent-soft), transparent);
 }
 .card-body { padding: 14px 16px 16px; }
 .card-name { font-family: "Cormorant Garamond", serif; font-size: 22px; font-weight: 600; margin: 0 0 6px; line-height: 1.15; }
 .card-meta { color: var(--muted); font-size: 13px; display: flex; gap: 12px; flex-wrap: wrap; }
 
 /* Buttons */
-.btn-gold {
-  background: var(--gold); color: #fff; border: 0; border-radius: 999px; padding: 10px 18px; font-weight: 600;
+.btn-primary {
+  background: var(--accent); color: #fff; border: 0; border-radius: 999px; padding: 10px 18px; font-weight: 600;
 }
 .btn-ghost { background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 10px 18px; }
-.btn-danger { background: transparent; border: 1px solid #c0573f; color: #c0573f; border-radius: 999px; padding: 10px 18px; }
+.btn-danger { background: transparent; border: 1px solid #b3261e; color: #b3261e; border-radius: 999px; padding: 10px 18px; }
 
 /* Tab bar */
 .tabbar {
@@ -99,16 +99,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
   display: flex; flex-direction: column; align-items: center; font-size: 12px; color: var(--muted);
 }
 .tab span { font-size: 20px; line-height: 1.2; }
-.tab.active { background: var(--gold-soft); color: var(--ink); font-weight: 600; }
+.tab.active { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
 
 /* Dialogs */
 .sheet {
   border: 0; border-radius: 24px; padding: 0; width: min(640px, calc(100vw - 32px));
   max-height: calc(100vh - 48px); background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
 }
-.sheet::backdrop { background: rgba(20, 15, 5, .45); backdrop-filter: blur(3px); }
+.sheet::backdrop { background: rgba(30, 8, 15, .45); backdrop-filter: blur(3px); }
 
-.detail-head { padding: 28px 28px 18px; background: linear-gradient(135deg, var(--gold-soft), transparent); position: relative; }
+.detail-head { padding: 28px 28px 18px; background: linear-gradient(135deg, var(--accent-soft), transparent); position: relative; }
 .detail-emoji { font-size: 56px; }
 .detail-head h3 { font-family: "Cormorant Garamond", serif; font-size: 36px; margin: 4px 0 2px; line-height: 1.1; }
 .detail-cat { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .1em; }
@@ -120,18 +120,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stat small { color: var(--muted); }
 
 .detail-body { padding: 8px 28px 28px; }
-.detail-body h4 { font-family: "Cormorant Garamond", serif; font-size: 24px; margin: 22px 0 8px; color: var(--gold); }
+.detail-body h4 { font-family: "Cormorant Garamond", serif; font-size: 24px; margin: 22px 0 8px; color: var(--accent); }
 .ingredients { list-style: none; padding: 0; margin: 0; }
 .ingredients li { padding: 8px 0; border-bottom: 1px dashed var(--line); display: flex; gap: 10px; align-items: center; }
-.ingredients input { accent-color: var(--gold); width: 18px; height: 18px; }
+.ingredients input { accent-color: var(--accent); width: 18px; height: 18px; }
 .ingredients li.done span { text-decoration: line-through; color: var(--muted); }
 .steps { padding-left: 0; margin: 0; list-style: none; counter-reset: s; }
 .steps li { counter-increment: s; position: relative; padding: 0 0 14px 42px; }
 .steps li::before {
   content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%;
-  background: var(--gold-soft); color: var(--gold); font-weight: 600; display: grid; place-items: center; font-size: 13px;
+  background: var(--accent-soft); color: var(--accent); font-weight: 600; display: grid; place-items: center; font-size: 13px;
 }
-.notes { background: var(--bg); border-left: 3px solid var(--gold); padding: 12px 14px; border-radius: 8px; }
+.notes { background: var(--bg); border-left: 3px solid var(--accent); padding: 12px 14px; border-radius: 8px; }
 .detail-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; flex-wrap: wrap; }
 
 /* Form */
@@ -154,7 +154,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Back button */
 .back {
   display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 4px 0;
-  color: var(--gold); font-weight: 600; font-size: 15px; margin-bottom: 4px;
+  color: var(--accent); font-weight: 600; font-size: 15px; margin-bottom: 4px;
 }
 .back span { font-size: 24px; line-height: 1; margin-top: -2px; }
 .page-title { display: flex; flex-direction: column; align-items: flex-start; }
@@ -168,7 +168,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .photo-field { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .photo-preview {
-  width: 140px; height: 100px; border-radius: 14px; border: 1.5px dashed var(--line); background: var(--gold-soft);
+  width: 140px; height: 100px; border-radius: 14px; border: 1.5px dashed var(--line); background: var(--accent-soft);
   display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; cursor: pointer;
   color: var(--muted); font-size: 12px; text-align: center; flex: none !important;
 }

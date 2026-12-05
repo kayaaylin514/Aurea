@@ -306,7 +306,7 @@
         <textarea name="list" rows="14"></textarea>
         <div class="form-actions">
           <button type="button" class="btn-ghost" data-cancel>Vazgeç</button>
-          <button type="submit" class="btn-gold">Kaydet</button>
+          <button type="submit" class="btn-primary">Kaydet</button>
         </div>
       </form>
     </dialog>`);

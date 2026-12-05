@@ -206,7 +206,7 @@ function openDetail(id) {
       ${r.notes ? `<h4>Notlar</h4><div class="notes">${esc(r.notes)}</div>` : ""}
       <div class="detail-actions">
         <button class="btn-danger" data-delete>Sil</button>
-        <button class="btn-gold" data-edit>Düzenle</button>
+        <button class="btn-primary" data-edit>Düzenle</button>
       </div>
     </div>`;
   detail.querySelectorAll(".ingredients input").forEach((cb) =>
