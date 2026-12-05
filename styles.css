@@ -267,7 +267,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- Home layout: sections | calendar | day panel ---------- */
 .home-layout {
-  display: grid; grid-template-columns: 220px minmax(0, 1fr) minmax(270px, 320px);
+  /* Sol ve sağ sütun eşit genişlikte: takvim tam ortada, "Aurea" yazısının altında durur */
+  display: grid; grid-template-columns: 290px minmax(0, 1fr) 290px;
   gap: 16px; align-items: start;
 }
 /* Takvimin iki kartı (takvim + gün paneli) doğrudan bu ızgaranın sütunlarına yerleşir */
@@ -275,16 +276,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .home-layout .home-grid { grid-template-columns: 1fr; gap: 12px; }
 .home-layout .tile { padding: 18px 20px; }
 
-/* iPad / small laptop: sections + calendar side by side, day panel under the calendar */
+/* iPad / phone: stacked and centered; sections become a compact row of three */
 @media (max-width: 1100px) {
-  .home-layout { grid-template-columns: 200px minmax(0, 1fr); }
-  .home-layout .cal-day { grid-column: 2; }
+  .home-layout { grid-template-columns: minmax(0, 1fr); }
+  .home-layout .home-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-/* Phone: everything stacked; sections become a compact row of three */
 @media (max-width: 760px) {
-  .home-layout { grid-template-columns: 1fr; }
-  .home-layout .cal-day { grid-column: auto; }
-  .home-layout .home-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .home-layout .home-grid { gap: 8px; }
   .home-layout .tile { padding: 12px 10px; align-items: center; text-align: center; }
   .home-layout .tile-icon { font-size: 24px; }
   .home-layout .tile-title { font-size: 18px; line-height: 1.1; }
