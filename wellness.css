@@ -1,13 +1,13 @@
-/* Wellness Tracker — PDF'teki gri-mavi tasarım */
+/* Wellness Tracker — PDF'teki düzen, bordo tonlarında */
 #view-wellness {
-  --w-head: #b4c6d8;
-  --w-sub: #e4ebf3;
+  --w-head: #e6c3cd;
+  --w-sub: #f8ebef;
   --w-bg: #ffffff;
-  --w-ink: #2f3e52;
-  --w-muted: #6b7a8c;
-  --w-acc: #4a6585;
+  --w-ink: #3a1d26;
+  --w-muted: #8a6872;
+  --w-acc: #7b1e3a;
   --w-box: #ffffff;
-  --w-today: #f7e7ec;
+  --w-today: #f2d6de;
 }
 
 /* Ay seçici */
