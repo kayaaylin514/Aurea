@@ -7,11 +7,12 @@ rm -rf build && mkdir -p $OUT/Contents/MacOS $OUT/Contents/Resources
 
 swiftc -O main.swift -o $OUT/Contents/MacOS/Aurea -framework Cocoa -framework WebKit
 
-# Uygulama simgesi (icons/icon-512.png'den)
+# Uygulama simgesi (mac/icon.swift ile çizilir)
 ICS=build/Aurea.iconset; mkdir -p $ICS
+swift icon.swift build/icon-1024.png 1024 mac
 for s in 16 32 128 256 512; do
-  sips -z $s $s ../icons/icon-512.png --out $ICS/icon_${s}x${s}.png >/dev/null
-  d=$((s*2)); sips -z $d $d ../icons/icon-512.png --out $ICS/icon_${s}x${s}@2x.png >/dev/null
+  sips -z $s $s build/icon-1024.png --out $ICS/icon_${s}x${s}.png >/dev/null
+  d=$((s*2)); sips -z $d $d build/icon-1024.png --out $ICS/icon_${s}x${s}@2x.png >/dev/null
 done
 iconutil -c icns $ICS -o $OUT/Contents/Resources/Aurea.icns
 
