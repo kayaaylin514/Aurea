@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="wellness.css" />
   <link rel="stylesheet" href="diet.css" />
+  <link rel="stylesheet" href="calendar.css" />
 </head>
 <body>
   <main id="app">
@@ -47,6 +48,8 @@
           <span class="tile-sub" data-i18n="home.wellnessSub">Aylık alışkanlık &amp; kilo takibi</span>
         </button>
       </div>
+
+      <div id="calendar-root"></div>
     </section>
 
     <!-- RECIPES -->
@@ -157,6 +160,7 @@
   <script src="wellness.js"></script>
   <script src="app.js"></script>
   <script src="diet.js"></script>
+  <script src="calendar.js"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("sw.js");
