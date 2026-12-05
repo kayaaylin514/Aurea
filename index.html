@@ -15,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="wellness.css" />
 </head>
 <body>
   <main id="app">
@@ -31,6 +32,11 @@
           <span class="tile-icon">🍲</span>
           <span class="tile-title">Recipes</span>
           <span class="tile-sub" id="recipe-count"></span>
+        </button>
+        <button class="tile" data-go="wellness">
+          <span class="tile-icon">🌿</span>
+          <span class="tile-title">Wellness Tracker</span>
+          <span class="tile-sub" id="wellness-sub">Aylık alışkanlık &amp; kilo takibi</span>
         </button>
         <button class="tile" data-go="habits">
           <span class="tile-icon">✨</span>
@@ -50,6 +56,12 @@
       <div class="cards" id="recipe-list"></div>
     </section>
 
+    <!-- WELLNESS -->
+    <section class="view" id="view-wellness">
+      <header class="page-head"><h2>Wellness Tracker</h2></header>
+      <div id="wellness-root"></div>
+    </section>
+
     <!-- HABITS (placeholder) -->
     <section class="view" id="view-habits">
       <header class="page-head"><h2>Habit Tracker</h2></header>
@@ -64,6 +76,7 @@
   <nav class="tabbar">
     <button class="tab active" data-go="home"><span>🏛️</span>Home</button>
     <button class="tab" data-go="recipes"><span>🍲</span>Recipes</button>
+    <button class="tab" data-go="wellness"><span>🌿</span>Wellness</button>
     <button class="tab" data-go="habits"><span>✨</span>Habits</button>
   </nav>
 
@@ -93,6 +106,7 @@
     </form>
   </dialog>
 
+  <script src="wellness.js"></script>
   <script src="app.js"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {

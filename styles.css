@@ -32,7 +32,7 @@ body {
 }
 button { font: inherit; color: inherit; cursor: pointer; }
 
-#app { max-width: 920px; margin: 0 auto; padding: 24px 18px; }
+#app { max-width: 1100px; margin: 0 auto; padding: 24px 18px; }
 
 .view { display: none; animation: fade .25s ease; }
 .view.active { display: block; }
@@ -106,7 +106,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow);
 }
 .tab {
-  background: none; border: 0; border-radius: 999px; padding: 8px 18px;
+  background: none; border: 0; border-radius: 999px; padding: 8px 14px;
   display: flex; flex-direction: column; align-items: center; font-size: 12px; color: var(--muted);
 }
 .tab span { font-size: 20px; line-height: 1.2; }

@@ -58,6 +58,7 @@ const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<
 function go(view) {
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.go === view));
+  if (view === "wellness") window.renderWellness();
   window.scrollTo({ top: 0 });
   location.hash = view;
 }
@@ -200,4 +201,4 @@ form.addEventListener("submit", (e) => {
 
 // ---------- Init ----------
 renderRecipes();
-go(["home", "recipes", "habits"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "home");
+go(["home", "recipes", "wellness", "habits"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "home");
