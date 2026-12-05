@@ -13,7 +13,10 @@
     ["rarm", "Right Arm"], ["larm", "Left Arm"], ["rthigh", "Right Thigh"], ["lthigh", "Left Thigh"],
     ["rcalf", "Right Calf"], ["lcalf", "Left Calf"]];
 
-  const root = document.getElementById("wellness-root");
+  // İki ayrı sayfa: Habit Tracker ve Weight Loss (aynı veri, aynı ay seçimi)
+  const hRoot = document.getElementById("habits-root");
+  const wRoot = document.getElementById("weight-root");
+  const roots = [hRoot, wRoot];
   const today = new Date();
   let Y = today.getFullYear();
   let M = today.getMonth();
@@ -64,7 +67,7 @@
     return `${signed(g)} kg · ${t(g < 0 ? "w.toLose" : "w.toGain")}`;
   };
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
-  const $r = (sel) => root.querySelector(sel);
+  const $r = (sel) => hRoot.querySelector(sel) || wRoot.querySelector(sel);
   const setText = (sel, v) => { const el = $r(sel); if (el) el.textContent = v; };
 
   // Ay ilk açıldığında alışkanlık listesi bir önceki aydan kopyalanır.
@@ -118,15 +121,11 @@
     const days = Array.from({ length: n }, (_, i) => i + 1);
     const mDate = mo.measureDate || `${Y}-${pad(M + 1)}-${pad(n)}`;
 
-    root.innerHTML = `
+    const title = (sub) => `<div class="w-title"><h3>${t("months")[M]} ${Y}</h3><p>${sub}</p></div>`;
+    hRoot.innerHTML = `
       ${monthbar()}
-
       <div class="w-dash">
-        <div class="w-title">
-          <h3>${t("months")[M]} ${Y}</h3>
-          <p>${t("w.dashboard")}</p>
-        </div>
-
+        ${title(t("w.dashboard"))}
         <section class="w-card">
           <div class="w-head">${t("w.habitTracker")} <button class="w-link" data-edit-habits>${t("edit")}</button></div>
           <div class="w-scroll">
@@ -180,6 +179,11 @@
           </section>
         </div>
 
+      </div>`;
+    wRoot.innerHTML = `
+      ${monthbar()}
+      <div class="w-dash">
+        ${title(t("w.weightDashboard"))}
         <div class="w-two">
           <section class="w-card">
             <div class="w-head">${t("w.weightTracker")}</div>
@@ -290,7 +294,7 @@
   }
 
   // ---------- events ----------
-  root.addEventListener("change", (e) => {
+  roots.forEach((root) => root.addEventListener("change", (e) => {
     const t = e.target;
     if (t.matches(".w-box")) {
       const mo = month();
@@ -303,9 +307,9 @@
       month().measureDate = t.value;
       save();
     }
-  });
+  }));
 
-  root.addEventListener("input", (e) => {
+  roots.forEach((root) => root.addEventListener("input", (e) => {
     const t = e.target;
     const mo = month();
     if (t.dataset.w) {
@@ -319,16 +323,16 @@
       save();
       updateMeasure(t.dataset.m);
     }
-  });
+  }));
 
-  root.addEventListener("click", (e) => {
+  roots.forEach((root) => root.addEventListener("click", (e) => {
     const t = e.target.closest("button");
     if (!t) return;
     if (t.dataset.year) { Y += +t.dataset.year; render(); }
     else if (t.dataset.month) { M = +t.dataset.month; mode = "month"; render(); window.scrollTo({ top: 0 }); }
     else if ("yearview" in t.dataset) { mode = "year"; render(); }
     else if ("editHabits" in t.dataset) openHabitEditor();
-  });
+  }));
 
   // ---------- habit editor ----------
   document.body.insertAdjacentHTML("beforeend", `
@@ -428,37 +432,22 @@
       `<th class="wy-mh" style="background:${MONTH_COLORS[i].head};color:${MONTH_COLORS[i].text}">${name}</th>`).join("");
     const tintCell = (i, html) => `<td style="background:${MONTH_COLORS[i].tint}">${html}</td>`;
 
-    root.innerHTML = `
+    const yTitle = (sub) => `<div class="wy-title"><h3>${t("w.yearTitle", { y: Y })}</h3><p>${sub}</p></div>`;
+    const monthCell = (i) => `<td class="wy-first"><button class="wy-link" data-month="${i}">${t("months")[i]}</button></td>`;
+
+    hRoot.innerHTML = `
       ${monthbar()}
       <div class="w-dash">
-        <div class="wy-title">
-          <h3>${t("w.yearTitle", { y: Y })}</h3>
-          <p>${t("w.yearSub")}</p>
-        </div>
-
+        ${yTitle(t("w.dashboard"))}
         <section class="w-card">
           <div class="w-head wy-left">${t("w.monthlyOverview")}</div>
           <div class="w-scroll">
             <table class="wy-table">
-              <thead><tr>
-                <th class="wy-first">${t("w.month")}</th><th>${t("w.habitProgress")}</th><th>${t("w.completed")}</th><th>${t("w.possible")}</th>
-                <th>${t("w.startWeight")}</th><th>${t("w.currentWeight")}</th><th>${t("w.toGoal")}</th><th>${t("w.weightChange")}</th>
-              </tr></thead>
+              <thead><tr><th class="wy-first">${t("w.month")}</th><th>${t("w.habitProgress")}</th><th>${t("w.completed")}</th><th>${t("w.possible")}</th></tr></thead>
               <tbody>
-                ${stats.map((s, i) => {
-                  const w = wSummary(s.weights);
-                  return `<tr style="background:${MONTH_COLORS[i].tint}">
-                    <td class="wy-first"><button class="wy-link" data-month="${i}">${t("months")[i]}</button></td>
-                    <td>${pf(s.done, s.possible)}</td><td>${s.done}</td><td>${s.possible}</td>
-                    <td>${kg(w.start)}</td><td>${kg(w.current)}</td><td>${w.current == null ? "" : signed(toGoal(w.current))}</td><td>${w.change == null ? "" : signed(w.change)}</td>
-                  </tr>`;
-                }).join("")}
+                ${stats.map((s, i) => `<tr style="background:${MONTH_COLORS[i].tint}">${monthCell(i)}<td>${pf(s.done, s.possible)}</td><td>${s.done}</td><td>${s.possible}</td></tr>`).join("")}
               </tbody>
-              <tfoot><tr>
-                <td class="wy-first">${t("w.yearTotal")}</td>
-                <td>${pf(totDone, totPossible)}</td><td>${totDone}</td><td>${totPossible}</td>
-                <td>${kg(yearW.start)}</td><td>${kg(yearW.current)}</td><td>${yearW.current == null ? "" : signed(toGoal(yearW.current))}</td><td>${yearW.change == null ? "" : signed(yearW.change)}</td>
-              </tr></tfoot>
+              <tfoot><tr><td class="wy-first">${t("w.yearTotal")}</td><td>${pf(totDone, totPossible)}</td><td>${totDone}</td><td>${totPossible}</td></tr></tfoot>
             </table>
           </div>
         </section>
@@ -483,6 +472,29 @@
             </table>
           </div>
         </section>
+      </div>`;
+
+    wRoot.innerHTML = `
+      ${monthbar()}
+      <div class="w-dash">
+        ${yTitle(t("w.weightDashboard"))}
+        <section class="w-card">
+          <div class="w-head wy-left">${t("w.weightYear")} · ${t("w.goal")} ${fmt(TARGET)} kg</div>
+          <div class="w-scroll">
+            <table class="wy-table">
+              <thead><tr><th class="wy-first">${t("w.month")}</th><th>${t("w.startWeight")}</th><th>${t("w.currentWeight")}</th><th>${t("w.toGoal")}</th><th>${t("w.weightChange")}</th></tr></thead>
+              <tbody>
+                ${stats.map((s, i) => {
+                  const w = wSummary(s.weights);
+                  return `<tr style="background:${MONTH_COLORS[i].tint}">${monthCell(i)}
+                    <td>${kg(w.start)}</td><td>${kg(w.current)}</td><td>${w.current == null ? "" : signed(toGoal(w.current))}</td><td>${w.change == null ? "" : signed(w.change)}</td></tr>`;
+                }).join("")}
+              </tbody>
+              <tfoot><tr><td class="wy-first">${t("w.yearTotal")}</td>
+                <td>${kg(yearW.start)}</td><td>${kg(yearW.current)}</td><td>${yearW.current == null ? "" : signed(toGoal(yearW.current))}</td><td>${yearW.change == null ? "" : signed(yearW.change)}</td></tr></tfoot>
+            </table>
+          </div>
+        </section>
 
         <section class="w-card">
           <div class="w-head wy-left">${t("w.bodyYear")}</div>
@@ -490,7 +502,7 @@
             <table class="wy-table wy-grid">${gridCols}
               <thead><tr><th class="wy-first">${t("w.measurement")}</th>${monthHeads}<th>${t("w.yearChange")}</th></tr></thead>
               <tbody>
-                ${MEASURES.map(([k, label]) => {
+                ${MEASURES.map(([k]) => {
                   const vals = stats.map((s) => num(s.measures[k]));
                   const filled = vals.filter((v) => v != null);
                   const change = filled.length > 1 ? filled[filled.length - 1] - filled[0] : null;

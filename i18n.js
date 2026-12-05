@@ -8,7 +8,7 @@ window.I18N = (() => {
       // genel
       back: "Geri", close: "Kapat", cancel: "Vazgeç", save: "Kaydet", delete: "Sil", edit: "Düzenle", add: "Ekle",
       language: "Dil", "theme.toDark": "Karanlık temaya geç", "theme.toLight": "Aydınlık temaya geç",
-      "nav.home": "Ana Sayfa", "nav.recipes": "Tarifler", "nav.diet": "Diyet", "nav.wellness": "Wellness",
+      "nav.home": "Ana Sayfa", "nav.recipes": "Tarifler", "nav.diet": "Diyet", "nav.wellness": "Wellness", "nav.habits": "Habits", "nav.weight": "Weight", "habits.title": "Habit Tracker", "weight.title": "Weight Loss", "nav.habits": "Alışkanlık", "nav.weight": "Kilo", "habits.title": "Alışkanlık Takibi", "weight.title": "Kilo Verme",
 
       // spor
       "nav.workout": "Spor", "home.workout": "Spor", "home.workoutSub": "Program & antrenman videoları",
@@ -99,7 +99,7 @@ window.I18N = (() => {
       months: ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"],
       monthsShort: ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"],
       "w.prevYear": "Önceki yıl", "w.nextYear": "Sonraki yıl", "w.yearChip": "★ {y} Yıllık",
-      "w.dashboard": "Aylık Wellness Paneli", "w.habitTracker": "Alışkanlık Takibi",
+      "w.dashboard": "Alışkanlık Paneli", "w.weightDashboard": "Kilo & Vücut Takibi", "w.weightYear": "Aylık Kilo Özeti", "w.goal": "Hedef", "w.habitTracker": "Alışkanlık Takibi",
       "w.habit": "Alışkanlık", "w.total": "Toplam", "w.progress": "İlerleme", "w.dailyProgress": "Günlük İlerleme",
       "w.monthlyProgress": "Aylık İlerleme", "w.overall": "Genel Aylık İlerleme", "w.completed": "Tamamlanan Alışkanlıklar",
       "w.weightTracker": "Günlük Kilo Takibi", "w.date": "Tarih", "w.weightKg": "Kilo (kg)", "w.dailyChange": "Günlük Değişim",
@@ -207,7 +207,7 @@ window.I18N = (() => {
       months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
       monthsShort: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
       "w.prevYear": "Previous year", "w.nextYear": "Next year", "w.yearChip": "★ {y} Yearly",
-      "w.dashboard": "Monthly Wellness Dashboard", "w.habitTracker": "Habit Tracker",
+      "w.dashboard": "Habit Dashboard", "w.weightDashboard": "Weight & Body Tracking", "w.weightYear": "Monthly Weight Summary", "w.goal": "Goal", "w.habitTracker": "Habit Tracker",
       "w.habit": "Habit", "w.total": "Total", "w.progress": "Progress", "w.dailyProgress": "Daily Progress",
       "w.monthlyProgress": "Monthly Progress", "w.overall": "Overall Monthly Progress", "w.completed": "Completed Habits",
       "w.weightTracker": "Daily Weight Tracker", "w.date": "Date", "w.weightKg": "Weight (kg)", "w.dailyChange": "Daily Change",

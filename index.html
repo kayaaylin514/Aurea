@@ -88,24 +88,35 @@
     </section>
 
     <!-- WELLNESS -->
-    <section class="view" id="view-wellness">
+    <section class="view" id="view-habits">
       <header class="page-head">
         <div class="page-title">
           <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
-          <h2 data-i18n="w.title">Wellness Takibi</h2>
+          <h2 data-i18n="habits.title">Alışkanlık Takibi</h2>
         </div>
       </header>
-      <div id="wellness-root"></div>
+      <div id="habits-root"></div>
+    </section>
+
+    <section class="view" id="view-weight">
+      <header class="page-head">
+        <div class="page-title">
+          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
+          <h2 data-i18n="weight.title">Kilo Verme</h2>
+        </div>
+      </header>
+      <div id="weight-root"></div>
     </section>
   </main>
 
   <!-- Bottom navigation -->
   <nav class="tabbar">
-    <button class="tab active" data-go="home"><span>🏛️</span><b data-i18n="nav.home">Ana Sayfa</b></button>
-    <button class="tab" data-go="recipes"><span>🍲</span><b data-i18n="nav.recipes">Tarifler</b></button>
-    <button class="tab" data-go="diet"><span>🥗</span><b data-i18n="nav.diet">Diyet</b></button>
-    <button class="tab" data-go="workout"><span>🏋️‍♀️</span><b data-i18n="nav.workout">Spor</b></button>
-    <button class="tab" data-go="wellness"><span>🌿</span><b data-i18n="nav.wellness">Wellness</b></button>
+    <button class="tab active" data-go="home"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v10.5h13V9"/><path d="M10 19.5v-5h4v5"/></svg></span><b data-i18n="nav.home">Ana Sayfa</b></button>
+    <button class="tab" data-go="recipes"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="13" r="6.5"/><path d="M15.8 11.2 21.5 8"/></svg></span><b data-i18n="nav.recipes">Tarifler</b></button>
+    <button class="tab" data-go="diet"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8c-2.5 0-3.9 2.9-4.8 6.1C6.3 12 5 13.6 5 16.1a7 7 0 0 0 14 0c0-2.5-1.3-4.1-2.2-7.2C15.9 5.7 14.5 2.8 12 2.8z"/><circle cx="12" cy="15.6" r="2.7"/></svg></span><b data-i18n="nav.diet">Diyet</b></button>
+    <button class="tab" data-go="workout"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="6.5" width="3" height="11" rx="1"/><rect x="16" y="6.5" width="3" height="11" rx="1"/><path d="M2.5 9.5v5M21.5 9.5v5M8 12h8"/></svg></span><b data-i18n="nav.workout">Spor</b></button>
+    <button class="tab" data-go="habits"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="m8 12.3 2.7 2.7L16.5 9"/></svg></span><b data-i18n="nav.habits">Alışkanlık</b></button>
+    <button class="tab" data-go="weight"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M7.8 10a5.2 5.2 0 0 1 8.4 0"/><path d="m12 11.5 1.4-2.4"/></svg></span><b data-i18n="nav.weight">Kilo</b></button>
   </nav>
 
   <!-- Theme + language (bottom right) -->

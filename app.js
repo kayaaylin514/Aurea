@@ -116,13 +116,13 @@ const $ = (s) => document.querySelector(s);
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---------- Navigation ----------
-const VIEWS = ["home", "recipes", "diet", "workout", "wellness"];
-const viewFromHash = () => (VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "home");
+const VIEWS = ["home", "recipes", "diet", "workout", "habits", "weight"];
+const viewFromHash = () => { const h = location.hash.slice(1) === "wellness" ? "habits" : location.hash.slice(1); return VIEWS.includes(h) ? h : "home"; };
 
 function show(view) {
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.go === view));
-  if (view === "wellness") window.renderWellness();
+  if (view === "habits" || view === "weight") window.renderWellness();
   if (view === "diet" && window.renderDiet) window.renderDiet();
   window.scrollTo({ top: 0 });
 }
@@ -520,7 +520,7 @@ form.addEventListener("submit", async (e) => {
 window.addEventListener("aurea:lang", () => {
   renderRecipes();
   const v = viewFromHash();
-  if (v === "wellness") window.renderWellness();
+  if (v === "habits" || v === "weight") window.renderWellness();
   if (v === "diet" && window.renderDiet) window.renderDiet();
 });
 // ---------- Notion içe aktarma (bir kez) ----------

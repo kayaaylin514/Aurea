@@ -16,16 +16,16 @@ Durum: [ ] bekliyor · [x] yapıldı
 ## Ana sayfa
 - [x] Bölüm kartlarını (Recipes, Diet, Workout, Wellness) kaldır; sadece alttaki menüde kalsın
 - [x] Takvimin soluna her gün sıfırlanan To Do listesi (ekle/çıkar)
-- [ ] Simgeler siyah-beyaz çizgi: Recipes = tava, Diet = avokado, Workout = dambıl, Habit Tracker = tik/kutucuk
+- [x] Simgeler siyah-beyaz çizgi: Recipes = tava, Diet = avokado, Workout = dambıl, Habit Tracker = tik/kutucuk
 
 ## Takvim
 - [x] Etiket düzenleme: yeni etiket eklerken ve eskileri düzenlerken renk kodu (hex) girilebilsin
 - [x] "Görevler" etiketli kayıt: o gün gelince To Do listesine otomatik eklensin; takvimde dolu renk yerine etiket renginde daire + işaretlenebilir; işaretlenince üstü çizili, açık renk, yerinde kalsın
 
 ## Wellness → ikiye ayır
-- [ ] Habit Tracker ayrı bölüm (aynısı)
-- [ ] Weight Loss ayrı bölüm: kilo + vücut ölçüleri
-  - [ ] Ay ay / yıl yıl gezinme (habit tracker gibi), vücut ölçüleri de
+- [x] Habit Tracker ayrı bölüm (aynısı)
+- [x] Weight Loss ayrı bölüm: kilo + vücut ölçüleri
+  - [x] Ay ay / yıl yıl gezinme (habit tracker gibi), vücut ölçüleri de
   - [x] Hedef kilo sabit 50
   - [x] "Hedefe kalan" hesaplaması (−5 → 5 kg vermeli, +5 → 5 kg almalı)
   - [x] Aylık kilo özetinde "Ortalama kilo" yerine "Hedefe kalan"
