@@ -6,7 +6,7 @@ const sampleRecipes = [
     id: crypto.randomUUID(),
     name: "Mercimek Çorbası",
     emoji: "🥣",
-    category: "Çorba",
+    tags: ["Soup"],
     time: 35,
     servings: 4,
     ingredients: ["1 su bardağı kırmızı mercimek", "1 adet soğan", "1 adet havuç", "1 adet patates", "1 yemek kaşığı tereyağı", "1 tatlı kaşığı pul biber", "6 su bardağı su", "Tuz, karabiber, kimyon"],
@@ -17,7 +17,7 @@ const sampleRecipes = [
     id: crypto.randomUUID(),
     name: "Fırında Sebzeli Tavuk",
     emoji: "🍗",
-    category: "Ana yemek",
+    tags: ["Main"],
     time: 60,
     servings: 3,
     ingredients: ["4 adet tavuk but", "2 adet patates", "1 adet kırmızı biber", "1 adet kabak", "3 yemek kaşığı zeytinyağı", "1 tatlı kaşığı kekik", "Tuz, karabiber"],
@@ -28,7 +28,7 @@ const sampleRecipes = [
     id: crypto.randomUUID(),
     name: "Fırın Sütlaç",
     emoji: "🍮",
-    category: "Tatlı",
+    tags: ["Dessert"],
     time: 70,
     servings: 6,
     ingredients: ["1 litre süt", "1/2 su bardağı pirinç", "1 su bardağı şeker", "2 yemek kaşığı pirinç unu", "1 paket vanilya", "Tarçın (isteğe bağlı)"],
@@ -40,7 +40,14 @@ const sampleRecipes = [
 function loadRecipes() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY));
-    if (Array.isArray(saved)) return saved;
+    if (Array.isArray(saved)) {
+      // Eski "kategori" alanı etikete dönüştürülür.
+      saved.forEach((r) => {
+        if (!Array.isArray(r.tags)) r.tags = r.category ? [r.category] : [];
+        delete r.category;
+      });
+      return saved;
+    }
   } catch {}
   return sampleRecipes;
 }
@@ -52,50 +59,21 @@ saveRecipes();
 
 // ---------- Photos (IndexedDB: fotoğraflar için geniş depolama alanı) ----------
 const photoURLs = new Map(); // recipeId -> görüntülenebilir adres
-const photoDB = new Promise((resolve) => {
-  try {
-    const req = indexedDB.open("aurea", 1);
-    req.onupgradeneeded = () => req.result.createObjectStore("photos");
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => resolve(null);
-  } catch { resolve(null); }
-});
-async function photoTx(mode, fn) {
-  const db = await photoDB;
-  if (!db) return null;
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction("photos", mode);
-    const out = fn(tx.objectStore("photos"));
-    tx.oncomplete = () => resolve(out && out.result);
-    tx.onerror = () => reject(tx.error);
-  });
-}
 function setPhotoURL(id, blob) {
   if (photoURLs.has(id)) URL.revokeObjectURL(photoURLs.get(id));
   if (blob) photoURLs.set(id, URL.createObjectURL(blob));
   else photoURLs.delete(id);
 }
 async function savePhoto(id, blob) {
-  await photoTx("readwrite", (s) => s.put(blob, id));
+  await AureaDB.put("photos", id, blob);
   setPhotoURL(id, blob);
 }
 async function deletePhoto(id) {
-  await photoTx("readwrite", (s) => s.delete(id));
+  await AureaDB.del("photos", id);
   setPhotoURL(id, null);
 }
 async function loadPhotos() {
-  const db = await photoDB;
-  if (!db) return;
-  await new Promise((resolve) => {
-    const req = db.transaction("photos").objectStore("photos").openCursor();
-    req.onsuccess = () => {
-      const c = req.result;
-      if (!c) return resolve();
-      setPhotoURL(c.key, c.value);
-      c.continue();
-    };
-    req.onerror = () => resolve();
-  });
+  (await AureaDB.all("photos")).forEach(([id, blob]) => setPhotoURL(id, blob));
 }
 // Telefon fotoğraflarını en fazla 1200px'e küçültüp JPEG olarak sıkıştırır.
 function shrinkImage(file, max = 1200) {
@@ -121,13 +99,14 @@ const $ = (s) => document.querySelector(s);
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---------- Navigation ----------
-const VIEWS = ["home", "recipes", "wellness"];
+const VIEWS = ["home", "recipes", "diet", "wellness"];
 const viewFromHash = () => (VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "home");
 
 function show(view) {
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.go === view));
   if (view === "wellness") window.renderWellness();
+  if (view === "diet" && window.renderDiet) window.renderDiet();
   window.scrollTo({ top: 0 });
 }
 function go(view) {
@@ -149,11 +128,36 @@ function renderHome() {
   $("#recipe-count").textContent = `${recipes.length} tarif`;
 }
 
+// ---------- Tags ----------
+let activeTag = null;
+const lower = (s) => s.toLocaleLowerCase("tr");
+function allTags() {
+  const counts = new Map();
+  recipes.forEach((r) => (r.tags || []).forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
+  return [...counts].sort((a, b) => a[0].localeCompare(b[0], "tr"));
+}
+function renderTagList() {
+  const tags = allTags();
+  if (activeTag && !tags.some(([t]) => t === activeTag)) activeTag = null;
+  $("#tag-list").innerHTML = `
+    <button class="tag-item ${activeTag ? "" : "on"}" data-tag="">Tümü <span>${recipes.length}</span></button>
+    ${tags.map(([t, n]) => `<button class="tag-item ${t === activeTag ? "on" : ""}" data-tag="${esc(t)}"># ${esc(t)} <span>${n}</span></button>`).join("")}
+    ${tags.length ? "" : `<p class="tag-hint">Tarif eklerken etiket verirsen burada görünür.</p>`}`;
+}
+$("#tag-list").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tag]");
+  if (!b) return;
+  activeTag = b.dataset.tag || null;
+  renderRecipes();
+});
+
 // ---------- Recipes list ----------
 function renderRecipes() {
-  const q = $("#recipe-search").value.trim().toLocaleLowerCase("tr");
+  renderTagList();
+  const q = lower($("#recipe-search").value.trim());
   const list = recipes.filter((r) =>
-    !q || r.name.toLocaleLowerCase("tr").includes(q) || (r.category || "").toLocaleLowerCase("tr").includes(q)
+    (!activeTag || (r.tags || []).includes(activeTag)) &&
+    (!q || lower(r.name).includes(q) || (r.tags || []).some((t) => lower(t).includes(q)))
   );
   $("#recipe-list").innerHTML = list.length
     ? list.map((r) => `
@@ -167,9 +171,10 @@ function renderRecipes() {
             ${r.time ? `<span>⏱ ${r.time} dk</span>` : ""}
             ${r.servings ? `<span>🍽 ${r.servings} kişilik</span>` : ""}
           </div>
+          ${(r.tags || []).length ? `<div class="card-tags">${r.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
         </div>
       </button>`).join("")
-    : `<div class="empty" style="grid-column:1/-1"><span class="empty-icon">🍽️</span><p>Tarif bulunamadı.</p></div>`;
+    : `<div class="empty" style="grid-column:1/-1"><span class="empty-icon">🍽️</span><p>${activeTag ? `"${esc(activeTag)}" etiketli tarif yok.` : "Tarif bulunamadı."}</p></div>`;
   renderHome();
 }
 $("#recipe-search").addEventListener("input", renderRecipes);
@@ -188,7 +193,7 @@ function openDetail(id) {
     ${photoURLs.has(r.id) ? `<img class="detail-photo" src="${photoURLs.get(r.id)}" alt="${esc(r.name)}" />` : ""}
     <div class="detail-head ${photoURLs.has(r.id) ? "has-photo" : ""}">
       ${photoURLs.has(r.id) ? "" : `<div class="detail-emoji">${esc(r.emoji || "🍽️")}</div>`}
-      ${r.category ? `<div class="detail-cat">${esc(r.category)}</div>` : ""}
+      ${(r.tags || []).length ? `<div class="detail-tags">${r.tags.map((t) => `<span># ${esc(t)}</span>`).join("")}</div>` : ""}
       <h3>${esc(r.name)}</h3>
     </div>
     <div class="stats">
@@ -257,16 +262,48 @@ photoInput.addEventListener("change", async () => {
 });
 photoRemove.onclick = () => { pendingPhoto = null; showPreview(null); };
 
+let formTags = [];
+const tagInput = $("#tag-input");
+function renderTagPicker() {
+  const options = [...new Set([...allTags().map(([t]) => t), ...formTags])].sort((a, b) => a.localeCompare(b, "tr"));
+  $("#tag-picker").innerHTML = options.length
+    ? options.map((t) => `<button type="button" class="tag-chip ${formTags.includes(t) ? "on" : ""}" data-pick="${esc(t)}">${formTags.includes(t) ? "✓ " : ""}${esc(t)}</button>`).join("")
+    : `<small>Henüz etiket yok, aşağıdan ilkini ekle.</small>`;
+}
+function addTagsFromInput() {
+  tagInput.value.split(",").map((s) => s.trim()).filter(Boolean).forEach((raw) => {
+    // Aynı etiket farklı büyük/küçük harfle yazılırsa mevcut olan kullanılır.
+    const existing = [...allTags().map(([t]) => t), ...formTags].find((t) => lower(t) === lower(raw));
+    const tag = existing || raw;
+    if (!formTags.includes(tag)) formTags.push(tag);
+  });
+  tagInput.value = "";
+  renderTagPicker();
+}
+$("#tag-picker").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-pick]");
+  if (!b) return;
+  const t = b.dataset.pick;
+  formTags = formTags.includes(t) ? formTags.filter((x) => x !== t) : [...formTags, t];
+  renderTagPicker();
+});
+$("#tag-add-btn").onclick = addTagsFromInput;
+tagInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addTagsFromInput(); }
+});
+
 function openForm(r = null) {
   editingId = r ? r.id : null;
   pendingPhoto = undefined;
   $("#form-title").textContent = r ? "Tarifi düzenle" : "Yeni tarif";
   form.reset();
   showPreview(r && photoURLs.get(r.id));
+  formTags = r ? [...(r.tags || [])] : (activeTag ? [activeTag] : []);
+  tagInput.value = "";
+  renderTagPicker();
   if (r) {
     form.elements.name.value = r.name;
     form.elements.emoji.value = r.emoji || "";
-    form.elements.category.value = r.category || "";
     form.elements.time.value = r.time || "";
     form.elements.servings.value = r.servings || "";
     form.elements.ingredients.value = r.ingredients.join("\n");
@@ -282,12 +319,13 @@ form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const saveBtn = form.querySelector('[type="submit"]');
   saveBtn.disabled = true;
+  if (tagInput.value.trim()) addTagsFromInput();
   const lines = (v) => v.split("\n").map((s) => s.trim()).filter(Boolean);
   const data = {
     id: editingId || crypto.randomUUID(),
     name: form.elements.name.value.trim(),
     emoji: form.elements.emoji.value.trim(),
-    category: form.elements.category.value.trim(),
+    tags: [...formTags],
     time: Number(form.elements.time.value) || null,
     servings: Number(form.elements.servings.value) || null,
     ingredients: lines(form.elements.ingredients.value),

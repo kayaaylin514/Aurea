@@ -17,6 +17,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="wellness.css" />
+  <link rel="stylesheet" href="diet.css" />
 </head>
 <body>
   <main id="app">
@@ -34,6 +35,11 @@
           <span class="tile-title">Recipes</span>
           <span class="tile-sub" id="recipe-count"></span>
         </button>
+        <button class="tile" data-go="diet">
+          <span class="tile-icon">🥗</span>
+          <span class="tile-title">Diet</span>
+          <span class="tile-sub">Haftalık diyet listem</span>
+        </button>
         <button class="tile" data-go="wellness">
           <span class="tile-icon">🌿</span>
           <span class="tile-title">Wellness Tracker</span>
@@ -48,8 +54,22 @@
         <div class="page-title"><button class="back" data-go="home" aria-label="Ana sayfaya dön"><span>‹</span> Geri</button><h2>Recipes</h2></div>
         <button class="btn-primary" id="add-recipe">+ Yeni tarif</button>
       </header>
-      <input class="search" id="recipe-search" type="search" placeholder="Tarif ara…" />
-      <div class="cards" id="recipe-list"></div>
+      <div class="recipes-layout">
+        <aside class="tag-side">
+          <h4>Etiketler</h4>
+          <div class="tag-list" id="tag-list"></div>
+        </aside>
+        <div class="recipes-main">
+          <input class="search" id="recipe-search" type="search" placeholder="Tarif ya da etiket ara…" />
+          <div class="cards" id="recipe-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DIET -->
+    <section class="view" id="view-diet">
+      <header class="page-head"><div class="page-title"><button class="back" data-go="home" aria-label="Ana sayfaya dön"><span>‹</span> Geri</button><h2>Diet</h2></div></header>
+      <div id="diet-root"></div>
     </section>
 
     <!-- WELLNESS -->
@@ -64,6 +84,7 @@
   <nav class="tabbar">
     <button class="tab active" data-go="home"><span>🏛️</span>Home</button>
     <button class="tab" data-go="recipes"><span>🍲</span>Recipes</button>
+    <button class="tab" data-go="diet"><span>🥗</span>Diet</button>
     <button class="tab" data-go="wellness"><span>🌿</span>Wellness</button>
   </nav>
 
@@ -86,8 +107,15 @@
         <label class="grow">Yemeğin adı<input name="name" required /></label>
         <label class="small">Emoji<input name="emoji" maxlength="4" placeholder="🍝" /></label>
       </div>
+      <div class="tag-field">
+        <span class="field-label">Etiketler <small>(dokunarak seç ya da yenisini ekle)</small></span>
+        <div class="tag-picker" id="tag-picker"></div>
+        <div class="tag-add">
+          <input id="tag-input" placeholder="Yeni etiket, örn. Main, Soup" autocomplete="off" />
+          <button type="button" class="btn-ghost" id="tag-add-btn">Ekle</button>
+        </div>
+      </div>
       <div class="row">
-        <label>Kategori<input name="category" placeholder="Ana yemek" /></label>
         <label>Süre (dk)<input name="time" type="number" min="0" /></label>
         <label>Porsiyon<input name="servings" type="number" min="1" /></label>
       </div>
@@ -101,8 +129,10 @@
     </form>
   </dialog>
 
+  <script src="db.js"></script>
   <script src="wellness.js"></script>
   <script src="app.js"></script>
+  <script src="diet.js"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("sw.js");

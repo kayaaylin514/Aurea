@@ -1,0 +1,64 @@
+/* ---------- Diet ---------- */
+.d-weekbar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.d-arrow { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font-size: 20px; }
+.d-weeklabel { display: flex; flex-direction: column; min-width: 190px; text-align: center; }
+.d-weeklabel small { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .12em; }
+.d-weeklabel b { font-size: 17px; }
+.d-today { padding: 7px 14px; font-size: 13px; }
+
+.d-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow); }
+.d-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.d-head h3 { font-family: "Cormorant Garamond", serif; font-size: 26px; margin: 0; color: var(--accent); }
+.d-upload { cursor: pointer; font-size: 14px; }
+.d-empty { color: var(--muted); margin: 0; font-size: 14px; }
+
+/* Files */
+.d-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+.d-files .d-empty { grid-column: 1 / -1; }
+.d-file { position: relative; }
+.d-thumb {
+  width: 100%; aspect-ratio: 3 / 4; border-radius: 12px; border: 1px solid var(--line); overflow: hidden; padding: 0;
+  background: var(--accent-soft); display: grid; place-items: center;
+}
+.d-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.d-pdf { font-weight: 700; color: var(--accent); font-size: 20px; letter-spacing: .08em; }
+.d-fname { font-size: 12px; color: var(--muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-x {
+  position: absolute; top: 6px; right: 6px; min-width: 28px; height: 28px; border-radius: 999px; border: 0;
+  background: rgba(255, 255, 255, .92); box-shadow: var(--shadow); font-size: 12px; padding: 0 8px;
+}
+.d-x.confirm { background: #b3261e; color: #fff; }
+
+/* Weekly plan */
+.d-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.d-day { border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.d-day.today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.d-dayhead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.d-dayhead b { color: var(--accent); }
+.d-dayhead span { color: var(--muted); font-size: 12px; }
+.d-day.today .d-dayhead span { color: var(--accent); font-weight: 600; }
+.d-meal { display: grid; grid-template-columns: 74px 1fr; gap: 8px; align-items: start; padding: 4px 0; border-top: 1px dashed var(--line); }
+.d-meal span { font-size: 12px; color: var(--muted); padding-top: 7px; }
+.d-meal textarea, .d-notes {
+  font: inherit; font-size: 14px; color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: 8px;
+  padding: 5px 7px; resize: none; width: 100%; overflow: hidden; min-height: 32px;
+}
+.d-meal textarea:hover { background: var(--accent-soft); }
+.d-meal textarea:focus, .d-notes:focus { outline: none; border-color: var(--accent); background: #fff; }
+.d-notes { border-color: var(--line); resize: vertical; overflow: auto; min-height: 90px; }
+
+/* Viewer */
+.d-viewer { width: min(900px, calc(100vw - 24px)); height: calc(100vh - 48px); display: none; }
+.d-viewer[open] { display: flex; flex-direction: column; }
+.d-vbar { display: flex; align-items: center; gap: 10px; padding: 12px 60px 12px 16px; border-bottom: 1px solid var(--line); }
+.d-vbar b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-vbar .btn-ghost { font-size: 13px; padding: 6px 12px; text-decoration: none; color: var(--accent); white-space: nowrap; }
+.d-vclose { top: 8px; right: 10px; }
+.d-vimg { width: 100%; flex: 1; object-fit: contain; overflow: auto; background: #fff; }
+.d-vpdf { width: 100%; flex: 1; border: 0; }
+
+/* Phone: days scroll sideways like a planner */
+@media (max-width: 600px) {
+  .d-days { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; margin: 0 -18px; padding: 0 18px 4px; }
+  .d-day { flex: 0 0 85%; scroll-snap-align: center; }
+}

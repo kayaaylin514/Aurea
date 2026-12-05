@@ -1,6 +1,6 @@
 // Aurea service worker: uygulamanın internetsiz de açılmasını sağlar.
-const CACHE = "aurea-v8";
-const FILES = ["./", "index.html", "styles.css", "app.js", "wellness.js", "wellness.css", "manifest.webmanifest",
+const CACHE = "aurea-v9";
+const FILES = ["./", "index.html", "styles.css", "app.js", "db.js", "diet.js", "diet.css", "wellness.js", "wellness.css", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
