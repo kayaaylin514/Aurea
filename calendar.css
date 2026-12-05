@@ -149,3 +149,6 @@
 .cal-colorrow input[type=color] { width: 44px; height: 38px; border: 1px solid var(--line); border-radius: 10px; padding: 3px; background: var(--bg); flex: none; }
 .cal-colorrow .cal-hex { width: 120px; font-family: ui-monospace, Menlo, monospace; }
 .cal-tagpanel .cal-colorrow .cal-hex { width: 130px; max-width: 130px; flex: none; }
+.home-left { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.todo-clear { margin-top: 8px; border: 0; background: none; color: var(--accent); font-size: 13px; font-weight: 600; padding: 4px 0; }
+.todo-clear:hover { text-decoration: underline; }
