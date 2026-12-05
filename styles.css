@@ -336,11 +336,26 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .rating-field { margin: 4px 0 12px; }
 
 /* Fav etiketi ve kalp butonu */
-.tag-item.fav i { font-style: normal; color: var(--accent); }
-.tag-item.fav.on i { color: inherit; }
 .rate-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .fav-toggle {
   background: none; border: 0; cursor: pointer; padding: 2px 4px;
   font-size: 26px; line-height: 1; color: var(--accent); transition: transform .12s;
 }
 .fav-toggle:hover { transform: scale(1.15); }
+
+/* Etiket düzenleme (kalem) */
+.tag-new { align-items: center; }
+.tag-sep { color: var(--muted); font-size: 18px; flex: none; }
+.tag-new #tag-edit-btn { background: var(--accent-soft); color: var(--accent); font-size: 16px; }
+.tag-new #tag-edit-btn.on { background: var(--accent); color: #fff; }
+.tag-edit {
+  flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 999px;
+  border: 1px dashed var(--accent); background: var(--surface); color: var(--ink);
+}
+.tag-edit:focus { outline: none; border-style: solid; }
+.tag-row.editing .tag-x { color: var(--accent); }
+.tag-x.confirm { width: auto; padding: 0 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; }
+@media (max-width: 720px) {
+  .tag-row.editing { flex: none; }
+  .tag-row.editing .tag-edit { width: 120px; flex: none; }
+}

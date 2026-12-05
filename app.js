@@ -159,26 +159,74 @@ function allTags() {
   recipes.forEach((r) => (r.tags || []).forEach((t) => t !== FAV && counts.set(t, (counts.get(t) || 0) + 1)));
   return [...counts].sort((a, b) => a[0].localeCompare(b[0], "tr"));
 }
+let editingTags = false; // kalem butonuyla açılan etiket düzenleme modu
 function renderTagList() {
   const tags = allTags();
   const removeLabel = esc(t("r.removeTag"));
+  const editBtn = $("#tag-edit-btn");
+  editBtn.classList.toggle("on", editingTags);
+  editBtn.textContent = editingTags ? "✓" : "✎";
+  editBtn.setAttribute("aria-label", t(editingTags ? "r.doneEditing" : "r.editTags"));
+  if (editingTags) {
+    $("#tag-list").innerHTML = tags.length
+      ? `<p class="tag-hint">${t("r.editHint")}</p>` + tags.map(([tag, n]) => `<div class="tag-row editing">
+          <input class="tag-edit" value="${esc(tag)}" data-old="${esc(tag)}" aria-label="${esc(tag)}" />
+          <button class="tag-x" data-del-tag="${esc(tag)}" data-count="${n}" aria-label="${removeLabel}">✕</button>
+        </div>`).join("")
+      : `<p class="tag-hint">${t("r.tagHint")}</p>`;
+    return;
+  }
   if (activeTag && activeTag !== FAV && !tags.some(([t]) => t === activeTag)) activeTag = null;
   $("#tag-list").innerHTML = `
     <button class="tag-item ${activeTag ? "" : "on"}" data-tag="">${t("r.all")} <span>${recipes.length}</span></button>
-    <button class="tag-item fav ${activeTag === FAV ? "on" : ""}" data-tag="${FAV}"><i>♥</i> ${FAV} <span>${recipes.filter(isFav).length}</span></button>
+    <button class="tag-item ${activeTag === FAV ? "on" : ""}" data-tag="${FAV}">${FAV} <span>${recipes.filter(isFav).length}</span></button>
     ${tags.map(([tag, n]) => `<div class="tag-row">
       <button class="tag-item ${tag === activeTag ? "on" : ""}" data-tag="${esc(tag)}">${esc(tag)} <span>${n}</span></button>
       ${n === 0 ? `<button class="tag-x" data-del-tag="${esc(tag)}" aria-label="${removeLabel}">✕</button>` : ""}
     </div>`).join("")}
     ${tags.length ? "" : `<p class="tag-hint">${t("r.tagHint")}</p>`}`;
 }
+// Etiketi tüm tariflerden ve listeden kaldırır.
+function deleteTag(tag) {
+  recipes.forEach((r) => { if ((r.tags || []).includes(tag)) r.tags = r.tags.filter((x) => x !== tag); });
+  customTags = customTags.filter((x) => x !== tag);
+  if (activeTag === tag) activeTag = null;
+  saveRecipes(); saveCustomTags();
+  renderRecipes();
+}
+// Etiketin adını her yerde değiştirir. Yeni ad başka bir etiketle aynıysa ikisi birleşir.
+function renameTag(oldName, raw) {
+  const name = raw.trim();
+  if (name && name !== oldName) {
+    const target = [FAV, ...allTags().map(([x]) => x)].find((x) => x !== oldName && lower(x) === lower(name)) || name;
+    recipes.forEach((r) => {
+      if ((r.tags || []).includes(oldName)) r.tags = [...new Set(r.tags.map((x) => (x === oldName ? target : x)))];
+    });
+    customTags = [...new Set(customTags.map((x) => (x === oldName ? target : x)))];
+    if (activeTag === oldName) activeTag = target;
+    saveRecipes(); saveCustomTags();
+  }
+  renderRecipes();
+}
+$("#tag-edit-btn").onclick = () => { editingTags = !editingTags; renderTagList(); };
+$("#tag-list").addEventListener("change", (e) => {
+  if (e.target.matches(".tag-edit")) renameTag(e.target.dataset.old, e.target.value);
+});
+$("#tag-list").addEventListener("keydown", (e) => {
+  if (e.target.matches(".tag-edit") && e.key === "Enter") { e.preventDefault(); e.target.blur(); }
+  if (e.target.matches(".tag-edit") && e.key === "Escape") { e.target.value = e.target.dataset.old; e.target.blur(); }
+});
 $("#tag-list").addEventListener("click", (e) => {
   const del = e.target.closest("[data-del-tag]");
   if (del) {
-    customTags = customTags.filter((tag) => tag !== del.dataset.delTag);
-    saveCustomTags();
-    if (activeTag === del.dataset.delTag) activeTag = null;
-    return renderRecipes();
+    // Tariflerde kullanılan bir etiket ikinci dokunuşta silinir.
+    if (editingTags && Number(del.dataset.count) > 0 && !del.dataset.confirm) {
+      del.dataset.confirm = "1";
+      del.classList.add("confirm");
+      del.textContent = t("r.confirmTagDelete");
+      return;
+    }
+    return deleteTag(del.dataset.delTag);
   }
   const b = e.target.closest("[data-tag]");
   if (!b) return;
