@@ -45,6 +45,12 @@ function loadRecipes() {
       saved.forEach((r) => {
         if (!Array.isArray(r.tags)) r.tags = r.category ? [r.category] : [];
         delete r.category;
+        // Notion'dan gelen "Notion puanı: ★★★★★" notu yıldız puanına dönüştürülür.
+        const m = /^Notion puanı: (★{1,5})\s*$/m.exec(r.notes || "");
+        if (m) {
+          if (!r.rating) r.rating = m[1].length;
+          r.notes = r.notes.replace(m[0], "").trim();
+        }
       });
       return saved;
     }
@@ -95,6 +101,15 @@ function shrinkImage(file, max = 1200) {
 }
 
 // ---------- Helpers ----------
+// 5 yıldızlı puan. interactive=true ise her yıldız tıklanabilir bir butondur.
+function starsHTML(rating = 0, interactive = false) {
+  return [1, 2, 3, 4, 5].map((n) => {
+    const cls = `star ${n <= rating ? "on" : ""}`;
+    return interactive
+      ? `<button type="button" class="${cls}" data-star="${n}" aria-label="${t("r.starAria", { n })}">★</button>`
+      : `<span class="${cls}">★</span>`;
+  }).join("");
+}
 const $ = (s) => document.querySelector(s);
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -196,6 +211,7 @@ function renderRecipes() {
           : esc(r.emoji || "🍽️")}</div>
         <div class="card-body">
           <h3 class="card-name">${esc(r.name)}</h3>
+          ${r.rating ? `<div class="stars small" aria-label="${t("r.starAria", { n: r.rating })}">${starsHTML(r.rating)}</div>` : ""}
           <div class="card-meta">
             ${r.time ? `<span>⏱ ${t("r.minShort", { n: r.time })}</span>` : ""}
             ${r.servings ? `<span>🍽 ${t("r.serves", { n: r.servings })}</span>` : ""}
@@ -224,6 +240,7 @@ function openDetail(id) {
       ${photoURLs.has(r.id) ? "" : `<div class="detail-emoji">${esc(r.emoji || "🍽️")}</div>`}
       ${(r.tags || []).length ? `<div class="detail-tags">${r.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
       <h3>${esc(r.name)}</h3>
+      <div class="stars rate" role="group" aria-label="${t("r.rating")}">${starsHTML(r.rating, true)}</div>
     </div>
     <div class="stats">
       <div class="stat"><b>${r.time || "–"}</b><small>${t("r.minutes")}</small></div>
@@ -248,6 +265,15 @@ function openDetail(id) {
   detail.querySelectorAll(".ingredients input").forEach((cb) =>
     cb.addEventListener("change", () => cb.parentElement.classList.toggle("done", cb.checked))
   );
+  detail.querySelector(".stars.rate").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-star]");
+    if (!b) return;
+    const n = Number(b.dataset.star);
+    r.rating = r.rating === n ? 0 : n; // aynı yıldıza tekrar basınca puan silinir
+    saveRecipes();
+    e.currentTarget.innerHTML = starsHTML(r.rating, true);
+    renderRecipes();
+  });
   detail.querySelector("[data-close]").onclick = () => detail.close();
   detail.querySelector("[data-edit]").onclick = () => { detail.close(); openForm(r); };
   const del = detail.querySelector("[data-delete]");
@@ -293,6 +319,17 @@ photoInput.addEventListener("change", async () => {
 });
 photoRemove.onclick = () => { pendingPhoto = null; showPreview(null); };
 
+let formRating = 0;
+const ratingPicker = $("#rating-picker");
+const renderRatingPicker = () => { ratingPicker.innerHTML = starsHTML(formRating, true); };
+ratingPicker.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-star]");
+  if (!b) return;
+  const n = Number(b.dataset.star);
+  formRating = formRating === n ? 0 : n;
+  renderRatingPicker();
+});
+
 let formTags = [];
 const tagInput = $("#tag-input");
 function renderTagPicker() {
@@ -332,6 +369,8 @@ function openForm(r = null) {
   formTags = r ? [...(r.tags || [])] : (activeTag ? [activeTag] : []);
   tagInput.value = "";
   renderTagPicker();
+  formRating = r ? r.rating || 0 : 0;
+  renderRatingPicker();
   if (r) {
     form.elements.name.value = r.name;
     form.elements.emoji.value = r.emoji || "";
@@ -357,6 +396,7 @@ form.addEventListener("submit", async (e) => {
     name: form.elements.name.value.trim(),
     emoji: form.elements.emoji.value.trim(),
     tags: [...formTags],
+    rating: formRating,
     time: Number(form.elements.time.value) || null,
     servings: Number(form.elements.servings.value) || null,
     ingredients: lines(form.elements.ingredients.value),

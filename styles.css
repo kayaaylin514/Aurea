@@ -319,3 +319,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .tab { padding: 7px 9px; font-size: 11px; }
   .tab span { font-size: 18px; }
 }
+
+/* Yıldız puanı */
+.stars { display: flex; gap: 2px; line-height: 1; }
+.stars .star { color: var(--line); font-size: 15px; }
+.stars .star.on { color: var(--accent); }
+.stars.small { margin-top: 4px; }
+.stars.small .star { font-size: 13px; }
+.stars.rate { margin-top: 6px; }
+.stars.rate button.star {
+  background: none; border: 0; padding: 2px 3px; cursor: pointer;
+  font-size: 26px; color: var(--line); transition: transform .12s, color .12s;
+}
+.stars.rate button.star.on { color: var(--accent); }
+.stars.rate button.star:hover { transform: scale(1.15); }
+.rating-field { margin: 4px 0 12px; }

@@ -10,6 +10,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 30,
   "servings": null,
+  "rating": 0,
   "ingredients": [
    "2 adet kabak",
    "2 adet soğan",
@@ -47,6 +48,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 0,
   "ingredients": [
    "Brownie tabanı:",
    "1/2 cup (113 g) tuzsuz tereyağı, eritilmiş",
@@ -118,6 +120,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 0,
   "ingredients": [
    "2 eggs",
    "1/2 cup (42g) cocoa powder",
@@ -149,6 +152,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 10,
   "servings": null,
+  "rating": 4,
   "ingredients": [
    "2 cans chickpeas, drained",
    "3 large cucumbers, big diced",
@@ -164,7 +168,7 @@ window.NOTION_RECIPES = [
    "1 tsp salt"
   ],
   "steps": [],
-  "notes": "Notion puanı: ★★★★",
+  "notes": "",
   "photo": "recipes/photos/3d20ac1c2c6b8065a649f0c0b5714219.jpg"
  },
  {
@@ -176,6 +180,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 20,
   "servings": null,
+  "rating": 4,
   "ingredients": [
    "Quinoa cooked",
    "Black beans",
@@ -191,7 +196,7 @@ window.NOTION_RECIPES = [
    "Cilantro"
   ],
   "steps": [],
-  "notes": "Notion puanı: ★★★★",
+  "notes": "",
   "photo": "recipes/photos/3d20ac1c2c6b80939866d39c8c4070a6.jpg"
  },
  {
@@ -203,6 +208,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 15,
   "servings": null,
+  "rating": 0,
   "ingredients": [
    "Cheese Tortellini",
    "Mozarella Pearls",
@@ -226,6 +232,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 45,
   "servings": 12,
+  "rating": 4,
   "ingredients": [
    "Taban için:",
    "16 adet Lotus Biscoff",
@@ -272,7 +279,7 @@ window.NOTION_RECIPES = [
    "!!!!Krema biraz fazla oldu. Eğer fotoğraftakinin aynısı yapılıcaksa yarım ölçü kullanılabilir.",
    "!!!!Biraz yağlı oldu. Yağ azaltılabilir."
   ],
-  "notes": "Notion puanı: ★★★★",
+  "notes": "",
   "photo": "recipes/photos/3d20ac1c2c6b80d18f5cf7fe988191b0.jpg"
  },
  {
@@ -285,6 +292,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "Pizza hamuru için:",
    "4000 gr un",
@@ -315,7 +323,7 @@ window.NOTION_RECIPES = [
    "Sarımsakla beraber karıştır, ardından taze baharatları (fesleğen, biberiye, kekik) ekle.",
    "Tuz ve karabiber ekle; sos hazır."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/3c80ac1c2c6b80fe9d4cdf195b470a48.jpg"
  },
  {
@@ -327,6 +335,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 15,
   "servings": 4,
+  "rating": 5,
   "ingredients": [
    "1 kaşık kakao",
    "60 gram bitter çikolata",
@@ -337,7 +346,7 @@ window.NOTION_RECIPES = [
    "Alta 1 bardak su koy.",
    "8 dakika pişir."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/3c80ac1c2c6b80e29b89ee66c841a290.jpg"
  },
  {
@@ -349,6 +358,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 40,
   "servings": 4,
+  "rating": 4,
   "ingredients": [
    "Chicken meatballs:",
    "1 lb lean ground chicken",
@@ -394,7 +404,7 @@ window.NOTION_RECIPES = [
    "Add the cooked meatballs and coat them with the sauce.",
    "Optional: combine the rice ingredients in a pan and stir fry; serve with the meatballs."
   ],
-  "notes": "Notion puanı: ★★★★",
+  "notes": "",
   "photo": "recipes/photos/3c80ac1c2c6b80a39d63f7a59375a7de.jpg"
  },
  {
@@ -406,6 +416,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 40,
   "servings": 5,
+  "rating": 5,
   "ingredients": [
    "Tavuk için:",
    "250 gram tavuk göğüsü",
@@ -435,7 +446,7 @@ window.NOTION_RECIPES = [
    "Geniş bir tavaya orta yüksek ateşte ısıtın. Zeytinyağını ekleyin. Sonra küp doğranmış soğanları ekleyin ve şeffaflaşana kadar soteleyin. Ardından sarımsaklarıda ekleyip 30 saniye daha soteleyin. Sonra brokoli ve biberleri ekleyin. Gerekirse biraz daha zeytinyağ ekleyip sebzeleri soteleyin. Sos karışımını tavaya ekleyin. Karıştırın ve kısık-orta ateşte 5–7 dakika, sebzeler istediğiniz kıvama gelene kadar pişirin. (Tarifte sebzelerin hafif diri kalması öneriliyor.) Son olarak tavuk şeritlerini tavaya ekleyin ve sosla birlikte 1–2 dakika daha pişirin. Hazırladığınız tavuklu sebze soteyi sıcak pilavın üzerine servis edin. Tavada kalan fazla sosu da pilavın üzerine gezdirerek servis yapın.",
    "Tabakta servis edilirken yemeğin üstüne susam serpiştirmek çok yakışabilir."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/3ab0ac1c2c6b80ae8bfecea35c733942.jpg"
  },
  {
@@ -449,6 +460,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 30,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "Wraps",
    "Lettuce",
@@ -462,7 +474,7 @@ window.NOTION_RECIPES = [
    "Cool them.",
    "Mix all of them and wrap it."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/3900ac1c2c6b800bbf52f4abaf3dbe32.jpg"
  },
  {
@@ -474,6 +486,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 60,
   "servings": 4,
+  "rating": 5,
   "ingredients": [
    "4 büyük patates",
    "500 gram kıyma",
@@ -494,7 +507,7 @@ window.NOTION_RECIPES = [
    "Üstüne kıyma harcından koyalım ve üstünede rendelenmiş kaşar.",
    "Tüm hepsini doldurunca fırına tekrar atalım ve üstü kızaranana kadar pişirelim."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/39b0ac1c2c6b808da013d425dd092159.jpg"
  },
  {
@@ -508,6 +521,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": 6,
+  "rating": 5,
   "ingredients": [
    "Tavuk Suyu İçin:",
    "1 bütün tavuk",
@@ -542,7 +556,7 @@ window.NOTION_RECIPES = [
    "Pirinç pişince pişmiştir.",
    "Eğer suyu az görünüyorsa tavuk suyu eklenebilir."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b8028b742cbd71a8188ac.jpg"
  },
  {
@@ -554,6 +568,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 60,
   "servings": 2,
+  "rating": 0,
   "ingredients": [],
   "steps": [
    "Preheat your oven to 400F. Grab 1 large eggplant and thinly slice it using a knife, mandoline or vegetable peeler.",
@@ -575,6 +590,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 30,
   "servings": 3,
+  "rating": 4,
   "ingredients": [
    "3 havuç (rendelenmiş)",
    "1 yumurta",
@@ -586,7 +602,7 @@ window.NOTION_RECIPES = [
    "Hepsini bir yerde karıştır.",
    "Bir fırın tepsisine serilmiş yağlı kağıdın üzerine 3 porsiyona böl ve önceden ısıtılmış 180 derece fırında 20 dakika pişir."
   ],
-  "notes": "Notion puanı: ★★★★",
+  "notes": "",
   "photo": "recipes/photos/2bc0ac1c2c6b8053a30fedb66a398dac.jpg"
  },
  {
@@ -599,6 +615,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 120,
   "servings": 4,
+  "rating": 5,
   "ingredients": [
    "16 oz chicken breast",
    "your fav seasonings: I did garlic powder, onion powder, paprika, chili powder, salt and pepper",
@@ -610,7 +627,7 @@ window.NOTION_RECIPES = [
    "Roll on parchment paper is thin as possible. It’s best if you use Saran Wrap on top and a rolling pin to flatten so it doesn’t stick.",
    "Bake for about 1 1/2 - 2 hours or until chicken becomes crunchy."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/2bc0ac1c2c6b80e0be96c8f6d1e44048.jpg"
  },
  {
@@ -623,6 +640,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 60,
   "servings": 1,
+  "rating": 5,
   "ingredients": [
    "Alt Tabanı İçin:",
    "450 gram tavuk kıyma",
@@ -636,7 +654,7 @@ window.NOTION_RECIPES = [
    "Sonra üst malzemelerini koy ve 10-15 dakika daha pişir.",
    "Afiyet olsun"
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/2a00ac1c2c6b8093a47ac817ed511448.jpg"
  },
  {
@@ -648,6 +666,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 45,
   "servings": null,
+  "rating": 0,
   "ingredients": [
    "200 ml tavuk suyu",
    "5 cl limon suyu",
@@ -679,6 +698,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 60,
   "servings": 2,
+  "rating": 5,
   "ingredients": [
    "500 gr kıyma",
    "1 adet soğan",
@@ -696,7 +716,7 @@ window.NOTION_RECIPES = [
    "Fırından çıkarıp ruloları açıp porsiyonluyoruz.",
    "İsterseniz dürüm olarak da yiyebilirsiniz."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/33a0ac1c2c6b802fb2edff343579c500.jpg"
  },
  {
@@ -709,6 +729,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 200,
   "servings": 8,
+  "rating": 5,
   "ingredients": [
    "6 büyük domates",
    "5 orta patlıcan",
@@ -735,7 +756,7 @@ window.NOTION_RECIPES = [
    "En son salçalar ile karıştırılmış su ekle.",
    "180 derece fırında, alt üst ayar üç saat pişir."
   ],
-  "notes": "Notion puanı: ★★★★★\nAslında kaburga kemiği ile yapılırsa daha güzel olurmuş.",
+  "notes": "Aslında kaburga kemiği ile yapılırsa daha güzel olurmuş.",
   "photo": null
  },
  {
@@ -747,6 +768,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 120,
   "servings": 14,
+  "rating": 5,
   "ingredients": [
    "2 su bardağı ılık süt (400 ml)",
    "2 adet yumurta (1 sarısı üzerine)",
@@ -769,7 +791,7 @@ window.NOTION_RECIPES = [
    "175°C, önceden ısıtılmış alt–üst ayar fırında 30 dakika pişirin",
    "Bir hamur topu"
   ],
-  "notes": "Notion puanı: ★★★★★\nBu ölçülerle 14 adet poğaça çıktı 🙌🏻",
+  "notes": "Bu ölçülerle 14 adet poğaça çıktı 🙌🏻",
   "photo": "recipes/photos/33a0ac1c2c6b8092ab6fff993392146b.jpg"
  },
  {
@@ -781,6 +803,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 120,
   "servings": null,
+  "rating": 4,
   "ingredients": [
    "1 çay bardağı ılık süt (35-40 derece)",
    "1 çay bardağı ılık su",
@@ -803,7 +826,7 @@ window.NOTION_RECIPES = [
    "Yumurta sarisi ve zeytinyagi çırpıp, tepsi mayasini tamamlayan pizzalarimizin üzerlerine sürelim ve önceden 180 derecede ısıttığımız firina verelim.",
    "20 dk pismesi için yeterli oluyor ama 15 dakikadan sonra kontrol ederek pisirmenizi tavsiye ederim.Ben bu ölçü ile 2 tepsi mini pizza pogaçalardan elde ettim."
   ],
-  "notes": "Notion puanı: ★★★★",
+  "notes": "",
   "photo": "recipes/photos/33a0ac1c2c6b801aa5f8f1136293225f.jpg"
  },
  {
@@ -815,6 +838,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": 6,
+  "rating": 0,
   "ingredients": [
    "2 adet yufka",
    "600 gram tavuk göğüsü (kuşbaşı)",
@@ -860,6 +884,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 20,
   "servings": 3,
+  "rating": 5,
   "ingredients": [
    "4 adet yumurta",
    "1 yemek kaşığı sirke",
@@ -879,7 +904,7 @@ window.NOTION_RECIPES = [
    "Üstüne yumurtaları koy(yumurtaların suyu akmamalı) ve en son tereyağ sosunu yayarak dök.",
    "En son üstüne kuru nane, istersen maydanoz, ve hafif büyük karabiber dök."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/31a0ac1c2c6b80a3a8e4e9e56a142a2d.jpg"
  },
  {
@@ -892,6 +917,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 5,
   "servings": 1,
+  "rating": 5,
   "ingredients": [
    "Kek Malzemeleri:",
    "1 yemek kaşığı erimiş tereyağ",
@@ -910,7 +936,7 @@ window.NOTION_RECIPES = [
    "Islak istersen kürdan yardımı ile delikler aç ve biraz toz şeker ile sütü karıştırıp içine karıştırıp.",
    "En sonda sos malzemelerini karıştır ve üstüne dök."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/31a0ac1c2c6b80d6b640e83d6ec05408.jpg"
  },
  {
@@ -922,6 +948,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": 10,
+  "rating": 5,
   "ingredients": [
    "1 bütün tavuk",
    "1 bütün soğan",
@@ -946,7 +973,7 @@ window.NOTION_RECIPES = [
    "Haşlanınca tavuğu dışarı çıkarın ve soğumaya bırakın. sebzeleri su olmadan bir tencereye alın ve üstüne çok az tavuk suyu ekleyip blendırdan geçirin. Tamamen homojen kıvam olunca üstüne kıvamı olana kadar tavuk suyu ekleyin (ortalama 1,8 - 2 litre). Sonra ocağa alın ve biraz ısıtın.",
    "Bir kapta terbiyesi için olan malzemeleri tamamen pürüzsüz olana kadar karıştırın ve sonra bir yandan karıştırırken bir yandanda yavaştan içine 2 kepçe çorbadan ekleyin ve iyice karıştırın. İyice karıştırdıktan sonra yavaşça ve sürekli karıştırarak terbiyeyi çorbaya ekleyin ve bir taşım kaynayana kadar sürekli karıştırın. Bir taşım kaynadıktan sonra altını kapatın ve didiklediğiniz tavukları ekleyin."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": null
  },
  {
@@ -960,6 +987,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": 1,
+  "rating": 5,
   "ingredients": [
    "gram kıyma",
    "1 adet küçük soğan",
@@ -975,7 +1003,7 @@ window.NOTION_RECIPES = [
    "Kaseye doğranmış marul, üstüne turşu, domates ve kıymayı koy ardından sosu dök.",
    "Afiyet olsun."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b806b9230f01216e2f765.jpg"
  },
  {
@@ -987,6 +1015,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 0,
   "ingredients": [
    "500 gram brokoli",
    "1 adet soğan",
@@ -1021,6 +1050,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 0,
   "ingredients": [],
   "steps": [],
   "notes": "",
@@ -1036,6 +1066,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 40,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "1 arpacık soğan veya yarım soğan",
    "Birkaç diş sarımsak",
@@ -1053,7 +1084,7 @@ window.NOTION_RECIPES = [
    "Karıştırarak pişir, Fesleğen ve kremayı ekle.",
    "Tavuğu tekrar tavaya al ve üzerine taze parmesan serpiştir."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/2bc0ac1c2c6b80c08b1bfab799d6ae29.jpg"
  },
  {
@@ -1065,6 +1096,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 180,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "500 gram un (4 su bardağı)",
    "5 su bardağı su",
@@ -1088,7 +1120,7 @@ window.NOTION_RECIPES = [
    "200° fırında altüst ayarda kontrollü bir şekilde pişirelim.",
    "Eğer üstü pişip altı kalırsa kaşarların yanmaması için üstünü bir tepsiyle kapatıp kontrollü pişirelim."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/2bc0ac1c2c6b80b1a01dcaa918d1f006.jpg"
  },
  {
@@ -1100,6 +1132,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 30,
   "servings": 3,
+  "rating": 5,
   "ingredients": [
    "500 g doğranmış tavuk göğsü",
    "Yarım çay bardağı zeytinyağı",
@@ -1113,7 +1146,7 @@ window.NOTION_RECIPES = [
    "Tuz, karabiber, kırmızı toz biber, kekik"
   ],
   "steps": [],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/2bc0ac1c2c6b80d686f4ec9896a99ab3.jpg"
  },
  {
@@ -1127,6 +1160,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 10,
   "servings": 1,
+  "rating": 5,
   "ingredients": [
    "1/2 kavanoz noodle salatalık",
    "1/2 kavanoz kelp noodles ya da rice noodles",
@@ -1139,7 +1173,7 @@ window.NOTION_RECIPES = [
    "1 avuçtan biraz az fıstık (isteğe bağlı)"
   ],
   "steps": [],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": null
  },
  {
@@ -1155,6 +1189,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 5,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "Haşlanmış börülce",
    "Kırmızı biber",
@@ -1166,7 +1201,7 @@ window.NOTION_RECIPES = [
   "steps": [
    "Tüm malzemeleri karıştır"
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/2a70ac1c2c6b804ca060c55a5667da36.jpg"
  },
  {
@@ -1179,6 +1214,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": 2,
+  "rating": 5,
   "ingredients": [
    "800 gram bal kabağı (soyulmuş, dilimlenmiş)",
    "1,5 su bardağı toz şeker",
@@ -1198,7 +1234,7 @@ window.NOTION_RECIPES = [
    "Pişen kabakları bir borcama alın.",
    "Soğuduktan sonra isteğe göre üzerine ceviz ve tahin ekleyerek servis edin."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b801494efdc3cab7df7d8.jpg"
  },
  {
@@ -1211,6 +1247,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": 3,
+  "rating": 3,
   "ingredients": [
    "350 gram çilek",
    "1/2 vanilya çubuğu (uzunlamasına ikiye bölünmüş)",
@@ -1240,7 +1277,7 @@ window.NOTION_RECIPES = [
    "Üzerine chiffonade kıyılmış yada bütün nane parçalarından serpiştirin.",
    "Cam kuplarda yapılırsa daha güzel duracaktır."
   ],
-  "notes": "Notion puanı: ★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b80e6805ffbf5e51bac99.jpg"
  },
  {
@@ -1253,6 +1290,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 3,
   "ingredients": [
    "1 demet ince kıyılmış maydanoz",
    "1 çay bardağı ince bulgur",
@@ -1273,7 +1311,7 @@ window.NOTION_RECIPES = [
    "Salatayı, tuz ve karabiber ekleyin.",
    "Limon suyu ve zeytinyağını karıştırıp salatanın üzerine dökün ve karıştırarak servis yapın."
   ],
-  "notes": "Notion puanı: ★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b80ffa229dd9cd5603a88.jpg"
  },
  {
@@ -1288,6 +1326,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 40,
   "servings": 4,
+  "rating": 5,
   "ingredients": [
    "Ekmek için:",
    "Yarım su bardağı ılık su",
@@ -1322,7 +1361,7 @@ window.NOTION_RECIPES = [
    "Buzdolabında 1–2 saat dinlendirin.",
    "Hamuru ve köfteyi hazırladıktan sonra videodaki gibi hamburgerlerimizi hazırlayıp üzerine sosu ve susamını da sürüp önceden ısıtılmış 200 derece fırında üzeri kızarana kadar pişirelim."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/2bc0ac1c2c6b803e903ccb8b71f60694.jpg"
  },
  {
@@ -1334,6 +1373,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "1 yemek kaşığı zeytinyağ",
    "1 tavuk göğüs (küçük doğranmış)",
@@ -1366,7 +1406,7 @@ window.NOTION_RECIPES = [
    "Kremayı ekleyerek karıştırın.",
    "Süsleyerek servis edin."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b80758dffd0fa35241f4e.jpg"
  },
  {
@@ -1378,6 +1418,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "2 büyük patates",
    "1 büyük havuç",
@@ -1396,7 +1437,7 @@ window.NOTION_RECIPES = [
    "Patates, havuç ve bezelyeleri ekleyin.",
    "Tuzunu ve pulbiberinide ekleyip karıştırın ve suyunu ekleyin."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b80ab8c12e0b079148ae9.jpg"
  },
  {
@@ -1409,6 +1450,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "500 gram kıyma",
    "3 adet yufka",
@@ -1437,7 +1479,7 @@ window.NOTION_RECIPES = [
    "Kıymalar da kızardığı zaman tamamdır.",
    "Mutlak deneyin afiyet olsun."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b805b89ebea3580bb066d.jpg"
  },
  {
@@ -1449,6 +1491,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "Alt Tabanı İçin:",
    "1 su bardağı badem unu",
@@ -1464,7 +1507,7 @@ window.NOTION_RECIPES = [
    "Alt taban için malzemelerin hepsini bir kasede karıştırıyoruz.",
    "Bir küçük borcama alt tabanını komple düz şekilde yayıyoruz ve üstüne çikolatalı sosu döküyoruz. biraz dolapta bekledikten sonra yiyebilirsiniz."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b8005b775d351c37fe0d9.jpg"
  },
  {
@@ -1476,6 +1519,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "3 parça tavuk but",
    "1 bardak basmati",
@@ -1502,7 +1546,7 @@ window.NOTION_RECIPES = [
    "Pirinçler suyun tamamını çektikten sonra tavukları bi kenara alıp pilavı karıştırarak havalandırın ve 10 dakika demlenmeye bırakın.",
    "Son aşamada videodaki gibi üzerine maydonoz ya da sevdiğiniz farklı yeşillikleri ekleyebilirsiniz."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": null
  },
  {
@@ -1514,6 +1558,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "2 adet domates",
    "2 adet soğan",
@@ -1550,7 +1595,7 @@ window.NOTION_RECIPES = [
    "Tavsiye ederim.",
    "Afiyet olsun."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b80218306f9521be161f6.jpg"
  },
  {
@@ -1562,6 +1607,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": 4,
+  "rating": 5,
   "ingredients": [
    "4 adet tavuk göğüsü",
    "Marine İçin:",
@@ -1583,7 +1629,7 @@ window.NOTION_RECIPES = [
    "Tavukları yataylamasına ortadan ikiye kesin ama bir kenarını kesmeyin. sonra açın ve biraz dövün.",
    "Soğanı orta boyda doğrayın. sarımsağı ince ince doğrayın. mantarı ince ince doğrayın. sivri biberi ve kapya biberi jülyen doğrayın. yeteri kadar kaşarı küp küp doğrayın. soğan ve sarımsağı sıvı yağında soteleyin. mantarları ve biberleri ekleyin. biraz kavurun ve baharatları ekleyip karıştırın. tüm her şey pişince ocaktan alın. iç harcı dörde bölünücek şeklde tavukların içine yerleştirin. üstlerine küp doğranmış kaşardan biraz koyun ve tavukları sarın. sardıktan sonra kürdan ile sabitleyin. borcama alın ve tavukları yerleştirin. üstüne sos malzemeleri ile hazırlanmış sosu dökün ve önceden ısıtılmış 200 derece ısıtılmış fırına üstü tamamen pişene kadar (ortalama 30 dakika) pişirin. isteğe bağlı üstüne kaşarda koyulabilir."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b80809e4bf2e27e886390.jpg"
  },
  {
@@ -1595,6 +1641,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": 2,
+  "rating": 5,
   "ingredients": [
    "400 gram tavuk göğüsü",
    "2 diş sarımsak",
@@ -1614,7 +1661,7 @@ window.NOTION_RECIPES = [
    "Dolapta +4 dinlendiriyoruz. (ideali yarım gündür)",
    "Yoğun bir kıvam varsa sos dökmeden önce üzerine bir miktar tavuk suyu gezdirebiliriz. Afiyet olsun."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b80248c37f8dca7a9ba84.jpg"
  },
  {
@@ -1626,6 +1673,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "Köfte İçin:",
    "250 gram kıyma",
@@ -1663,7 +1711,7 @@ window.NOTION_RECIPES = [
    "Baharatlarını ekleyin.",
    "Pişen köfteler çıktıktan sonra dilimleyin ve üzerine sosunu dökerek servis edin."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b809cb02cf685a22b9222.jpg"
  },
  {
@@ -1675,6 +1723,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "3 adet büyük domates",
    "2 kaşık sıvı yağ",
@@ -1696,7 +1745,7 @@ window.NOTION_RECIPES = [
    "5 dakika daha kaynatıp ocaktan alın.",
    "Servis kaselerine koyarken üstüne rendelenmiş kaşarları ekleyin."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b8082a797db851034b281.jpg"
  },
  {
@@ -1708,6 +1757,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": 2,
+  "rating": 5,
   "ingredients": [
    "120 gram un",
    "Tuz",
@@ -1721,7 +1771,7 @@ window.NOTION_RECIPES = [
    "Tavaya yağ koymadan pişir.",
    "Pişince hemen bezin arasına koy ve bir süre orada beklet ki kurumasın."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b8034b4c3cd29d84b8860.jpg"
  },
  {
@@ -1733,6 +1783,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 90,
   "servings": 6,
+  "rating": 5,
   "ingredients": [
    "3 yumurta sarısı",
    "15 gram mısır nişastası",
@@ -1756,7 +1807,7 @@ window.NOTION_RECIPES = [
    "Tekrardan iki tatlı kaşığı harç, petibör ve muz.",
    "En son ise en üste 2 kaşık harçtan koyup yayalım ve en üste petibör kırıntıları dökelim."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/27b0ac1c2c6b804eadd1daf52ebaad07.jpg"
  },
  {
@@ -1768,6 +1819,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 240,
   "servings": 9,
+  "rating": 5,
   "ingredients": [
    "1 litre süt",
    "1 su bardağı şeker",
@@ -1784,7 +1836,7 @@ window.NOTION_RECIPES = [
    "Süt, şeker, yumurta sarısı, un ve nişastayı tencereye katıp muhallebi kıvamına gelene kadar karıştırarak pişirelim. Muhallebi kıvamına gelince ocaktan alalım ve üzerine tereyağ ve şeker vanilin ekleyip karıştıralım. Ardından bir poşeti harcın üstünü tamamen değecek şekilde kapatıp, kapa ile kapatıp dolaba tamamen soğuyana kadar kaldıralım.",
    "Bir paket krema ile çikolatayı ocakta eritelim ve soğuması için dolaba kaldıralım. Harç tamamen soğuyunca içerisine bir paket krema ekleyelim ve homojen bir kıvam alana kadar mikser yardımı ile karıştıralım. Ardından kaselere en alta parçalanmış kekten, ortaya harçtan ve en üste çikolata sostan dökelim."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/26f0ac1c2c6b81b2abb7c02e8f1ad317.jpg"
  },
  {
@@ -1796,6 +1848,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": 4,
+  "rating": 5,
   "ingredients": [
    "3 su bardağı un",
    "2 çay kaşığı tuz",
@@ -1811,7 +1864,7 @@ window.NOTION_RECIPES = [
    "Tavayı ısıtın, arkasını ve önünü birer dakika kadar renkleri hafifçe değişene kadar pişirin.",
    "Yumuşaması için nemli bir beze sarın."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b804eaa07f486ce9d3ac4.jpg"
  },
  {
@@ -1824,6 +1877,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "4 adet tortilla",
    "2 parça tavuk göğüsü",
@@ -1873,7 +1927,7 @@ window.NOTION_RECIPES = [
    "Cheddar peynirlerini üstünü kapatacak şekilde dizin ve kaşar peyniri rendeleyin.",
    "Fırında 5 dakika peynirler eriyinceye kadar pişirin."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b80009e8dc695a7a2ac39.jpg"
  },
  {
@@ -1885,6 +1939,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 4,
   "ingredients": [
    "1 yemek kaşığı kuru maya",
    "1 tatlı kaşığı toz şeker",
@@ -1904,7 +1959,7 @@ window.NOTION_RECIPES = [
    "Ardından sekiz eşit bezeye ayırın.",
    "Merdane yardımıyla hafifçe unlayarak orta kalınlıkta olacak şekilde açın.Isınmış tavada arkalı önlü göz göz olana kadar pişirin."
   ],
-  "notes": "Notion puanı: ★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b80ecb84cc518c6e19ba7.jpg"
  },
  {
@@ -1916,6 +1971,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "3 adet yufka",
    "200 gram dil peyniri",
@@ -1939,7 +1995,7 @@ window.NOTION_RECIPES = [
    "Ayçiçek yağını derin bir tencerede kızdırın.",
    "Sardığınız börekleri kızgın yağda kızartın."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b8041b647ceee22b22937.jpg"
  },
  {
@@ -1952,6 +2008,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "Yağ",
    "Domates Salçası",
@@ -1971,7 +2028,7 @@ window.NOTION_RECIPES = [
    "Tavuk suyunu ekle ve haşlamaya bırak.",
    "Haşlanmaya yakın tavuklarıda ekle ve patatesler ile havuçlar pişince altını kapat."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b80fa9175e1b93666c0ae.jpg"
  },
  {
@@ -1983,6 +2040,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "Hamur İçin:",
    "1 su bardağı süt",
@@ -2015,7 +2073,7 @@ window.NOTION_RECIPES = [
    "Tepsiye dizip, üzerine harçtan 1 tatlı kaşığı kadar koyup yayın.",
    "180 dereceye ayarladığınız fırına biberli ekmekleri sürün."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b80a781cee7478b8ffdb5.jpg"
  },
  {
@@ -2027,6 +2085,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "2 yemek kaşığı tereyağ",
    "400 gram mantar - doğranmış",
@@ -2042,7 +2101,7 @@ window.NOTION_RECIPES = [
    "Un kokusu çıkınca yavaşça ve sürekli karıştırarak tavuk suyunu ekleyin ve kaynamaya bırakın.",
    "Çorba kaynayınca ocaktan alın kremayı sürekli karıştırarak ilave edin ve tekrar ocağa alıp bir taşım kaynatın."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b806a9298e2af9f0aca1e.jpg"
  },
  {
@@ -2055,6 +2114,7 @@ window.NOTION_RECIPES = [
   ],
   "time": null,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "10 adet hurma",
    "1/2 bardak robottan geçmiş ceviz",
@@ -2067,7 +2127,7 @@ window.NOTION_RECIPES = [
    "Üstüne kakao, robottan geçirilmiş ceviz ve hindistan cevizini koy ve robottan geçir.",
    "Sonrasında toplar halinde porsiyonla."
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/29b0ac1c2c6b80cea809df892e645ce9.jpg"
  },
  {
@@ -2079,6 +2139,7 @@ window.NOTION_RECIPES = [
   ],
   "time": 120,
   "servings": null,
+  "rating": 5,
   "ingredients": [
    "Kurabiye Hamuru:",
    "170 gram tereyağ (yumuşak)",
@@ -2106,7 +2167,7 @@ window.NOTION_RECIPES = [
    "Yapışkansa buzdolabında beklet.",
    "İki malzemeyi ov"
   ],
-  "notes": "Notion puanı: ★★★★★",
+  "notes": "",
   "photo": "recipes/photos/26f0ac1c2c6b80a991abdafd00ca0100.jpg"
  }
 ];
