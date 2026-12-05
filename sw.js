@@ -1,5 +1,5 @@
 // Aurea service worker: uygulamanın internetsiz de açılmasını sağlar.
-const CACHE = "aurea-v31";
+const CACHE = "aurea-v32";
 const FILES = ["./", "index.html", "styles.css", "app.js", "notion-recipes.js", "i18n.js", "theme.js", "db.js", "diet.js", "diet.css", "calendar.js", "calendar.css", "workout.js", "workout.css", "wellness.js", "wellness.css", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
@@ -12,11 +12,11 @@ self.addEventListener("activate", (e) => {
     Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
   self.clients.claim();
 });
-// Önce internetten en güncel hali dene, olmazsa kayıtlı kopyayı göster.
+// Önce internetten en güncel hali dene (tarayıcı önbelleğini atlayarak), olmazsa kayıtlı kopyayı göster.
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: "no-cache" })
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copy));
