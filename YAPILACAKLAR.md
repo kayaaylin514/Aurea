@@ -31,7 +31,7 @@ Durum: [ ] bekliyor · [x] yapıldı
   - [x] Aylık kilo özetinde "Ortalama kilo" yerine "Hedefe kalan"
 
 ## Yeni
-- [ ] Meal plan bölümü
+- [ ] Meal Prep bölümünün içeriği (sekme ve boş sayfa eklendi; içerik henüz yok)
 - [x] Tarif kartı fotoğrafını konumlama (Notion'daki "reposition" gibi)
 
 ## Senkron (Supabase)

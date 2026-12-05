@@ -385,3 +385,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .photo-preview.has-img img { pointer-events: none; user-select: none; }
 .photo-hint { flex-basis: 100%; color: var(--muted); font-size: 12px; }
 @media (max-width: 420px) { .photo-preview.has-img { width: 100%; } }
+.soon { color: var(--muted); font-size: 15px; margin-top: 12px; }
+/* 7 sekme: dar telefonlarda sığsın */
+@media (max-width: 520px) {
+  .tabbar { gap: 0; padding: 5px; max-width: calc(100vw - 16px); }
+  .tab { padding: 6px 7px; font-size: 10px; white-space: nowrap; }
+}
+@media (max-width: 400px) { .tab { padding: 6px 5px; font-size: 9.5px; } .tab svg { width: 19px; height: 19px; } }

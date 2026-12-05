@@ -118,7 +118,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---------- Navigation ----------
-const VIEWS = ["home", "recipes", "diet", "workout", "habits", "weight"];
+const VIEWS = ["home", "recipes", "diet", "mealprep", "workout", "habits", "weight"];
 const viewFromHash = () => { const h = location.hash.slice(1) === "wellness" ? "habits" : location.hash.slice(1); return VIEWS.includes(h) ? h : "home"; };
 
 function show(view) {
