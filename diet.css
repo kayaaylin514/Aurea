@@ -30,7 +30,12 @@
 .d-x.confirm { background: #b3261e; color: #fff; }
 
 /* Weekly plan */
-.d-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+/* Üstte 4 gün, altta 3 gün; alttakiler satırı doldurur (12 sütunlu ızgara) */
+.d-days { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+.d-days > * { grid-column: span 3; }
+.d-days > :nth-child(n+5) { grid-column: span 4; }
+@media (max-width: 1000px) { .d-days > *, .d-days > :nth-child(n+5) { grid-column: span 6; } .d-days > :last-child { grid-column: span 12; } }
+@media (max-width: 560px) { .d-days > *, .d-days > :nth-child(n+5), .d-days > :last-child { grid-column: span 12; } }
 .d-day { border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
 .d-day.today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .d-dayhead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }

@@ -181,7 +181,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .photo-actions .btn-ghost { font-size: 14px; padding: 8px 14px; cursor: pointer; flex: none !important; }
 
 /* Recipe tags: sidebar + chips */
-.recipes-layout { display: grid; grid-template-columns: 190px 1fr; gap: 24px; align-items: start; }
+.recipes-layout { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 24px; align-items: start; }
+.recipes-layout > * { min-width: 0; }
 .tag-side { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); }
 .tag-side h4 { font-family: "Cormorant Garamond", serif; font-size: 22px; margin: 4px 0 10px; color: var(--accent); }
 .tag-list { display: flex; flex-direction: column; gap: 4px; }
@@ -195,7 +196,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tag-item.on span { color: rgba(255, 255, 255, .8); }
 .tag-hint { color: var(--muted); font-size: 12px; margin: 6px 12px; }
 @media (max-width: 720px) {
-  .recipes-layout { grid-template-columns: 1fr; gap: 12px; }
+  .recipes-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .tag-side { position: static; }
   .tag-side h4 { display: none; }
   .tag-list { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
@@ -394,10 +395,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (max-width: 400px) { .tab { padding: 6px 5px; font-size: 9.5px; } .tab svg { width: 19px; height: 19px; } }
 
 /* ---------- Ana sayfa menüsü: sol üstte ☰, bölümler baloncuk olarak ---------- */
-#view-home { position: relative; }
+/* ☰ her sayfada sol üstte; sayfa başlıkları onun sağında başlar */
+#app { position: relative; }
+.page-head { padding-left: 62px; min-height: 64px; }
 body { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 .menu-btn {
-  position: absolute; top: 18px; left: 0; z-index: 30;
+  position: absolute; top: 18px; left: clamp(18px, 3vw, 56px); z-index: 30;
   width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface);
   box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0;
 }
@@ -406,7 +409,7 @@ body { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 .menu-btn.open span:nth-child(2) { opacity: 0; }
 .menu-btn.open span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
 .menu-panel {
-  position: absolute; top: 74px; left: 0; z-index: 30; width: min(420px, calc(100vw - 32px));
+  position: absolute; top: 74px; left: clamp(18px, 3vw, 56px); z-index: 30; width: min(420px, calc(100vw - 32px));
   display: flex; flex-wrap: wrap; gap: 10px; padding: 14px;
   background: var(--surface);
   border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow);
@@ -425,6 +428,7 @@ body { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 .menu-item b { font-weight: inherit; }
 @media (max-width: 520px) {
   .menu-btn { top: 10px; width: 42px; height: 42px; }
+  .page-head { padding-left: 54px; }
   .menu-panel { top: 62px; }
   .menu-item { font-size: 13px; padding: 9px 14px 9px 11px; }
 }
