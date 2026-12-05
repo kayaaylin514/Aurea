@@ -22,6 +22,7 @@
 .cal-cell.today .cal-num { background: var(--accent); color: #fff; }
 .cal-cell.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--accent-soft); }
 .cal-evs { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cal-ev b { font-weight: 700; }
 .cal-ev { font-size: 11px; line-height: 1.35; padding: 1px 6px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-more { font-size: 11px; color: var(--muted); padding-left: 4px; }
 :root[data-theme="dark"] .cal-ev, :root[data-theme="dark"] .cal-legend i, :root[data-theme="dark"] .cal-item i { box-shadow: 0 0 0 1px rgba(255, 255, 255, .22); }

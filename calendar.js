@@ -40,6 +40,7 @@
     const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
     return 1.05 / (L + 0.05) >= (L + 0.05) / 0.066 ? "#fff" : "#2a1f22";
   }
+  const timeRange = (e) => (e.time ? (e.end ? `${e.time}–${e.end}` : e.time) : "");
   const tagOf = (id) => db.tags.find((tg) => tg.id === id);
   const colorOf = (e) => (tagOf(e.tagId) || { color: NO_TAG_COLOR }).color;
 
@@ -70,7 +71,7 @@
         <button class="cal-cell ${k === todayKey ? "today" : ""} ${k === selected ? "sel" : ""}" data-cal-day="${k}">
           <span class="cal-num">${d}</span>
           <span class="cal-evs">
-            ${evs.slice(0, 3).map((e) => { const c = colorOf(e); return `<span class="cal-ev" style="background:${c};color:${textOn(c)}">${esc(e.title)}</span>`; }).join("")}
+            ${evs.slice(0, 3).map((e) => { const c = colorOf(e); return `<span class="cal-ev" style="background:${c};color:${textOn(c)}">${e.time ? `<b>${e.time}</b> ` : ""}${esc(e.title)}</span>`; }).join("")}
             ${evs.length > 3 ? `<span class="cal-more">+${evs.length - 3}</span>` : ""}
           </span>
         </button>`;
@@ -112,7 +113,7 @@
           <div class="cal-list">
             ${dayEvents.length ? dayEvents.map((e) => {
               const tg = tagOf(e.tagId);
-              const meta = [e.time, tg ? tg.name : "", e.yearly ? `↻ ${t("cal.yearlyShort")}` : ""].filter(Boolean).map(esc).join(" · ");
+              const meta = [timeRange(e), tg ? tg.name : "", e.yearly ? `↻ ${t("cal.yearlyShort")}` : ""].filter(Boolean).map(esc).join(" · ");
               return `
                 <button class="cal-item" data-cal-open="${e.id}">
                   <i style="background:${colorOf(e)}"></i>
@@ -156,9 +157,10 @@
       <form class="cal-form" id="cal-event-form">
         <h3 id="cal-event-title"></h3>
         <label><span data-i18n="cal.eventTitle">${t("cal.eventTitle")}</span><input name="title" required data-i18n-ph="cal.eventTitlePh" placeholder="${t("cal.eventTitlePh")}" /></label>
+        <label><span data-i18n="cal.date">${t("cal.date")}</span><input name="date" type="date" required /></label>
         <div class="cal-row">
-          <label><span data-i18n="cal.date">${t("cal.date")}</span><input name="date" type="date" required /></label>
           <label><span data-i18n="cal.time">${t("cal.time")}</span><input name="time" type="time" /></label>
+          <label><span data-i18n="cal.endTime">${t("cal.endTime")}</span><input name="end" type="time" /></label>
         </div>
         <div class="cal-field">
           <span data-i18n="cal.tag">${t("cal.tag")}</span>
@@ -200,6 +202,8 @@
     evForm.elements.title.value = ev ? ev.title : "";
     evForm.elements.date.value = ev ? ev.date : selected;
     evForm.elements.time.value = ev ? ev.time || "" : "";
+    evForm.elements.end.value = ev ? ev.end || "" : "";
+    evForm.elements.end.setCustomValidity("");
     evForm.elements.note.value = ev ? ev.note || "" : "";
     evForm.elements.yearly.checked = ev ? !!ev.yearly : false;
     pickedTag = ev ? (tagOf(ev.tagId) ? ev.tagId : null) : null;
@@ -215,6 +219,14 @@
     db.events = db.events.filter((x) => x.id !== editing.id);
     save(); evDlg.close(); render();
   };
+  // Bitiş saati başlangıçtan önce olamaz.
+  const checkEnd = () => {
+    const f = evForm.elements;
+    f.end.setCustomValidity(f.time.value && f.end.value && f.end.value <= f.time.value ? t("cal.endBeforeStart") : "");
+  };
+  evForm.elements.time.addEventListener("input", checkEnd);
+  evForm.elements.end.addEventListener("input", checkEnd);
+
   evForm.addEventListener("submit", (e) => {
     e.preventDefault();
     const f = evForm.elements;
@@ -223,6 +235,7 @@
       title: f.title.value.trim(),
       date: f.date.value,
       time: f.time.value,
+      end: f.time.value ? f.end.value : "",
       note: f.note.value.trim(),
       tagId: pickedTag,
       yearly: f.yearly.checked,
