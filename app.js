@@ -154,10 +154,26 @@ const saveCustomTags = () => { try { localStorage.setItem(TAGS_KEY, JSON.stringi
 // "Fav" sabit bir etikettir: listede hep "Tümü"nün hemen altında durur.
 const FAV = "Fav";
 const isFav = (r) => (r.tags || []).includes(FAV);
+// Kullanıcının kalemle belirlediği sıra; sırası olmayan etiketler alfabetik olarak sona eklenir.
+const TAG_ORDER_KEY = "aurea.tagOrder";
+let tagOrder = [];
+try { tagOrder = JSON.parse(localStorage.getItem(TAG_ORDER_KEY)) || []; } catch {}
+const saveTagOrder = () => { try { localStorage.setItem(TAG_ORDER_KEY, JSON.stringify(tagOrder)); } catch {} };
 function allTags() {
   const counts = new Map(customTags.filter((tag) => tag !== FAV).map((tag) => [tag, 0]));
   recipes.forEach((r) => (r.tags || []).forEach((t) => t !== FAV && counts.set(t, (counts.get(t) || 0) + 1)));
-  return [...counts].sort((a, b) => a[0].localeCompare(b[0], "tr"));
+  const pos = (tag) => { const i = tagOrder.indexOf(tag); return i < 0 ? Infinity : i; };
+  return [...counts].sort((a, b) => pos(a[0]) - pos(b[0]) || a[0].localeCompare(b[0], "tr"));
+}
+function moveTag(tag, dir) {
+  const list = allTags().map(([x]) => x);
+  const i = list.indexOf(tag), j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  tagOrder = list;
+  saveTagOrder();
+  renderTagList();
+  $(`#tag-list [data-move="${dir}"][data-tag-move="${CSS.escape(tag)}"]`)?.focus();
 }
 let editingTags = false; // kalem butonuyla açılan etiket düzenleme modu
 function renderTagList() {
@@ -167,9 +183,12 @@ function renderTagList() {
   editBtn.classList.toggle("on", editingTags);
   editBtn.textContent = editingTags ? "✓" : "✎";
   editBtn.setAttribute("aria-label", t(editingTags ? "r.doneEditing" : "r.editTags"));
+  $("#tag-list").classList.toggle("editing", editingTags);
   if (editingTags) {
     $("#tag-list").innerHTML = tags.length
-      ? `<p class="tag-hint">${t("r.editHint")}</p>` + tags.map(([tag, n]) => `<div class="tag-row editing">
+      ? `<p class="tag-hint">${t("r.editHint")}</p>` + tags.map(([tag, n], i) => `<div class="tag-row editing">
+          <button class="tag-move" data-move="-1" data-tag-move="${esc(tag)}" aria-label="${esc(t("r.moveUp"))}" ${i === 0 ? "disabled" : ""}>▲</button>
+          <button class="tag-move" data-move="1" data-tag-move="${esc(tag)}" aria-label="${esc(t("r.moveDown"))}" ${i === tags.length - 1 ? "disabled" : ""}>▼</button>
           <input class="tag-edit" value="${esc(tag)}" data-old="${esc(tag)}" aria-label="${esc(tag)}" />
           <button class="tag-x" data-del-tag="${esc(tag)}" data-count="${n}" aria-label="${removeLabel}">✕</button>
         </div>`).join("")
@@ -190,8 +209,9 @@ function renderTagList() {
 function deleteTag(tag) {
   recipes.forEach((r) => { if ((r.tags || []).includes(tag)) r.tags = r.tags.filter((x) => x !== tag); });
   customTags = customTags.filter((x) => x !== tag);
+  tagOrder = tagOrder.filter((x) => x !== tag);
   if (activeTag === tag) activeTag = null;
-  saveRecipes(); saveCustomTags();
+  saveRecipes(); saveCustomTags(); saveTagOrder();
   renderRecipes();
 }
 // Etiketin adını her yerde değiştirir. Yeni ad başka bir etiketle aynıysa ikisi birleşir.
@@ -203,8 +223,9 @@ function renameTag(oldName, raw) {
       if ((r.tags || []).includes(oldName)) r.tags = [...new Set(r.tags.map((x) => (x === oldName ? target : x)))];
     });
     customTags = [...new Set(customTags.map((x) => (x === oldName ? target : x)))];
+    tagOrder = [...new Set(tagOrder.map((x) => (x === oldName ? target : x)))];
     if (activeTag === oldName) activeTag = target;
-    saveRecipes(); saveCustomTags();
+    saveRecipes(); saveCustomTags(); saveTagOrder();
   }
   renderRecipes();
 }
@@ -217,6 +238,8 @@ $("#tag-list").addEventListener("keydown", (e) => {
   if (e.target.matches(".tag-edit") && e.key === "Escape") { e.target.value = e.target.dataset.old; e.target.blur(); }
 });
 $("#tag-list").addEventListener("click", (e) => {
+  const mv = e.target.closest("[data-move]");
+  if (mv) return moveTag(mv.dataset.tagMove, Number(mv.dataset.move));
   const del = e.target.closest("[data-del-tag]");
   if (del) {
     // Tariflerde kullanılan bir etiket ikinci dokunuşta silinir.
@@ -399,7 +422,7 @@ ratingPicker.addEventListener("click", (e) => {
 let formTags = [];
 const tagInput = $("#tag-input");
 function renderTagPicker() {
-  const options = [...new Set([FAV, ...allTags().map(([t]) => t), ...formTags])].sort((a, b) => a.localeCompare(b, "tr"));
+  const options = [...new Set([FAV, ...allTags().map(([t]) => t), ...formTags])];
   $("#tag-picker").innerHTML = options.length
     ? options.map((t) => `<button type="button" class="tag-chip ${formTags.includes(t) ? "on" : ""}" data-pick="${esc(t)}">${formTags.includes(t) ? "✓ " : ""}${esc(t)}</button>`).join("")
     : `<small>${t("r.noTagsYet")}</small>`;

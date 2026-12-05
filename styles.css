@@ -358,3 +358,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .tag-row.editing { flex: none; }
   .tag-row.editing .tag-edit { width: 120px; flex: none; }
 }
+
+/* Etiket sıralama */
+.tag-move {
+  width: 24px; height: 26px; border: 0; background: none; border-radius: 6px; flex: none;
+  color: var(--accent); font-size: 11px; cursor: pointer; padding: 0;
+}
+.tag-move:hover:not(:disabled) { background: var(--accent-soft); }
+.tag-move:disabled { opacity: .25; cursor: default; }
+@media (max-width: 720px) {
+  .tag-list.editing { flex-direction: column; overflow-x: visible; }
+  .tag-list.editing .tag-row.editing .tag-edit { flex: 1; width: auto; }
+  .tag-list.editing .tag-hint { display: block; }
+}
