@@ -138,7 +138,7 @@ window.I18N = (() => {
       "wo.cover": "Cover photo (optional)", "wo.coverHint": "Leave empty to use the YouTube thumbnail automatically.",
       "cal.prevMonth": "Previous month", "cal.nextMonth": "Next month", "cal.today": "Today",
       "cal.weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-      "todo.title": "Today's To-Do", "todo.ph": "Add an item…", "todo.add": "Add", "todo.empty": "Nothing yet. Add one above.", "todo.fromCal": "From calendar (Tasks)", "shop.title": "Shopping List", "shop.ph": "Add something to buy…", "shop.empty": "Nothing to buy.", "shop.clear": "Clear bought items",
+      "todo.title": "To Do List", "todo.ph": "Add an item…", "todo.add": "Add", "todo.empty": "Nothing yet. Add one above.", "todo.fromCal": "From calendar (Tasks)", "shop.title": "Shopping List", "shop.ph": "Add something to buy…", "shop.empty": "Nothing to buy.", "shop.clear": "Clear bought items",
       "cal.add": "+ Add", "cal.empty": "Nothing on this day.",
       "cal.newEvent": "New entry", "cal.editEvent": "Edit entry",
       "cal.eventTitle": "Title", "cal.eventTitlePh": "What's happening?", "cal.date": "Date", "cal.time": "Start time", "cal.endTime": "End time", "cal.endBeforeStart": "End time must be after the start time.",
