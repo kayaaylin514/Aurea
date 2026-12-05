@@ -364,15 +364,21 @@
   }
 
   // 12 ay için açıktan koyuya bordo tonları
-  const MONTH_COLORS = Array.from({ length: 12 }, (_, i) => {
-    const t = i / 11;
-    const from = [214, 158, 175], to = [92, 18, 42];
-    const c = from.map((v, j) => Math.round(v + (to[j] - v) * t));
-    const tint = c.map((v) => Math.round(v + (255 - v) * 0.86));
-    return { head: `rgb(${c})`, text: i < 4 ? "#3a1d26" : "#fff", tint: `rgb(${tint})` };
-  });
+  // Hücre arka planları aydınlık temada beyaza, karanlık temada koyu zemine doğru açılır.
+  const monthColors = () => {
+    const dark = document.documentElement.dataset.theme === "dark";
+    const base = dark ? [30, 24, 26] : [255, 255, 255];
+    return Array.from({ length: 12 }, (_, i) => {
+      const k = i / 11;
+      const from = [214, 158, 175], to = [92, 18, 42];
+      const c = from.map((v, j) => Math.round(v + (to[j] - v) * k));
+      const tint = c.map((v, j) => Math.round(v + (base[j] - v) * (dark ? 0.8 : 0.86)));
+      return { head: `rgb(${c})`, text: i < 4 ? "#3a1d26" : "#fff", tint: `rgb(${tint})` };
+    });
+  };
 
   function renderYear() {
+    const MONTH_COLORS = monthColors();
     const stats = Array.from({ length: 12 }, (_, m) => monthStats(Y, m));
     const pf = (a, b) => (b ? ((a / b) * 100).toLocaleString(I18N.locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%" : "–");
     const kg = (v) => (v == null ? "" : fmt(Math.round(v * 10) / 10));

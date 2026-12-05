@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Aurea</title>
   <meta name="theme-color" content="#ffffff" />
-  <meta name="color-scheme" content="light" />
+  <meta name="color-scheme" content="light dark" />
+  <script src="theme.js"></script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -100,10 +101,13 @@
     <button class="tab" data-go="wellness"><span>🌿</span><b data-i18n="nav.wellness">Wellness</b></button>
   </nav>
 
-  <!-- Language switch (bottom right) -->
-  <div class="lang-switch" role="group" data-i18n-aria="language">
-    <button data-lang="tr">TR</button>
-    <button data-lang="en">EN</button>
+  <!-- Theme + language (bottom right) -->
+  <div class="prefs">
+    <button class="theme-toggle" data-theme-toggle>🌙</button>
+    <div class="lang-switch" role="group" data-i18n-aria="language">
+      <button data-lang="tr">TR</button>
+      <button data-lang="en">EN</button>
+    </div>
   </div>
 
   <!-- Recipe detail -->

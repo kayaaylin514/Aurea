@@ -221,10 +221,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .back b, .tab b { font-weight: inherit; font-size: inherit; }
 
 /* Language switch — bottom right */
-.lang-switch {
+.prefs {
   position: fixed; z-index: 20;
   right: calc(18px + env(safe-area-inset-right, 0px));
   bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  display: flex; align-items: center; gap: 8px;
+}
+.theme-toggle {
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); font-size: 16px; padding: 0;
+  background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: var(--shadow);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.lang-switch {
   display: flex; padding: 3px; gap: 2px;
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -237,6 +245,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .lang-switch button.on { background: var(--accent); color: #fff; }
 /* Phones: sit just above the tab bar so they don't overlap */
 @media (max-width: 760px) {
-  .lang-switch { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); }
+  .prefs { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); }
   body { padding-bottom: calc(130px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* ---------- Dark theme (bordo tonları korunur) ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141012;
+  --surface: #1e181a;
+  --ink: #f3e9ec;
+  --muted: #a8969b;
+  --line: #3a2c31;
+  --accent: #c9577b;
+  --accent-soft: #3a1f28;
+  --shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+:root[data-theme="dark"] .brand { background-image: linear-gradient(135deg, #f2b3c5, #c9577b 50%, #8e2a4a); }
+:root[data-theme="dark"] .btn-danger { border-color: #ef6b62; color: #ef6b62; }
+:root[data-theme="dark"] .d-x.confirm { background: #c4362c; }

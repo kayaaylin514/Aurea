@@ -124,3 +124,16 @@
 
 .wy-link { background: none; border: 0; padding: 0; font: inherit; color: var(--w-ink); text-decoration: underline; text-decoration-color: var(--w-head); text-underline-offset: 3px; }
 .wy-link:hover { color: var(--w-acc); }
+
+/* Dark theme */
+:root[data-theme="dark"] #view-wellness {
+  --w-head: #4a2330;
+  --w-sub: #2a1d22;
+  --w-bg: #1e181a;
+  --w-ink: #f3e9ec;
+  --w-muted: #a8969b;
+  --w-acc: #c9577b;
+  --w-box: #141012;
+  --w-today: #3d2029;
+}
+:root[data-theme="dark"] .wy-title { background: #6b1a35; }

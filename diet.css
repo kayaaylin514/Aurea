@@ -25,7 +25,7 @@
 .d-fname { font-size: 12px; color: var(--muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .d-x {
   position: absolute; top: 6px; right: 6px; min-width: 28px; height: 28px; border-radius: 999px; border: 0;
-  background: rgba(255, 255, 255, .92); box-shadow: var(--shadow); font-size: 12px; padding: 0 8px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--ink); box-shadow: var(--shadow); font-size: 12px; padding: 0 8px;
 }
 .d-x.confirm { background: #b3261e; color: #fff; }
 
@@ -44,7 +44,7 @@
   padding: 5px 7px; resize: none; width: 100%; overflow: hidden; min-height: 32px;
 }
 .d-meal textarea:hover { background: var(--accent-soft); }
-.d-meal textarea:focus, .d-notes:focus { outline: none; border-color: var(--accent); background: #fff; }
+.d-meal textarea:focus, .d-notes:focus { outline: none; border-color: var(--accent); background: var(--surface); }
 .d-notes { border-color: var(--line); resize: vertical; overflow: auto; min-height: 90px; }
 
 /* Viewer */
@@ -54,7 +54,7 @@
 .d-vbar b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .d-vbar .btn-ghost { font-size: 13px; padding: 6px 12px; text-decoration: none; color: var(--accent); white-space: nowrap; }
 .d-vclose { top: 8px; right: 10px; }
-.d-vimg { width: 100%; flex: 1; object-fit: contain; overflow: auto; background: #fff; }
+.d-vimg { width: 100%; flex: 1; object-fit: contain; overflow: auto; background: var(--surface); }
 .d-vpdf { width: 100%; flex: 1; border: 0; }
 
 /* Phone: days scroll sideways like a planner */

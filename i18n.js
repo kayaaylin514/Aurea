@@ -7,7 +7,7 @@ window.I18N = (() => {
     tr: {
       // genel
       back: "Geri", close: "Kapat", cancel: "Vazgeç", save: "Kaydet", delete: "Sil", edit: "Düzenle", add: "Ekle",
-      language: "Dil",
+      language: "Dil", "theme.toDark": "Karanlık temaya geç", "theme.toLight": "Aydınlık temaya geç",
       "nav.home": "Ana Sayfa", "nav.recipes": "Tarifler", "nav.diet": "Diyet", "nav.wellness": "Wellness",
 
       // ana sayfa
@@ -77,7 +77,7 @@ window.I18N = (() => {
 
     en: {
       back: "Back", close: "Close", cancel: "Cancel", save: "Save", delete: "Delete", edit: "Edit", add: "Add",
-      language: "Language",
+      language: "Language", "theme.toDark": "Switch to dark theme", "theme.toLight": "Switch to light theme",
       "nav.home": "Home", "nav.recipes": "Recipes", "nav.diet": "Diet", "nav.wellness": "Wellness",
 
       "greet.morning": "Good morning ☀️", "greet.day": "Good afternoon 🌿", "greet.evening": "Good evening 🌙",
