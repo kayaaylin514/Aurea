@@ -1,0 +1,181 @@
+// ---------- Aurea dil sistemi (Türkçe / English) ----------
+// Yeni bir metin eklerken iki dile de karşılığını yaz.
+window.I18N = (() => {
+  const LKEY = "aurea.lang";
+
+  const dict = {
+    tr: {
+      // genel
+      back: "Geri", close: "Kapat", cancel: "Vazgeç", save: "Kaydet", delete: "Sil", edit: "Düzenle", add: "Ekle",
+      language: "Dil",
+      "nav.home": "Ana Sayfa", "nav.recipes": "Tarifler", "nav.diet": "Diyet", "nav.wellness": "Wellness",
+
+      // ana sayfa
+      "greet.morning": "Günaydın ☀️", "greet.day": "İyi günler 🌿", "greet.evening": "İyi akşamlar 🌙",
+      "home.recipes": "Tarifler", "home.recipeCount": "{n} tarif",
+      "home.diet": "Diyet", "home.dietSub": "Haftalık diyet listem",
+      "home.wellness": "Wellness Takibi", "home.wellnessSub": "Aylık alışkanlık & kilo takibi",
+
+      // tarifler
+      "r.title": "Tarifler", "r.new": "+ Yeni tarif", "r.tags": "Etiketler", "r.search": "Tarif ya da etiket ara…",
+      "r.all": "Tümü", "r.tagHint": "Tarif eklerken etiket verirsen burada görünür.",
+      "r.minShort": "{n} dk", "r.serves": "{n} kişilik",
+      "r.noneTag": "\"{tag}\" etiketli tarif yok.", "r.none": "Tarif bulunamadı.",
+      "r.minutes": "dakika", "r.servings": "porsiyon", "r.ingredientCount": "malzeme",
+      "r.ingredients": "Malzemeler", "r.steps": "Yapılışı", "r.notes": "Notlar",
+      "r.confirmDelete": "Emin misin? Tekrar bas",
+      "r.formNew": "Yeni tarif", "r.formEdit": "Tarifi düzenle",
+      "r.addPhoto": "Fotoğraf ekle", "r.choosePhoto": "Fotoğraf seç", "r.removePhoto": "Kaldır",
+      "r.preparing": "Hazırlanıyor…", "r.photoFail": "Bu fotoğraf açılamadı, başka birini dene.",
+      "r.photoSaveFail": "Fotoğraf kaydedilemedi. Cihazda yer kalmamış olabilir.",
+      "r.name": "Yemeğin adı", "r.emoji": "Emoji",
+      "r.tagsLabel": "Etiketler <small>(dokunarak seç ya da yenisini ekle)</small>",
+      "r.tagPlaceholder": "Yeni etiket, örn. Main, Soup", "r.noTagsYet": "Henüz etiket yok, aşağıdan ilkini ekle.",
+      "r.time": "Süre (dk)", "r.servingsLabel": "Porsiyon",
+      "r.ingredientsLabel": "Malzemeler <small>(her satıra bir tane)</small>",
+      "r.stepsLabel": "Yapılışı <small>(her satıra bir adım)</small>",
+      "r.notesLabel": "Notlar",
+
+      // diyet
+      "d.title": "Diyet", "d.week": "Hafta", "d.prevWeek": "Önceki hafta", "d.nextWeek": "Sonraki hafta",
+      "d.thisWeek": "Bu hafta", "d.list": "Diyetisyenimin listesi", "d.upload": "+ Fotoğraf / PDF ekle",
+      "d.emptyFiles": "Diyetisyeninin bu hafta gönderdiği listenin fotoğrafını, ekran görüntüsünü ya da PDF'ini buraya ekleyebilirsin.",
+      "d.open": "{name} aç", "d.plan": "Haftalık plan", "d.copyPrev": "Geçen haftanın planını kopyala",
+      "d.today": "Bugün", "d.notes": "Notlar",
+      "d.notesPlaceholder": "Diyetisyeninin mesajını buraya yapıştırabilir ya da kendi notlarını yazabilirsin.",
+      "d.addFail": "\"{name}\" eklenemedi.", "d.confirmRemove": "Sil?", "d.notFound": "Dosya bulunamadı.",
+      "d.fullscreen": "Tam ekran aç",
+      "d.days": ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"],
+      "meal.kahvalti": "Kahvaltı", "meal.ara1": "Ara Öğün", "meal.ogle": "Öğle", "meal.ara2": "Ara Öğün",
+      "meal.aksam": "Akşam", "meal.gece": "Gece",
+
+      // wellness
+      "w.title": "Wellness Takibi",
+      months: ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"],
+      monthsShort: ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"],
+      "w.prevYear": "Önceki yıl", "w.nextYear": "Sonraki yıl", "w.yearChip": "★ {y} Yıllık",
+      "w.dashboard": "Aylık Wellness Paneli", "w.habitTracker": "Alışkanlık Takibi",
+      "w.habit": "Alışkanlık", "w.total": "Toplam", "w.progress": "İlerleme", "w.dailyProgress": "Günlük İlerleme",
+      "w.monthlyProgress": "Aylık İlerleme", "w.overall": "Genel Aylık İlerleme", "w.completed": "Tamamlanan Alışkanlıklar",
+      "w.weightTracker": "Günlük Kilo Takibi", "w.date": "Tarih", "w.weightKg": "Kilo (kg)", "w.dailyChange": "Günlük Değişim",
+      "w.weightSummary": "Aylık Kilo Özeti", "w.startWeight": "Başlangıç Kilosu", "w.currentWeight": "Güncel Kilo",
+      "w.avgWeight": "Ortalama Kilo", "w.monthlyChange": "Aylık Değişim",
+      "w.measurements": "Aylık Vücut Ölçüleri", "w.measureDate": "Ölçüm Tarihi",
+      "w.measurement": "Ölçü", "w.previous": "Önceki", "w.current": "Güncel", "w.change": "Değişim",
+      "w.habits": "Alışkanlıklar",
+      "w.habitsHint": "Her satıra bir alışkanlık yaz. Değişiklik bu ayı ve bundan sonra açacağın yeni ayları etkiler.",
+      "w.yearTitle": "{y} Yıllık Özet", "w.yearSub": "Yıllık Wellness Paneli · Aylık takiplerden otomatik hesaplanır",
+      "w.monthlyOverview": "Aylık Genel Bakış", "w.month": "Ay", "w.habitProgress": "Alışkanlık İlerlemesi",
+      "w.possible": "Olası Alışkanlıklar", "w.weightChange": "Kilo Değişimi", "w.yearTotal": "Yıl Toplamı",
+      "w.byMonth": "Aylara Göre Alışkanlık İlerlemesi", "w.year": "Yıl",
+      "w.bodyYear": "Vücut Ölçüleri · Ay Sonu Değerleri", "w.yearChange": "Yıllık Değişim",
+      "m.weight": "Kilo (kg)", "m.fat": "Yağ Oranı (%)", "m.muscle": "Kas Kütlesi (kg)", "m.chest": "Göğüs",
+      "m.underbust": "Göğüs Altı", "m.waist": "Bel", "m.belly": "Göbek", "m.hips": "Kalça",
+      "m.rarm": "Sağ Kol", "m.larm": "Sol Kol", "m.rthigh": "Sağ Uyluk", "m.lthigh": "Sol Uyluk",
+      "m.rcalf": "Sağ Baldır", "m.lcalf": "Sol Baldır",
+    },
+
+    en: {
+      back: "Back", close: "Close", cancel: "Cancel", save: "Save", delete: "Delete", edit: "Edit", add: "Add",
+      language: "Language",
+      "nav.home": "Home", "nav.recipes": "Recipes", "nav.diet": "Diet", "nav.wellness": "Wellness",
+
+      "greet.morning": "Good morning ☀️", "greet.day": "Good afternoon 🌿", "greet.evening": "Good evening 🌙",
+      "home.recipes": "Recipes", "home.recipeCount": "{n} recipes",
+      "home.diet": "Diet", "home.dietSub": "My weekly diet plan",
+      "home.wellness": "Wellness Tracker", "home.wellnessSub": "Monthly habits & weight tracking",
+
+      "r.title": "Recipes", "r.new": "+ New recipe", "r.tags": "Tags", "r.search": "Search recipes or tags…",
+      "r.all": "All", "r.tagHint": "Tags you add to recipes will show up here.",
+      "r.minShort": "{n} min", "r.serves": "Serves {n}",
+      "r.noneTag": "No recipes tagged \"{tag}\".", "r.none": "No recipes found.",
+      "r.minutes": "minutes", "r.servings": "servings", "r.ingredientCount": "ingredients",
+      "r.ingredients": "Ingredients", "r.steps": "Directions", "r.notes": "Notes",
+      "r.confirmDelete": "Sure? Tap again",
+      "r.formNew": "New recipe", "r.formEdit": "Edit recipe",
+      "r.addPhoto": "Add photo", "r.choosePhoto": "Choose photo", "r.removePhoto": "Remove",
+      "r.preparing": "Preparing…", "r.photoFail": "Couldn't open this photo, try another one.",
+      "r.photoSaveFail": "Couldn't save the photo. The device may be out of space.",
+      "r.name": "Dish name", "r.emoji": "Emoji",
+      "r.tagsLabel": "Tags <small>(tap to select or add a new one)</small>",
+      "r.tagPlaceholder": "New tag, e.g. Main, Soup", "r.noTagsYet": "No tags yet, add your first one below.",
+      "r.time": "Time (min)", "r.servingsLabel": "Servings",
+      "r.ingredientsLabel": "Ingredients <small>(one per line)</small>",
+      "r.stepsLabel": "Directions <small>(one step per line)</small>",
+      "r.notesLabel": "Notes",
+
+      "d.title": "Diet", "d.week": "Week", "d.prevWeek": "Previous week", "d.nextWeek": "Next week",
+      "d.thisWeek": "This week", "d.list": "My dietitian's plan", "d.upload": "+ Add photo / PDF",
+      "d.emptyFiles": "Add a photo, screenshot or PDF of the plan your dietitian sent this week.",
+      "d.open": "Open {name}", "d.plan": "Weekly plan", "d.copyPrev": "Copy last week's plan",
+      "d.today": "Today", "d.notes": "Notes",
+      "d.notesPlaceholder": "Paste your dietitian's message here or write your own notes.",
+      "d.addFail": "Couldn't add \"{name}\".", "d.confirmRemove": "Delete?", "d.notFound": "File not found.",
+      "d.fullscreen": "Open full screen",
+      "d.days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+      "meal.kahvalti": "Breakfast", "meal.ara1": "Snack", "meal.ogle": "Lunch", "meal.ara2": "Snack",
+      "meal.aksam": "Dinner", "meal.gece": "Late snack",
+
+      "w.title": "Wellness Tracker",
+      months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+      monthsShort: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+      "w.prevYear": "Previous year", "w.nextYear": "Next year", "w.yearChip": "★ {y} Yearly",
+      "w.dashboard": "Monthly Wellness Dashboard", "w.habitTracker": "Habit Tracker",
+      "w.habit": "Habit", "w.total": "Total", "w.progress": "Progress", "w.dailyProgress": "Daily Progress",
+      "w.monthlyProgress": "Monthly Progress", "w.overall": "Overall Monthly Progress", "w.completed": "Completed Habits",
+      "w.weightTracker": "Daily Weight Tracker", "w.date": "Date", "w.weightKg": "Weight (kg)", "w.dailyChange": "Daily Change",
+      "w.weightSummary": "Monthly Weight Summary", "w.startWeight": "Starting Weight", "w.currentWeight": "Current Weight",
+      "w.avgWeight": "Average Weight", "w.monthlyChange": "Monthly Change",
+      "w.measurements": "Monthly Body Measurements", "w.measureDate": "Measurement Date",
+      "w.measurement": "Measurement", "w.previous": "Previous", "w.current": "Current", "w.change": "Change",
+      "w.habits": "Habits",
+      "w.habitsHint": "One habit per line. Changes apply to this month and to new months you open after it.",
+      "w.yearTitle": "{y} Yearly Overview", "w.yearSub": "Annual Wellness Dashboard · Automatically linked to monthly trackers",
+      "w.monthlyOverview": "Monthly Overview", "w.month": "Month", "w.habitProgress": "Habit Progress",
+      "w.possible": "Possible Habits", "w.weightChange": "Weight Change", "w.yearTotal": "Year Total",
+      "w.byMonth": "Habit Progress by Month", "w.year": "Year",
+      "w.bodyYear": "Body Measurements · Monthly End Values", "w.yearChange": "Year Change",
+      "m.weight": "Weight (kg)", "m.fat": "Body Fat (%)", "m.muscle": "Muscle Mass (kg)", "m.chest": "Chest",
+      "m.underbust": "Underbust", "m.waist": "Waist", "m.belly": "Belly", "m.hips": "Hips",
+      "m.rarm": "Right Arm", "m.larm": "Left Arm", "m.rthigh": "Right Thigh", "m.lthigh": "Left Thigh",
+      "m.rcalf": "Right Calf", "m.lcalf": "Left Calf",
+    },
+  };
+
+  let lang = "tr";
+  try { if (localStorage.getItem(LKEY) === "en") lang = "en"; } catch {}
+
+  function t(key, vars) {
+    let s = dict[lang][key] ?? dict.tr[key] ?? key;
+    if (vars && typeof s === "string") s = s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
+    return s;
+  }
+  const locale = () => (lang === "en" ? "en-GB" : "tr-TR");
+
+  // HTML'deki sabit metinler: data-i18n (yazı), data-i18n-html, data-i18n-ph (placeholder), data-i18n-aria
+  function applyStatic(scope = document) {
+    document.documentElement.lang = lang;
+    scope.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    scope.querySelectorAll("[data-i18n-html]").forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); });
+    scope.querySelectorAll("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+    scope.querySelectorAll("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
+    document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
+  }
+
+  function set(next) {
+    if (next === lang || !dict[next]) return;
+    lang = next;
+    try { localStorage.setItem(LKEY, lang); } catch {}
+    document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+    applyStatic();
+    window.dispatchEvent(new Event("aurea:lang"));
+  }
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-lang]");
+    if (b) set(b.dataset.lang);
+  });
+
+  return { t, locale, set, applyStatic, get lang() { return lang; } };
+})();
+const t = (key, vars) => I18N.t(key, vars);

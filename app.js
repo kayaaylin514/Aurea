@@ -122,10 +122,10 @@ document.addEventListener("click", (e) => {
 // ---------- Home ----------
 function renderHome() {
   const now = new Date();
-  $("#today").textContent = now.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" });
+  $("#today").textContent = now.toLocaleDateString(I18N.locale(), { weekday: "long", day: "numeric", month: "long" });
   const h = now.getHours();
-  $("#greet").textContent = h < 12 ? "Günaydın ☀️" : h < 18 ? "İyi günler 🌿" : "İyi akşamlar 🌙";
-  $("#recipe-count").textContent = `${recipes.length} tarif`;
+  $("#greet").textContent = t(h < 12 ? "greet.morning" : h < 18 ? "greet.day" : "greet.evening");
+  $("#recipe-count").textContent = t("home.recipeCount", { n: recipes.length });
 }
 
 // ---------- Tags ----------
@@ -140,9 +140,9 @@ function renderTagList() {
   const tags = allTags();
   if (activeTag && !tags.some(([t]) => t === activeTag)) activeTag = null;
   $("#tag-list").innerHTML = `
-    <button class="tag-item ${activeTag ? "" : "on"}" data-tag="">Tümü <span>${recipes.length}</span></button>
+    <button class="tag-item ${activeTag ? "" : "on"}" data-tag="">${t("r.all")} <span>${recipes.length}</span></button>
     ${tags.map(([t, n]) => `<button class="tag-item ${t === activeTag ? "on" : ""}" data-tag="${esc(t)}">${esc(t)} <span>${n}</span></button>`).join("")}
-    ${tags.length ? "" : `<p class="tag-hint">Tarif eklerken etiket verirsen burada görünür.</p>`}`;
+    ${tags.length ? "" : `<p class="tag-hint">${t("r.tagHint")}</p>`}`;
 }
 $("#tag-list").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tag]");
@@ -168,13 +168,13 @@ function renderRecipes() {
         <div class="card-body">
           <h3 class="card-name">${esc(r.name)}</h3>
           <div class="card-meta">
-            ${r.time ? `<span>⏱ ${r.time} dk</span>` : ""}
-            ${r.servings ? `<span>🍽 ${r.servings} kişilik</span>` : ""}
+            ${r.time ? `<span>⏱ ${t("r.minShort", { n: r.time })}</span>` : ""}
+            ${r.servings ? `<span>🍽 ${t("r.serves", { n: r.servings })}</span>` : ""}
           </div>
           ${(r.tags || []).length ? `<div class="card-tags">${r.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
         </div>
       </button>`).join("")
-    : `<div class="empty" style="grid-column:1/-1"><span class="empty-icon">🍽️</span><p>${activeTag ? `"${esc(activeTag)}" etiketli tarif yok.` : "Tarif bulunamadı."}</p></div>`;
+    : `<div class="empty" style="grid-column:1/-1"><span class="empty-icon">🍽️</span><p>${activeTag ? esc(t("r.noneTag", { tag: activeTag })) : t("r.none")}</p></div>`;
   renderHome();
 }
 $("#recipe-search").addEventListener("input", renderRecipes);
@@ -189,7 +189,7 @@ function openDetail(id) {
   const r = recipes.find((x) => x.id === id);
   if (!r) return;
   detail.innerHTML = `
-    <button class="close-x" data-close aria-label="Kapat">✕</button>
+    <button class="close-x" data-close aria-label="${t("close")}">✕</button>
     ${photoURLs.has(r.id) ? `<img class="detail-photo" src="${photoURLs.get(r.id)}" alt="${esc(r.name)}" />` : ""}
     <div class="detail-head ${photoURLs.has(r.id) ? "has-photo" : ""}">
       ${photoURLs.has(r.id) ? "" : `<div class="detail-emoji">${esc(r.emoji || "🍽️")}</div>`}
@@ -197,21 +197,21 @@ function openDetail(id) {
       <h3>${esc(r.name)}</h3>
     </div>
     <div class="stats">
-      <div class="stat"><b>${r.time || "–"}</b><small>dakika</small></div>
-      <div class="stat"><b>${r.servings || "–"}</b><small>porsiyon</small></div>
-      <div class="stat"><b>${r.ingredients.length}</b><small>malzeme</small></div>
+      <div class="stat"><b>${r.time || "–"}</b><small>${t("r.minutes")}</small></div>
+      <div class="stat"><b>${r.servings || "–"}</b><small>${t("r.servings")}</small></div>
+      <div class="stat"><b>${r.ingredients.length}</b><small>${t("r.ingredientCount")}</small></div>
     </div>
     <div class="detail-body">
-      <h4>Malzemeler</h4>
+      <h4>${t("r.ingredients")}</h4>
       <ul class="ingredients">
         ${r.ingredients.map((i) => `<li><input type="checkbox" /><span>${esc(i)}</span></li>`).join("")}
       </ul>
-      <h4>Yapılışı</h4>
+      <h4>${t("r.steps")}</h4>
       <ol class="steps">${r.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
-      ${r.notes ? `<h4>Notlar</h4><div class="notes">${esc(r.notes)}</div>` : ""}
+      ${r.notes ? `<h4>${t("r.notes")}</h4><div class="notes">${esc(r.notes)}</div>` : ""}
       <div class="detail-actions">
-        <button class="btn-danger" data-delete>Sil</button>
-        <button class="btn-primary" data-edit>Düzenle</button>
+        <button class="btn-danger" data-delete>${t("delete")}</button>
+        <button class="btn-primary" data-edit>${t("edit")}</button>
       </div>
     </div>`;
   detail.querySelectorAll(".ingredients input").forEach((cb) =>
@@ -227,7 +227,7 @@ function openDetail(id) {
       saveRecipes(); renderRecipes(); detail.close();
     } else {
       del.dataset.confirm = "1";
-      del.textContent = "Emin misin? Tekrar bas";
+      del.textContent = t("r.confirmDelete");
     }
   };
   detail.showModal();
@@ -245,18 +245,18 @@ const photoPreview = $("#photo-preview");
 const photoInput = $("#photo-input");
 const photoRemove = $("#photo-remove");
 function showPreview(url) {
-  photoPreview.innerHTML = url ? `<img src="${url}" alt="" />` : `<span>📷</span><small>Fotoğraf ekle</small>`;
+  photoPreview.innerHTML = url ? `<img src="${url}" alt="" />` : `<span>📷</span><small>${t("r.addPhoto")}</small>`;
   photoRemove.hidden = !url;
 }
 photoInput.addEventListener("change", async () => {
   const file = photoInput.files[0];
   if (!file) return;
-  photoPreview.innerHTML = `<small>Hazırlanıyor…</small>`;
+  photoPreview.innerHTML = `<small>${t("r.preparing")}</small>`;
   try {
     pendingPhoto = await shrinkImage(file);
     showPreview(URL.createObjectURL(pendingPhoto));
   } catch {
-    photoPreview.innerHTML = `<small>Bu fotoğraf açılamadı, başka birini dene.</small>`;
+    photoPreview.innerHTML = `<small>${t("r.photoFail")}</small>`;
   }
   photoInput.value = "";
 });
@@ -268,7 +268,7 @@ function renderTagPicker() {
   const options = [...new Set([...allTags().map(([t]) => t), ...formTags])].sort((a, b) => a.localeCompare(b, "tr"));
   $("#tag-picker").innerHTML = options.length
     ? options.map((t) => `<button type="button" class="tag-chip ${formTags.includes(t) ? "on" : ""}" data-pick="${esc(t)}">${formTags.includes(t) ? "✓ " : ""}${esc(t)}</button>`).join("")
-    : `<small>Henüz etiket yok, aşağıdan ilkini ekle.</small>`;
+    : `<small>${t("r.noTagsYet")}</small>`;
 }
 function addTagsFromInput() {
   tagInput.value.split(",").map((s) => s.trim()).filter(Boolean).forEach((raw) => {
@@ -295,7 +295,7 @@ tagInput.addEventListener("keydown", (e) => {
 function openForm(r = null) {
   editingId = r ? r.id : null;
   pendingPhoto = undefined;
-  $("#form-title").textContent = r ? "Tarifi düzenle" : "Yeni tarif";
+  $("#form-title").textContent = t(r ? "r.formEdit" : "r.formNew");
   form.reset();
   showPreview(r && photoURLs.get(r.id));
   formTags = r ? [...(r.tags || [])] : (activeTag ? [activeTag] : []);
@@ -339,7 +339,7 @@ form.addEventListener("submit", async (e) => {
     if (pendingPhoto) await savePhoto(data.id, pendingPhoto);
     else if (pendingPhoto === null) await deletePhoto(data.id);
   } catch {
-    alert("Fotoğraf kaydedilemedi. Cihazda yer kalmamış olabilir.");
+    alert(t("r.photoSaveFail"));
   }
   saveBtn.disabled = false;
   renderRecipes();
@@ -348,6 +348,12 @@ form.addEventListener("submit", async (e) => {
 });
 
 // ---------- Init ----------
+window.addEventListener("aurea:lang", () => {
+  renderRecipes();
+  const v = viewFromHash();
+  if (v === "wellness") window.renderWellness();
+  if (v === "diet" && window.renderDiet) window.renderDiet();
+});
 renderRecipes();
 show(viewFromHash());
 loadPhotos().then(renderRecipes);

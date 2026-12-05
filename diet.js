@@ -2,9 +2,7 @@
 // Her hafta için: diyetisyenin gönderdiği liste (fotoğraf/PDF), elle girilen haftalık plan ve notlar.
 (() => {
   const DKEY = "aurea.diet";
-  const DAYS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
-  const MEALS = [["kahvalti", "Kahvaltı"], ["ara1", "Ara Öğün"], ["ogle", "Öğle"],
-    ["ara2", "Ara Öğün"], ["aksam", "Akşam"], ["gece", "Gece"]];
+  const MEALS = ["kahvalti", "ara1", "ogle", "ara2", "aksam", "gece"];
 
   const root = document.getElementById("diet-root");
   const pad = (n) => String(n).padStart(2, "0");
@@ -35,10 +33,11 @@
   const hasPlan = (w) => w && Object.values(w.days || {}).some((d) => Object.values(d).some((v) => v && v.trim()));
 
   function weekLabel() {
+    const loc = I18N.locale();
     const end = addDays(week, 6);
     const full = { day: "numeric", month: "long", year: "numeric" };
-    if (week.getMonth() === end.getMonth()) return `${week.getDate()} – ${end.toLocaleDateString("tr-TR", full)}`;
-    return `${week.toLocaleDateString("tr-TR", { day: "numeric", month: "long" })} – ${end.toLocaleDateString("tr-TR", full)}`;
+    if (week.getMonth() === end.getMonth()) return `${week.getDate()} – ${end.toLocaleDateString(loc, full)}`;
+    return `${week.toLocaleDateString(loc, { day: "numeric", month: "long" })} – ${end.toLocaleDateString(loc, full)}`;
   }
 
   async function urlFor(id) {
@@ -56,50 +55,51 @@
     const todayKey = keyOf(new Date());
     const isThisWeek = keyOf(week) === keyOf(mondayOf(new Date()));
     const prevWeek = db.weeks[keyOf(addDays(week, -7))];
+    const days = t("d.days");
 
     root.innerHTML = `
       <div class="d-weekbar">
-        <button class="d-arrow" data-week="-1" aria-label="Önceki hafta">‹</button>
-        <div class="d-weeklabel"><small>Hafta</small><b>${weekLabel()}</b></div>
-        <button class="d-arrow" data-week="1" aria-label="Sonraki hafta">›</button>
-        ${isThisWeek ? "" : `<button class="btn-ghost d-today" data-week="0">Bu hafta</button>`}
+        <button class="d-arrow" data-week="-1" aria-label="${t("d.prevWeek")}">‹</button>
+        <div class="d-weeklabel"><small>${t("d.week")}</small><b>${weekLabel()}</b></div>
+        <button class="d-arrow" data-week="1" aria-label="${t("d.nextWeek")}">›</button>
+        ${isThisWeek ? "" : `<button class="btn-ghost d-today" data-week="0">${t("d.thisWeek")}</button>`}
       </div>
 
       <section class="d-card">
         <div class="d-head">
-          <h3>Diyetisyenimin listesi</h3>
-          <label class="btn-primary d-upload" for="diet-file">+ Fotoğraf / PDF ekle</label>
+          <h3>${t("d.list")}</h3>
+          <label class="btn-primary d-upload" for="diet-file">${t("d.upload")}</label>
           <input id="diet-file" type="file" accept="image/*,application/pdf" multiple hidden />
         </div>
         <div class="d-files">
           ${w.files.length ? w.files.map((f) => `
             <div class="d-file" data-file="${f.id}">
-              <button class="d-thumb" data-open="${f.id}" aria-label="${esc(f.name)} aç">
+              <button class="d-thumb" data-open="${f.id}" aria-label="${esc(t("d.open", { name: f.name }))}">
                 ${f.type === "application/pdf" ? `<span class="d-pdf">PDF</span>` : `<img data-img="${f.id}" alt="" />`}
               </button>
               <div class="d-fname">${esc(f.name)}</div>
-              <button class="d-x" data-remove="${f.id}" aria-label="Sil">✕</button>
+              <button class="d-x" data-remove="${f.id}" aria-label="${t("delete")}">✕</button>
             </div>`).join("")
-          : `<p class="d-empty">Diyetisyeninin bu hafta gönderdiği listenin fotoğrafını, ekran görüntüsünü ya da PDF'ini buraya ekleyebilirsin.</p>`}
+          : `<p class="d-empty">${t("d.emptyFiles")}</p>`}
         </div>
       </section>
 
       <section class="d-card">
         <div class="d-head">
-          <h3>Haftalık plan</h3>
-          ${!hasPlan(w) && hasPlan(prevWeek) ? `<button class="btn-ghost" data-copy-prev>Geçen haftanın planını kopyala</button>` : ""}
+          <h3>${t("d.plan")}</h3>
+          ${!hasPlan(w) && hasPlan(prevWeek) ? `<button class="btn-ghost" data-copy-prev>${t("d.copyPrev")}</button>` : ""}
         </div>
         <div class="d-days">
-          ${DAYS.map((name, i) => {
+          ${days.map((name, i) => {
             const date = addDays(week, i);
             const isToday = keyOf(date) === todayKey;
             const day = (w.days && w.days[i]) || {};
             return `
               <div class="d-day ${isToday ? "today" : ""}">
-                <div class="d-dayhead"><b>${name}</b><span>${date.toLocaleDateString("tr-TR", { day: "numeric", month: "short" })}${isToday ? " · Bugün" : ""}</span></div>
-                ${MEALS.map(([k, label]) => `
+                <div class="d-dayhead"><b>${name}</b><span>${date.toLocaleDateString(I18N.locale(), { day: "numeric", month: "short" })}${isToday ? ` · ${t("d.today")}` : ""}</span></div>
+                ${MEALS.map((k) => `
                   <label class="d-meal">
-                    <span>${label}</span>
+                    <span>${t("meal." + k)}</span>
                     <textarea rows="1" data-day="${i}" data-meal="${k}" placeholder="–">${esc(day[k] || "")}</textarea>
                   </label>`).join("")}
               </div>`;
@@ -108,8 +108,8 @@
       </section>
 
       <section class="d-card">
-        <div class="d-head"><h3>Notlar</h3></div>
-        <textarea class="d-notes" data-notes rows="4" placeholder="Diyetisyeninin mesajını buraya yapıştırabilir ya da kendi notlarını yazabilirsin.">${esc(w.notes || "")}</textarea>
+        <div class="d-head"><h3>${t("d.notes")}</h3></div>
+        <textarea class="d-notes" data-notes rows="4" placeholder="${t("d.notesPlaceholder")}">${esc(w.notes || "")}</textarea>
       </section>`;
 
     root.querySelectorAll("textarea").forEach(autoGrow);
@@ -127,21 +127,21 @@
     }
   }
 
-  function autoGrow(t) {
-    t.style.height = "auto";
-    t.style.height = t.scrollHeight + 2 + "px";
+  function autoGrow(el) {
+    el.style.height = "auto";
+    el.style.height = el.scrollHeight + 2 + "px";
   }
 
   // ---------- events ----------
   root.addEventListener("input", (e) => {
-    const t = e.target;
-    if (t.tagName !== "TEXTAREA") return;
-    autoGrow(t);
+    const el = e.target;
+    if (el.tagName !== "TEXTAREA") return;
+    autoGrow(el);
     const w = getWeek(true);
-    if ("notes" in t.dataset) w.notes = t.value;
+    if ("notes" in el.dataset) w.notes = el.value;
     else {
-      w.days[t.dataset.day] = w.days[t.dataset.day] || {};
-      w.days[t.dataset.day][t.dataset.meal] = t.value;
+      w.days[el.dataset.day] = w.days[el.dataset.day] || {};
+      w.days[el.dataset.day][el.dataset.meal] = el.value;
     }
     save();
   });
@@ -161,7 +161,7 @@
         await AureaDB.put("files", id, blob);
         w.files.push({ id, name: file.name || (isPdf ? "Liste.pdf" : "Liste.jpg"), type: isPdf ? "application/pdf" : "image/jpeg" });
       } catch {
-        alert(`"${file.name}" eklenemedi.`);
+        alert(t("d.addFail", { name: file.name }));
       }
     }
     save();
@@ -169,31 +169,31 @@
   });
 
   root.addEventListener("click", async (e) => {
-    const t = e.target.closest("button");
-    if (!t) return;
-    if (t.dataset.week !== undefined) {
-      week = t.dataset.week === "0" ? mondayOf(new Date()) : addDays(week, 7 * +t.dataset.week);
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    if (btn.dataset.week !== undefined) {
+      week = btn.dataset.week === "0" ? mondayOf(new Date()) : addDays(week, 7 * +btn.dataset.week);
       render();
-    } else if ("copyPrev" in t.dataset) {
+    } else if ("copyPrev" in btn.dataset) {
       const prev = db.weeks[keyOf(addDays(week, -7))];
       const w = getWeek(true);
       w.days = JSON.parse(JSON.stringify(prev.days));
       save();
       render();
-    } else if (t.dataset.remove) {
-      if (!t.dataset.confirm) {
-        t.dataset.confirm = "1";
-        t.textContent = "Sil?";
-        t.classList.add("confirm");
+    } else if (btn.dataset.remove) {
+      if (!btn.dataset.confirm) {
+        btn.dataset.confirm = "1";
+        btn.textContent = t("d.confirmRemove");
+        btn.classList.add("confirm");
         return;
       }
       const w = getWeek(true);
-      w.files = w.files.filter((f) => f.id !== t.dataset.remove);
-      await AureaDB.del("files", t.dataset.remove);
+      w.files = w.files.filter((f) => f.id !== btn.dataset.remove);
+      await AureaDB.del("files", btn.dataset.remove);
       save();
       render();
-    } else if (t.dataset.open) {
-      openViewer(getWeek().files.find((f) => f.id === t.dataset.open));
+    } else if (btn.dataset.open) {
+      openViewer(getWeek().files.find((f) => f.id === btn.dataset.open));
     }
   });
 
@@ -206,12 +206,12 @@
   async function openViewer(f) {
     if (!f) return;
     const url = await urlFor(f.id);
-    if (!url) return alert("Dosya bulunamadı.");
+    if (!url) return alert(t("d.notFound"));
     viewer.innerHTML = `
       <div class="d-vbar">
         <b>${esc(f.name)}</b>
-        <a class="btn-ghost" href="${url}" target="_blank" rel="noopener">Tam ekran aç</a>
-        <button class="close-x d-vclose" data-close aria-label="Kapat">✕</button>
+        <a class="btn-ghost" href="${url}" target="_blank" rel="noopener">${t("d.fullscreen")}</a>
+        <button class="close-x d-vclose" data-close aria-label="${t("close")}">✕</button>
       </div>
       ${f.type === "application/pdf"
         ? `<iframe class="d-vpdf" src="${url}" title="${esc(f.name)}"></iframe>`

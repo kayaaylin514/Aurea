@@ -32,18 +32,18 @@
       <div class="home-grid">
         <button class="tile" data-go="recipes">
           <span class="tile-icon">🍲</span>
-          <span class="tile-title">Recipes</span>
+          <span class="tile-title" data-i18n="home.recipes">Tarifler</span>
           <span class="tile-sub" id="recipe-count"></span>
         </button>
         <button class="tile" data-go="diet">
           <span class="tile-icon">🥗</span>
-          <span class="tile-title">Diet</span>
-          <span class="tile-sub">Haftalık diyet listem</span>
+          <span class="tile-title" data-i18n="home.diet">Diyet</span>
+          <span class="tile-sub" data-i18n="home.dietSub">Haftalık diyet listem</span>
         </button>
         <button class="tile" data-go="wellness">
           <span class="tile-icon">🌿</span>
-          <span class="tile-title">Wellness Tracker</span>
-          <span class="tile-sub" id="wellness-sub">Aylık alışkanlık &amp; kilo takibi</span>
+          <span class="tile-title" data-i18n="home.wellness">Wellness Takibi</span>
+          <span class="tile-sub" data-i18n="home.wellnessSub">Aylık alışkanlık &amp; kilo takibi</span>
         </button>
       </div>
     </section>
@@ -51,16 +51,19 @@
     <!-- RECIPES -->
     <section class="view" id="view-recipes">
       <header class="page-head">
-        <div class="page-title"><button class="back" data-go="home" aria-label="Ana sayfaya dön"><span>‹</span> Geri</button><h2>Recipes</h2></div>
-        <button class="btn-primary" id="add-recipe">+ Yeni tarif</button>
+        <div class="page-title">
+          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
+          <h2 data-i18n="r.title">Tarifler</h2>
+        </div>
+        <button class="btn-primary" id="add-recipe" data-i18n="r.new">+ Yeni tarif</button>
       </header>
       <div class="recipes-layout">
         <aside class="tag-side">
-          <h4>Etiketler</h4>
+          <h4 data-i18n="r.tags">Etiketler</h4>
           <div class="tag-list" id="tag-list"></div>
         </aside>
         <div class="recipes-main">
-          <input class="search" id="recipe-search" type="search" placeholder="Tarif ya da etiket ara…" />
+          <input class="search" id="recipe-search" type="search" data-i18n-ph="r.search" />
           <div class="cards" id="recipe-list"></div>
         </div>
       </div>
@@ -68,25 +71,40 @@
 
     <!-- DIET -->
     <section class="view" id="view-diet">
-      <header class="page-head"><div class="page-title"><button class="back" data-go="home" aria-label="Ana sayfaya dön"><span>‹</span> Geri</button><h2>Diet</h2></div></header>
+      <header class="page-head">
+        <div class="page-title">
+          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
+          <h2 data-i18n="d.title">Diyet</h2>
+        </div>
+      </header>
       <div id="diet-root"></div>
     </section>
 
     <!-- WELLNESS -->
     <section class="view" id="view-wellness">
-      <header class="page-head"><div class="page-title"><button class="back" data-go="home" aria-label="Ana sayfaya dön"><span>‹</span> Geri</button><h2>Wellness Tracker</h2></div></header>
+      <header class="page-head">
+        <div class="page-title">
+          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
+          <h2 data-i18n="w.title">Wellness Takibi</h2>
+        </div>
+      </header>
       <div id="wellness-root"></div>
     </section>
-
   </main>
 
   <!-- Bottom navigation -->
   <nav class="tabbar">
-    <button class="tab active" data-go="home"><span>🏛️</span>Home</button>
-    <button class="tab" data-go="recipes"><span>🍲</span>Recipes</button>
-    <button class="tab" data-go="diet"><span>🥗</span>Diet</button>
-    <button class="tab" data-go="wellness"><span>🌿</span>Wellness</button>
+    <button class="tab active" data-go="home"><span>🏛️</span><b data-i18n="nav.home">Ana Sayfa</b></button>
+    <button class="tab" data-go="recipes"><span>🍲</span><b data-i18n="nav.recipes">Tarifler</b></button>
+    <button class="tab" data-go="diet"><span>🥗</span><b data-i18n="nav.diet">Diyet</b></button>
+    <button class="tab" data-go="wellness"><span>🌿</span><b data-i18n="nav.wellness">Wellness</b></button>
   </nav>
+
+  <!-- Language switch (bottom right) -->
+  <div class="lang-switch" role="group" data-i18n-aria="language">
+    <button data-lang="tr">TR</button>
+    <button data-lang="en">EN</button>
+  </div>
 
   <!-- Recipe detail -->
   <dialog id="recipe-detail" class="sheet"></dialog>
@@ -94,41 +112,43 @@
   <!-- Recipe form -->
   <dialog id="recipe-form-dialog" class="sheet">
     <form id="recipe-form" method="dialog">
-      <h3 id="form-title">Yeni tarif</h3>
+      <h3 id="form-title"></h3>
       <div class="photo-field">
         <label class="photo-preview" id="photo-preview" for="photo-input"></label>
         <input id="photo-input" type="file" accept="image/*" hidden />
         <div class="photo-actions">
-          <label class="btn-ghost" for="photo-input">Fotoğraf seç</label>
-          <button type="button" class="btn-ghost" id="photo-remove" hidden>Kaldır</button>
+          <label class="btn-ghost" for="photo-input" data-i18n="r.choosePhoto">Fotoğraf seç</label>
+          <button type="button" class="btn-ghost" id="photo-remove" data-i18n="r.removePhoto" hidden>Kaldır</button>
         </div>
       </div>
       <div class="row">
-        <label class="grow">Yemeğin adı<input name="name" required /></label>
-        <label class="small">Emoji<input name="emoji" maxlength="4" placeholder="🍝" /></label>
+        <label class="grow"><span data-i18n="r.name">Yemeğin adı</span><input name="name" required /></label>
+        <label class="small"><span data-i18n="r.emoji">Emoji</span><input name="emoji" maxlength="4" placeholder="🍝" /></label>
       </div>
       <div class="tag-field">
-        <span class="field-label">Etiketler <small>(dokunarak seç ya da yenisini ekle)</small></span>
+        <span class="field-label" data-i18n-html="r.tagsLabel"></span>
         <div class="tag-picker" id="tag-picker"></div>
         <div class="tag-add">
-          <input id="tag-input" placeholder="Yeni etiket, örn. Main, Soup" autocomplete="off" />
-          <button type="button" class="btn-ghost" id="tag-add-btn">Ekle</button>
+          <input id="tag-input" data-i18n-ph="r.tagPlaceholder" autocomplete="off" />
+          <button type="button" class="btn-ghost" id="tag-add-btn" data-i18n="add">Ekle</button>
         </div>
       </div>
       <div class="row">
-        <label>Süre (dk)<input name="time" type="number" min="0" /></label>
-        <label>Porsiyon<input name="servings" type="number" min="1" /></label>
+        <label><span data-i18n="r.time">Süre (dk)</span><input name="time" type="number" min="0" /></label>
+        <label><span data-i18n="r.servingsLabel">Porsiyon</span><input name="servings" type="number" min="1" /></label>
       </div>
-      <label>Malzemeler <small>(her satıra bir tane)</small><textarea name="ingredients" rows="6"></textarea></label>
-      <label>Yapılışı <small>(her satıra bir adım)</small><textarea name="steps" rows="6"></textarea></label>
-      <label>Notlar<textarea name="notes" rows="2"></textarea></label>
+      <label><span data-i18n-html="r.ingredientsLabel"></span><textarea name="ingredients" rows="6"></textarea></label>
+      <label><span data-i18n-html="r.stepsLabel"></span><textarea name="steps" rows="6"></textarea></label>
+      <label><span data-i18n="r.notesLabel">Notlar</span><textarea name="notes" rows="2"></textarea></label>
       <div class="form-actions">
-        <button type="button" class="btn-ghost" id="form-cancel">Vazgeç</button>
-        <button type="submit" class="btn-primary">Kaydet</button>
+        <button type="button" class="btn-ghost" id="form-cancel" data-i18n="cancel">Vazgeç</button>
+        <button type="submit" class="btn-primary" data-i18n="save">Kaydet</button>
       </div>
     </form>
   </dialog>
 
+  <script src="i18n.js"></script>
+  <script>I18N.applyStatic();</script>
   <script src="db.js"></script>
   <script src="wellness.js"></script>
   <script src="app.js"></script>

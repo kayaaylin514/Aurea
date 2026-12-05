@@ -8,8 +8,6 @@
     ["chest", "Chest"], ["underbust", "Underbust"], ["waist", "Waist"], ["belly", "Belly"], ["hips", "Hips"],
     ["rarm", "Right Arm"], ["larm", "Left Arm"], ["rthigh", "Right Thigh"], ["lthigh", "Left Thigh"],
     ["rcalf", "Right Calf"], ["lcalf", "Left Calf"]];
-  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
-    "September", "October", "November", "December"];
 
   const root = document.getElementById("wellness-root");
   const today = new Date();
@@ -38,7 +36,7 @@
     const s = String(v ?? "").replace(",", ".").trim();
     return s === "" || isNaN(+s) ? null : +s;
   };
-  const fmt = (v) => (v == null ? "" : v.toLocaleString("tr-TR", { maximumFractionDigits: 1 }));
+  const fmt = (v) => (v == null ? "" : v.toLocaleString(I18N.locale(), { maximumFractionDigits: 1 }));
   const signed = (v) => (v == null ? "" : (v > 0 ? "+" : "") + fmt(Math.round(v * 10) / 10));
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   const $r = (sel) => root.querySelector(sel);
@@ -75,13 +73,13 @@
     return `
       <div class="w-monthbar">
         <div class="w-year">
-          <button data-year="-1" aria-label="Önceki yıl">‹</button>
+          <button data-year="-1" aria-label="${t("w.prevYear")}">‹</button>
           <b>${Y}</b>
-          <button data-year="1" aria-label="Sonraki yıl">›</button>
+          <button data-year="1" aria-label="${t("w.nextYear")}">›</button>
         </div>
         <div class="w-chips">
-          ${MONTHS.map((name, i) => `<button class="w-chip ${mode === "month" && i === M ? "on" : ""}" data-month="${i}">${name.slice(0, 3)}</button>`).join("")}
-          <button class="w-chip w-chip-year ${mode === "year" ? "on" : ""}" data-yearview>★ ${Y} Yearly</button>
+          ${t("monthsShort").map((name, i) => `<button class="w-chip ${mode === "month" && i === M ? "on" : ""}" data-month="${i}">${name}</button>`).join("")}
+          <button class="w-chip w-chip-year ${mode === "year" ? "on" : ""}" data-yearview>${t("w.yearChip", { y: Y })}</button>
         </div>
       </div>`;
   }
@@ -100,19 +98,19 @@
 
       <div class="w-dash">
         <div class="w-title">
-          <h3>${MONTHS[M]} ${Y}</h3>
-          <p>Monthly Wellness Dashboard</p>
+          <h3>${t("months")[M]} ${Y}</h3>
+          <p>${t("w.dashboard")}</p>
         </div>
 
         <section class="w-card">
-          <div class="w-head">Habit Tracker <button class="w-link" data-edit-habits>Düzenle</button></div>
+          <div class="w-head">${t("w.habitTracker")} <button class="w-link" data-edit-habits>${t("edit")}</button></div>
           <div class="w-scroll">
             <table class="w-grid">
               <thead>
                 <tr>
-                  <th class="w-hname">Habit</th>
+                  <th class="w-hname">${t("w.habit")}</th>
                   ${days.map((d) => `<th class="${d === td ? "today" : ""}">${d}</th>`).join("")}
-                  <th class="w-num">Total</th><th class="w-num">Progress</th>
+                  <th class="w-num">${t("w.total")}</th><th class="w-num">${t("w.progress")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -126,7 +124,7 @@
               </tbody>
               <tfoot>
                 <tr>
-                  <th class="w-hname">Daily Progress</th>
+                  <th class="w-hname">${t("w.dailyProgress")}</th>
                   ${days.map((d) => `<td class="${d === td ? "today" : ""}" data-dp="${d}"></td>`).join("")}
                   <td></td><td></td>
                 </tr>
@@ -137,7 +135,7 @@
 
         <div class="w-two">
           <section class="w-card">
-            <div class="w-head">Monthly Progress</div>
+            <div class="w-head">${t("w.monthlyProgress")}</div>
             <div class="w-bars">
               ${mo.habits.map((h) => `
                 <div class="w-barrow">
@@ -149,19 +147,19 @@
           </section>
 
           <section class="w-card w-overall">
-            <div class="w-head">Overall Monthly Progress</div>
+            <div class="w-head">${t("w.overall")}</div>
             <div class="w-big" data-overall>0%</div>
             <div class="w-track w-track-lg"><div class="w-fill" data-obar></div></div>
-            <p class="w-label">Completed Habits</p>
+            <p class="w-label">${t("w.completed")}</p>
             <div class="w-big w-big-sm" data-completed></div>
           </section>
         </div>
 
         <div class="w-two">
           <section class="w-card">
-            <div class="w-head">Daily Weight Tracker</div>
+            <div class="w-head">${t("w.weightTracker")}</div>
             <table class="w-table">
-              <thead><tr><th>Date</th><th>Weight (kg)</th><th>Daily Change</th></tr></thead>
+              <thead><tr><th>${t("w.date")}</th><th>${t("w.weightKg")}</th><th>${t("w.dailyChange")}</th></tr></thead>
               <tbody>
                 ${days.map((d) => `
                   <tr class="${d === td ? "today" : ""}">
@@ -175,24 +173,24 @@
 
           <div class="w-stack">
             <section class="w-card">
-              <div class="w-head">Monthly Weight Summary</div>
+              <div class="w-head">${t("w.weightSummary")}</div>
               <div class="w-summary">
-                <div><small>Starting Weight</small><b data-ws="start"></b></div>
-                <div><small>Current Weight</small><b data-ws="current"></b></div>
-                <div><small>Average Weight</small><b data-ws="avg"></b></div>
-                <div><small>Monthly Change</small><b data-ws="change"></b></div>
+                <div><small>${t("w.startWeight")}</small><b data-ws="start"></b></div>
+                <div><small>${t("w.currentWeight")}</small><b data-ws="current"></b></div>
+                <div><small>${t("w.avgWeight")}</small><b data-ws="avg"></b></div>
+                <div><small>${t("w.monthlyChange")}</small><b data-ws="change"></b></div>
               </div>
             </section>
 
             <section class="w-card">
-              <div class="w-head">Monthly Body Measurements</div>
-              <label class="w-mdate">Measurement Date <input type="date" data-mdate value="${mDate}"></label>
+              <div class="w-head">${t("w.measurements")}</div>
+              <label class="w-mdate">${t("w.measureDate")} <input type="date" data-mdate value="${mDate}"></label>
               <table class="w-table">
-                <thead><tr><th>Measurement</th><th>Previous</th><th>Current</th><th>Change</th></tr></thead>
+                <thead><tr><th>${t("w.measurement")}</th><th>${t("w.previous")}</th><th>${t("w.current")}</th><th>${t("w.change")}</th></tr></thead>
                 <tbody>
                   ${MEASURES.map(([k, label]) => `
                     <tr>
-                      <td>${label}</td>
+                      <td>${t("m." + k)}</td>
                       <td data-mp="${k}">${fmt(previousMeasure(k))}</td>
                       <td><input class="w-in" inputmode="decimal" data-m="${k}" value="${fmt(num(mo.measures[k]))}" placeholder="–"></td>
                       <td class="w-change" data-mc="${k}"></td>
@@ -311,12 +309,12 @@
   document.body.insertAdjacentHTML("beforeend", `
     <dialog id="habit-dialog" class="sheet">
       <form id="habit-form" class="w-form">
-        <h3>Alışkanlıklar</h3>
-        <p class="w-hint">Her satıra bir alışkanlık yaz. Değişiklik bu ayı ve bundan sonra açacağın yeni ayları etkiler.</p>
+        <h3 data-i18n="w.habits">${t("w.habits")}</h3>
+        <p class="w-hint" data-i18n="w.habitsHint">${t("w.habitsHint")}</p>
         <textarea name="list" rows="14"></textarea>
         <div class="form-actions">
-          <button type="button" class="btn-ghost" data-cancel>Vazgeç</button>
-          <button type="submit" class="btn-primary">Kaydet</button>
+          <button type="button" class="btn-ghost" data-cancel data-i18n="cancel">${t("cancel")}</button>
+          <button type="submit" class="btn-primary" data-i18n="save">${t("save")}</button>
         </div>
       </form>
     </dialog>`);
@@ -375,8 +373,8 @@
   });
 
   function renderYear() {
-    const stats = MONTHS.map((_, m) => monthStats(Y, m));
-    const pf = (a, b) => (b ? ((a / b) * 100).toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%" : "–");
+    const stats = Array.from({ length: 12 }, (_, m) => monthStats(Y, m));
+    const pf = (a, b) => (b ? ((a / b) * 100).toLocaleString(I18N.locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%" : "–");
     const kg = (v) => (v == null ? "" : fmt(Math.round(v * 10) / 10));
     const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
     const wSummary = (w) => ({
@@ -393,38 +391,38 @@
     const names = [];
     stats.forEach((s) => s.habits.forEach((h) => { if (!names.includes(h.name)) names.push(h.name); }));
 
-    const monthHeads = MONTHS.map((name, i) =>
-      `<th class="wy-mh" style="background:${MONTH_COLORS[i].head};color:${MONTH_COLORS[i].text}">${name.slice(0, 3)}</th>`).join("");
+    const monthHeads = t("monthsShort").map((name, i) =>
+      `<th class="wy-mh" style="background:${MONTH_COLORS[i].head};color:${MONTH_COLORS[i].text}">${name}</th>`).join("");
     const tintCell = (i, html) => `<td style="background:${MONTH_COLORS[i].tint}">${html}</td>`;
 
     root.innerHTML = `
       ${monthbar()}
       <div class="w-dash">
         <div class="wy-title">
-          <h3>${Y} Yearly Overview</h3>
-          <p>Annual Wellness Dashboard · Automatically linked to monthly trackers</p>
+          <h3>${t("w.yearTitle", { y: Y })}</h3>
+          <p>${t("w.yearSub")}</p>
         </div>
 
         <section class="w-card">
-          <div class="w-head wy-left">Monthly Overview</div>
+          <div class="w-head wy-left">${t("w.monthlyOverview")}</div>
           <div class="w-scroll">
             <table class="wy-table">
               <thead><tr>
-                <th class="wy-first">Month</th><th>Habit Progress</th><th>Completed Habits</th><th>Possible Habits</th>
-                <th>Starting Weight</th><th>Current Weight</th><th>Average Weight</th><th>Weight Change</th>
+                <th class="wy-first">${t("w.month")}</th><th>${t("w.habitProgress")}</th><th>${t("w.completed")}</th><th>${t("w.possible")}</th>
+                <th>${t("w.startWeight")}</th><th>${t("w.currentWeight")}</th><th>${t("w.avgWeight")}</th><th>${t("w.weightChange")}</th>
               </tr></thead>
               <tbody>
                 ${stats.map((s, i) => {
                   const w = wSummary(s.weights);
                   return `<tr style="background:${MONTH_COLORS[i].tint}">
-                    <td class="wy-first"><button class="wy-link" data-month="${i}">${MONTHS[i]}</button></td>
+                    <td class="wy-first"><button class="wy-link" data-month="${i}">${t("months")[i]}</button></td>
                     <td>${pf(s.done, s.possible)}</td><td>${s.done}</td><td>${s.possible}</td>
                     <td>${kg(w.start)}</td><td>${kg(w.current)}</td><td>${kg(w.avg)}</td><td>${w.change == null ? "" : signed(w.change)}</td>
                   </tr>`;
                 }).join("")}
               </tbody>
               <tfoot><tr>
-                <td class="wy-first">Year Total</td>
+                <td class="wy-first">${t("w.yearTotal")}</td>
                 <td>${pf(totDone, totPossible)}</td><td>${totDone}</td><td>${totPossible}</td>
                 <td>${kg(yearW.start)}</td><td>${kg(yearW.current)}</td><td>${kg(yearW.avg)}</td><td>${yearW.change == null ? "" : signed(yearW.change)}</td>
               </tr></tfoot>
@@ -433,10 +431,10 @@
         </section>
 
         <section class="w-card">
-          <div class="w-head wy-left">Habit Progress by Month</div>
+          <div class="w-head wy-left">${t("w.byMonth")}</div>
           <div class="w-scroll">
             <table class="wy-table wy-grid">
-              <thead><tr><th class="wy-first">Habit</th>${monthHeads}<th>Year</th></tr></thead>
+              <thead><tr><th class="wy-first">${t("w.habit")}</th>${monthHeads}<th>${t("w.year")}</th></tr></thead>
               <tbody>
                 ${names.map((name) => {
                   let c = 0, n = 0;
@@ -454,16 +452,16 @@
         </section>
 
         <section class="w-card">
-          <div class="w-head wy-left">Body Measurements · Monthly End Values</div>
+          <div class="w-head wy-left">${t("w.bodyYear")}</div>
           <div class="w-scroll">
             <table class="wy-table wy-grid">
-              <thead><tr><th class="wy-first">Measurement</th>${monthHeads}<th>Year Change</th></tr></thead>
+              <thead><tr><th class="wy-first">${t("w.measurement")}</th>${monthHeads}<th>${t("w.yearChange")}</th></tr></thead>
               <tbody>
                 ${MEASURES.map(([k, label]) => {
                   const vals = stats.map((s) => num(s.measures[k]));
                   const filled = vals.filter((v) => v != null);
                   const change = filled.length > 1 ? filled[filled.length - 1] - filled[0] : null;
-                  return `<tr><td class="wy-first">${label}</td>${vals.map((v, i) => tintCell(i, v == null ? "" : fmt(v))).join("")}<td class="wy-year">${change == null ? "" : signed(change)}</td></tr>`;
+                  return `<tr><td class="wy-first">${t("m." + k)}</td>${vals.map((v, i) => tintCell(i, v == null ? "" : fmt(v))).join("")}<td class="wy-year">${change == null ? "" : signed(change)}</td></tr>`;
                 }).join("")}
               </tbody>
             </table>

@@ -216,3 +216,27 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tag-add { display: flex; gap: 8px; }
 .tag-add input { flex: 1; min-width: 0; }
 .tag-add .btn-ghost { padding: 8px 16px; }
+
+/* Text inside back button / tabs (wrapped for translation) */
+.back b, .tab b { font-weight: inherit; font-size: inherit; }
+
+/* Language switch — bottom right */
+.lang-switch {
+  position: fixed; z-index: 20;
+  right: calc(18px + env(safe-area-inset-right, 0px));
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  display: flex; padding: 3px; gap: 2px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow);
+}
+.lang-switch button {
+  border: 0; background: none; border-radius: 999px; padding: 6px 11px;
+  font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--muted);
+}
+.lang-switch button.on { background: var(--accent); color: #fff; }
+/* Phones: sit just above the tab bar so they don't overlap */
+@media (max-width: 760px) {
+  .lang-switch { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); }
+  body { padding-bottom: calc(130px + env(safe-area-inset-bottom, 0px)); }
+}
