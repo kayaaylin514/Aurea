@@ -88,6 +88,14 @@
   <dialog id="recipe-form-dialog" class="sheet">
     <form id="recipe-form" method="dialog">
       <h3 id="form-title">Yeni tarif</h3>
+      <div class="photo-field">
+        <label class="photo-preview" id="photo-preview" for="photo-input"></label>
+        <input id="photo-input" type="file" accept="image/*" hidden />
+        <div class="photo-actions">
+          <label class="btn-ghost" for="photo-input">Fotoğraf seç</label>
+          <button type="button" class="btn-ghost" id="photo-remove" hidden>Kaldır</button>
+        </div>
+      </div>
       <div class="row">
         <label class="grow">Yemeğin adı<input name="name" required /></label>
         <label class="small">Emoji<input name="emoji" maxlength="4" placeholder="🍝" /></label>

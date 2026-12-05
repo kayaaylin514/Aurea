@@ -50,6 +50,72 @@ function saveRecipes() {
 let recipes = loadRecipes();
 saveRecipes();
 
+// ---------- Photos (IndexedDB: fotoğraflar için geniş depolama alanı) ----------
+const photoURLs = new Map(); // recipeId -> görüntülenebilir adres
+const photoDB = new Promise((resolve) => {
+  try {
+    const req = indexedDB.open("aurea", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("photos");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => resolve(null);
+  } catch { resolve(null); }
+});
+async function photoTx(mode, fn) {
+  const db = await photoDB;
+  if (!db) return null;
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("photos", mode);
+    const out = fn(tx.objectStore("photos"));
+    tx.oncomplete = () => resolve(out && out.result);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+function setPhotoURL(id, blob) {
+  if (photoURLs.has(id)) URL.revokeObjectURL(photoURLs.get(id));
+  if (blob) photoURLs.set(id, URL.createObjectURL(blob));
+  else photoURLs.delete(id);
+}
+async function savePhoto(id, blob) {
+  await photoTx("readwrite", (s) => s.put(blob, id));
+  setPhotoURL(id, blob);
+}
+async function deletePhoto(id) {
+  await photoTx("readwrite", (s) => s.delete(id));
+  setPhotoURL(id, null);
+}
+async function loadPhotos() {
+  const db = await photoDB;
+  if (!db) return;
+  await new Promise((resolve) => {
+    const req = db.transaction("photos").objectStore("photos").openCursor();
+    req.onsuccess = () => {
+      const c = req.result;
+      if (!c) return resolve();
+      setPhotoURL(c.key, c.value);
+      c.continue();
+    };
+    req.onerror = () => resolve();
+  });
+}
+// Telefon fotoğraflarını en fazla 1200px'e küçültüp JPEG olarak sıkıştırır.
+function shrinkImage(file, max = 1200) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const src = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.naturalWidth * scale);
+      canvas.height = Math.round(img.naturalHeight * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(src);
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("resim"))), "image/jpeg", 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(src); reject(new Error("resim")); };
+    img.src = src;
+  });
+}
+
 // ---------- Helpers ----------
 const $ = (s) => document.querySelector(s);
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -92,7 +158,9 @@ function renderRecipes() {
   $("#recipe-list").innerHTML = list.length
     ? list.map((r) => `
       <button class="card" data-id="${r.id}">
-        <div class="card-art">${esc(r.emoji || "🍽️")}</div>
+        <div class="card-art">${photoURLs.has(r.id)
+          ? `<img src="${photoURLs.get(r.id)}" alt="" loading="lazy" />`
+          : esc(r.emoji || "🍽️")}</div>
         <div class="card-body">
           <h3 class="card-name">${esc(r.name)}</h3>
           <div class="card-meta">
@@ -116,9 +184,10 @@ function openDetail(id) {
   const r = recipes.find((x) => x.id === id);
   if (!r) return;
   detail.innerHTML = `
-    <div class="detail-head">
-      <button class="close-x" data-close aria-label="Kapat">✕</button>
-      <div class="detail-emoji">${esc(r.emoji || "🍽️")}</div>
+    <button class="close-x" data-close aria-label="Kapat">✕</button>
+    ${photoURLs.has(r.id) ? `<img class="detail-photo" src="${photoURLs.get(r.id)}" alt="${esc(r.name)}" />` : ""}
+    <div class="detail-head ${photoURLs.has(r.id) ? "has-photo" : ""}">
+      ${photoURLs.has(r.id) ? "" : `<div class="detail-emoji">${esc(r.emoji || "🍽️")}</div>`}
       ${r.category ? `<div class="detail-cat">${esc(r.category)}</div>` : ""}
       <h3>${esc(r.name)}</h3>
     </div>
@@ -149,6 +218,7 @@ function openDetail(id) {
   del.onclick = () => {
     if (del.dataset.confirm) {
       recipes = recipes.filter((x) => x.id !== r.id);
+      deletePhoto(r.id);
       saveRecipes(); renderRecipes(); detail.close();
     } else {
       del.dataset.confirm = "1";
@@ -164,11 +234,35 @@ detail.addEventListener("click", (e) => { if (e.target === detail) detail.close(
 const formDialog = $("#recipe-form-dialog");
 const form = $("#recipe-form");
 let editingId = null;
+let pendingPhoto; // undefined: değişmedi, Blob: yeni fotoğraf, null: kaldırıldı
+
+const photoPreview = $("#photo-preview");
+const photoInput = $("#photo-input");
+const photoRemove = $("#photo-remove");
+function showPreview(url) {
+  photoPreview.innerHTML = url ? `<img src="${url}" alt="" />` : `<span>📷</span><small>Fotoğraf ekle</small>`;
+  photoRemove.hidden = !url;
+}
+photoInput.addEventListener("change", async () => {
+  const file = photoInput.files[0];
+  if (!file) return;
+  photoPreview.innerHTML = `<small>Hazırlanıyor…</small>`;
+  try {
+    pendingPhoto = await shrinkImage(file);
+    showPreview(URL.createObjectURL(pendingPhoto));
+  } catch {
+    photoPreview.innerHTML = `<small>Bu fotoğraf açılamadı, başka birini dene.</small>`;
+  }
+  photoInput.value = "";
+});
+photoRemove.onclick = () => { pendingPhoto = null; showPreview(null); };
 
 function openForm(r = null) {
   editingId = r ? r.id : null;
+  pendingPhoto = undefined;
   $("#form-title").textContent = r ? "Tarifi düzenle" : "Yeni tarif";
   form.reset();
+  showPreview(r && photoURLs.get(r.id));
   if (r) {
     form.elements.name.value = r.name;
     form.elements.emoji.value = r.emoji || "";
@@ -184,8 +278,10 @@ function openForm(r = null) {
 $("#add-recipe").onclick = () => openForm();
 $("#form-cancel").onclick = () => formDialog.close();
 
-form.addEventListener("submit", (e) => {
+form.addEventListener("submit", async (e) => {
   e.preventDefault();
+  const saveBtn = form.querySelector('[type="submit"]');
+  saveBtn.disabled = true;
   const lines = (v) => v.split("\n").map((s) => s.trim()).filter(Boolean);
   const data = {
     id: editingId || crypto.randomUUID(),
@@ -201,6 +297,13 @@ form.addEventListener("submit", (e) => {
   if (editingId) recipes = recipes.map((r) => (r.id === editingId ? data : r));
   else recipes.unshift(data);
   saveRecipes();
+  try {
+    if (pendingPhoto) await savePhoto(data.id, pendingPhoto);
+    else if (pendingPhoto === null) await deletePhoto(data.id);
+  } catch {
+    alert("Fotoğraf kaydedilemedi. Cihazda yer kalmamış olabilir.");
+  }
+  saveBtn.disabled = false;
   renderRecipes();
   formDialog.close();
   openDetail(data.id);
@@ -209,3 +312,4 @@ form.addEventListener("submit", (e) => {
 // ---------- Init ----------
 renderRecipes();
 show(viewFromHash());
+loadPhotos().then(renderRecipes);

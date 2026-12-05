@@ -71,7 +71,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .card:hover { transform: translateY(-3px); border-color: var(--gold); }
 .card-art {
-  height: 110px; display: grid; place-items: center; font-size: 52px;
+  height: 150px; overflow: hidden; display: grid; place-items: center; font-size: 52px;
   background: linear-gradient(135deg, var(--gold-soft), transparent);
 }
 .card-body { padding: 14px 16px 16px; }
@@ -112,7 +112,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .detail-emoji { font-size: 56px; }
 .detail-head h3 { font-family: "Cormorant Garamond", serif; font-size: 36px; margin: 4px 0 2px; line-height: 1.1; }
 .detail-cat { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .1em; }
-.close-x { position: absolute; top: 14px; right: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 50%; width: 36px; height: 36px; }
+.close-x { position: absolute; z-index: 2; top: 14px; right: 14px; box-shadow: var(--shadow); background: var(--surface); border: 1px solid var(--line); border-radius: 50%; width: 36px; height: 36px; }
 
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 28px; margin-top: 16px; }
 .stat { background: var(--bg); border-radius: 14px; padding: 12px; text-align: center; }
@@ -158,3 +158,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .back span { font-size: 24px; line-height: 1; margin-top: -2px; }
 .page-title { display: flex; flex-direction: column; align-items: flex-start; }
+
+/* Recipe photos */
+.card-art img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
+.card:hover .card-art img { transform: scale(1.04); }
+
+.detail-photo { width: 100%; height: 260px; object-fit: cover; display: block; }
+.detail-head.has-photo { background: none; padding-top: 18px; }
+
+.photo-field { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.photo-preview {
+  width: 140px; height: 100px; border-radius: 14px; border: 1.5px dashed var(--line); background: var(--gold-soft);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; cursor: pointer;
+  color: var(--muted); font-size: 12px; text-align: center; flex: none !important;
+}
+.photo-preview span { font-size: 28px; }
+.photo-preview img { width: 100%; height: 100%; object-fit: cover; }
+.photo-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.photo-actions .btn-ghost { font-size: 14px; padding: 8px 14px; cursor: pointer; flex: none !important; }
