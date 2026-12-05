@@ -119,7 +119,11 @@
 .wy-table tfoot td { background: var(--w-sub); font-weight: 700; }
 .wy-grid th, .wy-grid td { text-align: center; }
 .wy-grid .wy-first { text-align: left; }
-.wy-grid .wy-mh { min-width: 58px; }
+/* İki yıllık tablo aynı sütun genişliklerini kullanır: ilk sütun, 12 eşit ay sütunu, yıl sütunu. */
+.wy-grid { table-layout: fixed; min-width: 900px; }
+.wy-grid col.wy-c1 { width: 160px; }
+.wy-grid col.wy-cy { width: 120px; }
+.wy-grid .wy-first { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .wy-year { font-weight: 700; background: var(--w-sub); }
 
 .wy-link { background: none; border: 0; padding: 0; font: inherit; color: var(--w-ink); text-decoration: underline; text-decoration-color: var(--w-head); text-underline-offset: 3px; }

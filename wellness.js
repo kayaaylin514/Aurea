@@ -397,6 +397,8 @@
     const names = [];
     stats.forEach((s) => s.habits.forEach((h) => { if (!names.includes(h.name)) names.push(h.name); }));
 
+    // İki yıllık tabloda sütun genişlikleri aynı olsun diye ortak sütun düzeni.
+    const gridCols = `<colgroup><col class="wy-c1">${"<col>".repeat(12)}<col class="wy-cy"></colgroup>`;
     const monthHeads = t("monthsShort").map((name, i) =>
       `<th class="wy-mh" style="background:${MONTH_COLORS[i].head};color:${MONTH_COLORS[i].text}">${name}</th>`).join("");
     const tintCell = (i, html) => `<td style="background:${MONTH_COLORS[i].tint}">${html}</td>`;
@@ -439,7 +441,7 @@
         <section class="w-card">
           <div class="w-head wy-left">${t("w.byMonth")}</div>
           <div class="w-scroll">
-            <table class="wy-table wy-grid">
+            <table class="wy-table wy-grid">${gridCols}
               <thead><tr><th class="wy-first">${t("w.habit")}</th>${monthHeads}<th>${t("w.year")}</th></tr></thead>
               <tbody>
                 ${names.map((name) => {
@@ -460,7 +462,7 @@
         <section class="w-card">
           <div class="w-head wy-left">${t("w.bodyYear")}</div>
           <div class="w-scroll">
-            <table class="wy-table wy-grid">
+            <table class="wy-table wy-grid">${gridCols}
               <thead><tr><th class="wy-first">${t("w.measurement")}</th>${monthHeads}<th>${t("w.yearChange")}</th></tr></thead>
               <tbody>
                 ${MEASURES.map(([k, label]) => {
