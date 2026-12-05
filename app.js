@@ -78,6 +78,8 @@ async function deletePhoto(id) {
   await AureaDB.del("photos", id);
   setPhotoURL(id, null);
 }
+// Kartta gösterilecek fotoğraf: önce kendi yüklediğin, yoksa Notion'dan gelen dosya.
+const photoSrc = (r) => photoURLs.get(r.id) || r.photo || "";
 async function loadPhotos() {
   (await AureaDB.all("photos")).forEach(([id, blob]) => setPhotoURL(id, blob));
 }
@@ -285,8 +287,8 @@ function renderRecipes() {
   $("#recipe-list").innerHTML = list.length
     ? list.map((r) => `
       <button class="card" data-id="${r.id}">
-        <div class="card-art">${photoURLs.has(r.id)
-          ? `<img src="${photoURLs.get(r.id)}" alt="" loading="lazy" />`
+        <div class="card-art">${photoSrc(r)
+          ? `<img src="${esc(photoSrc(r))}" alt="" loading="lazy" />`
           : esc(r.emoji || "🍽️")}</div>
         <div class="card-body">
           <h3 class="card-name">${esc(r.name)}</h3>
@@ -314,9 +316,9 @@ function openDetail(id) {
   if (!r) return;
   detail.innerHTML = `
     <button class="close-x" data-close aria-label="${t("close")}">✕</button>
-    ${photoURLs.has(r.id) ? `<img class="detail-photo" src="${photoURLs.get(r.id)}" alt="${esc(r.name)}" />` : ""}
-    <div class="detail-head ${photoURLs.has(r.id) ? "has-photo" : ""}">
-      ${photoURLs.has(r.id) ? "" : `<div class="detail-emoji">${esc(r.emoji || "🍽️")}</div>`}
+    ${photoSrc(r) ? `<img class="detail-photo" src="${esc(photoSrc(r))}" alt="${esc(r.name)}" />` : ""}
+    <div class="detail-head ${photoSrc(r) ? "has-photo" : ""}">
+      ${photoSrc(r) ? "" : `<div class="detail-emoji">${esc(r.emoji || "🍽️")}</div>`}
       ${(r.tags || []).length ? `<div class="detail-tags">${r.tags.map((t) => `<span>${esc(tagLabel(t))}</span>`).join("")}</div>` : ""}
       <h3>${esc(r.name)}</h3>
       <div class="rate-row">
@@ -458,7 +460,7 @@ function openForm(r = null) {
   pendingPhoto = undefined;
   $("#form-title").textContent = t(r ? "r.formEdit" : "r.formNew");
   form.reset();
-  showPreview(r && photoURLs.get(r.id));
+  showPreview(r && photoSrc(r));
   formTags = r ? [...(r.tags || [])] : (activeTag ? [activeTag] : []);
   tagInput.value = "";
   renderTagPicker();
@@ -496,6 +498,9 @@ form.addEventListener("submit", async (e) => {
     steps: lines(form.elements.steps.value),
     notes: form.elements.notes.value.trim(),
   };
+  const old = editingId && recipes.find((r) => r.id === editingId);
+  if (pendingPhoto === null) data.photo = ""; // kaldırıldı: Notion fotoğrafı da geri gelmesin
+  else if (old && old.photo !== undefined) data.photo = old.photo;
   if (editingId) recipes = recipes.map((r) => (r.id === editingId ? data : r));
   else recipes.unshift(data);
   saveRecipes();
@@ -522,46 +527,34 @@ window.addEventListener("aurea:lang", () => {
 // notion-recipes.js içindeki tarifler ve etiketler her cihazda bir kez eklenir.
 // Aynı isimde tarif zaten varsa atlanır; silinen tarifler geri gelmez.
 const NOTION_FLAG = "aurea.import.notionRecipes.v1";
-const NOTION_PHOTOS_KEY = "aurea.import.notionPhotos"; // henüz indirilemeyen fotoğraflar
 function importNotionRecipes() {
   if (!Array.isArray(window.NOTION_RECIPES) || localStorage.getItem(NOTION_FLAG)) return;
   const names = new Set(recipes.map((r) => lower(r.name)));
-  const photos = [];
-  window.NOTION_RECIPES.forEach(({ photo, ...r }) => {
+  window.NOTION_RECIPES.forEach((r) => {
     if (names.has(lower(r.name)) || recipes.some((x) => x.id === r.id)) return;
-    recipes.push(r);
-    if (photo) photos.push([r.id, photo]);
+    recipes.push({ ...r });
   });
   (window.NOTION_RECIPE_TAGS || []).forEach((tag) => {
     if (!customTags.some((x) => lower(x) === lower(tag))) customTags.push(tag);
   });
   saveRecipes();
   saveCustomTags();
-  try {
-    localStorage.setItem(NOTION_PHOTOS_KEY, JSON.stringify(photos));
-    localStorage.setItem(NOTION_FLAG, "1");
-  } catch {}
+  try { localStorage.setItem(NOTION_FLAG, "1"); } catch {}
 }
-async function importNotionPhotos() {
-  let pending = [];
-  try { pending = JSON.parse(localStorage.getItem(NOTION_PHOTOS_KEY)) || []; } catch {}
-  if (!pending.length) return;
-  const left = [];
-  for (const [id, path] of pending) {
-    if (!recipes.some((r) => r.id === id) || photoURLs.has(id)) continue;
-    try {
-      const res = await fetch(path);
-      if (!res.ok) throw new Error(res.status);
-      await savePhoto(id, await res.blob());
-    } catch {
-      left.push([id, path]); // çevrimdışıysa bir sonraki açılışta tekrar denenir
-    }
-  }
-  try { localStorage.setItem(NOTION_PHOTOS_KEY, JSON.stringify(left)); } catch {}
-  renderRecipes();
+// Daha önce fotoğrafsız aktarılan Notion tariflerine fotoğraflarını bağlar.
+function attachNotionPhotos() {
+  if (!Array.isArray(window.NOTION_RECIPES)) return;
+  const paths = new Map(window.NOTION_RECIPES.filter((n) => n.photo).map((n) => [n.id, n.photo]));
+  let changed = false;
+  recipes.forEach((r) => {
+    if (r.photo === undefined && paths.has(r.id)) { r.photo = paths.get(r.id); changed = true; }
+  });
+  if (changed) saveRecipes();
+  try { localStorage.removeItem("aurea.import.notionPhotos"); } catch {}
 }
 
 importNotionRecipes();
+attachNotionPhotos();
 renderRecipes();
 show(viewFromHash());
-loadPhotos().then(renderRecipes).then(importNotionPhotos);
+loadPhotos().then(renderRecipes);
