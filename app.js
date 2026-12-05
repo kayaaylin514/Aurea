@@ -129,6 +129,8 @@ function renderHome() {
 // ---------- Tags ----------
 let activeTag = null;
 const lower = (s) => s.toLocaleLowerCase("tr");
+// "Sos için:" gibi kısa, iki noktayla biten satırlar alt başlık olarak gösterilir.
+const isSubhead = (s) => s.length <= 45 && /:$/.test(s);
 // Henüz hiçbir tarifte kullanılmayan, elle eklenmiş etiketler de listede kalsın diye ayrıca saklanır.
 const TAGS_KEY = "aurea.recipeTags";
 let customTags = [];
@@ -226,15 +228,17 @@ function openDetail(id) {
     <div class="stats">
       <div class="stat"><b>${r.time || "–"}</b><small>${t("r.minutes")}</small></div>
       <div class="stat"><b>${r.servings || "–"}</b><small>${t("r.servings")}</small></div>
-      <div class="stat"><b>${r.ingredients.length}</b><small>${t("r.ingredientCount")}</small></div>
+      <div class="stat"><b>${r.ingredients.filter((i) => !isSubhead(i)).length}</b><small>${t("r.ingredientCount")}</small></div>
     </div>
     <div class="detail-body">
       <h4>${t("r.ingredients")}</h4>
       <ul class="ingredients">
-        ${r.ingredients.map((i) => `<li><input type="checkbox" /><span>${esc(i)}</span></li>`).join("")}
+        ${r.ingredients.map((i) => isSubhead(i)
+          ? `<li class="sub">${esc(i.slice(0, -1))}</li>`
+          : `<li><input type="checkbox" /><span>${esc(i)}</span></li>`).join("")}
       </ul>
       <h4>${t("r.steps")}</h4>
-      <ol class="steps">${r.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+      <ol class="steps">${r.steps.map((s) => isSubhead(s) ? `<li class="sub">${esc(s.slice(0, -1))}</li>` : `<li>${esc(s)}</li>`).join("")}</ol>
       ${r.notes ? `<h4>${t("r.notes")}</h4><div class="notes">${esc(r.notes)}</div>` : ""}
       <div class="detail-actions">
         <button class="btn-danger" data-delete>${t("delete")}</button>
@@ -381,6 +385,50 @@ window.addEventListener("aurea:lang", () => {
   if (v === "wellness") window.renderWellness();
   if (v === "diet" && window.renderDiet) window.renderDiet();
 });
+// ---------- Notion içe aktarma (bir kez) ----------
+// notion-recipes.js içindeki tarifler ve etiketler her cihazda bir kez eklenir.
+// Aynı isimde tarif zaten varsa atlanır; silinen tarifler geri gelmez.
+const NOTION_FLAG = "aurea.import.notionRecipes.v1";
+const NOTION_PHOTOS_KEY = "aurea.import.notionPhotos"; // henüz indirilemeyen fotoğraflar
+function importNotionRecipes() {
+  if (!Array.isArray(window.NOTION_RECIPES) || localStorage.getItem(NOTION_FLAG)) return;
+  const names = new Set(recipes.map((r) => lower(r.name)));
+  const photos = [];
+  window.NOTION_RECIPES.forEach(({ photo, ...r }) => {
+    if (names.has(lower(r.name)) || recipes.some((x) => x.id === r.id)) return;
+    recipes.push(r);
+    if (photo) photos.push([r.id, photo]);
+  });
+  (window.NOTION_RECIPE_TAGS || []).forEach((tag) => {
+    if (!customTags.some((x) => lower(x) === lower(tag))) customTags.push(tag);
+  });
+  saveRecipes();
+  saveCustomTags();
+  try {
+    localStorage.setItem(NOTION_PHOTOS_KEY, JSON.stringify(photos));
+    localStorage.setItem(NOTION_FLAG, "1");
+  } catch {}
+}
+async function importNotionPhotos() {
+  let pending = [];
+  try { pending = JSON.parse(localStorage.getItem(NOTION_PHOTOS_KEY)) || []; } catch {}
+  if (!pending.length) return;
+  const left = [];
+  for (const [id, path] of pending) {
+    if (!recipes.some((r) => r.id === id) || photoURLs.has(id)) continue;
+    try {
+      const res = await fetch(path);
+      if (!res.ok) throw new Error(res.status);
+      await savePhoto(id, await res.blob());
+    } catch {
+      left.push([id, path]); // çevrimdışıysa bir sonraki açılışta tekrar denenir
+    }
+  }
+  try { localStorage.setItem(NOTION_PHOTOS_KEY, JSON.stringify(left)); } catch {}
+  renderRecipes();
+}
+
+importNotionRecipes();
 renderRecipes();
 show(viewFromHash());
-loadPhotos().then(renderRecipes);
+loadPhotos().then(renderRecipes).then(importNotionPhotos);

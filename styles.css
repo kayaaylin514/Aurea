@@ -125,13 +125,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ingredients li { padding: 8px 0; border-bottom: 1px dashed var(--line); display: flex; gap: 10px; align-items: center; }
 .ingredients input { accent-color: var(--accent); width: 18px; height: 18px; }
 .ingredients li.done span { text-decoration: line-through; color: var(--muted); }
+.ingredients li.sub { border-bottom: none; padding: 14px 0 2px; font-weight: 600; color: var(--accent); }
+.steps li.sub { counter-increment: none; padding: 4px 0 8px; font-weight: 600; color: var(--accent); }
+.steps li.sub::before { display: none; }
 .steps { padding-left: 0; margin: 0; list-style: none; counter-reset: s; }
 .steps li { counter-increment: s; position: relative; padding: 0 0 14px 42px; }
 .steps li::before {
   content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%;
   background: var(--accent-soft); color: var(--accent); font-weight: 600; display: grid; place-items: center; font-size: 13px;
 }
-.notes { background: var(--bg); border-left: 3px solid var(--accent); padding: 12px 14px; border-radius: 8px; }
+.notes { white-space: pre-line; background: var(--bg); border-left: 3px solid var(--accent); padding: 12px 14px; border-radius: 8px; }
 .detail-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; flex-wrap: wrap; }
 
 /* Form */
