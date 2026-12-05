@@ -141,7 +141,7 @@ function renderTagList() {
   if (activeTag && !tags.some(([t]) => t === activeTag)) activeTag = null;
   $("#tag-list").innerHTML = `
     <button class="tag-item ${activeTag ? "" : "on"}" data-tag="">Tümü <span>${recipes.length}</span></button>
-    ${tags.map(([t, n]) => `<button class="tag-item ${t === activeTag ? "on" : ""}" data-tag="${esc(t)}"># ${esc(t)} <span>${n}</span></button>`).join("")}
+    ${tags.map(([t, n]) => `<button class="tag-item ${t === activeTag ? "on" : ""}" data-tag="${esc(t)}">${esc(t)} <span>${n}</span></button>`).join("")}
     ${tags.length ? "" : `<p class="tag-hint">Tarif eklerken etiket verirsen burada görünür.</p>`}`;
 }
 $("#tag-list").addEventListener("click", (e) => {
@@ -193,7 +193,7 @@ function openDetail(id) {
     ${photoURLs.has(r.id) ? `<img class="detail-photo" src="${photoURLs.get(r.id)}" alt="${esc(r.name)}" />` : ""}
     <div class="detail-head ${photoURLs.has(r.id) ? "has-photo" : ""}">
       ${photoURLs.has(r.id) ? "" : `<div class="detail-emoji">${esc(r.emoji || "🍽️")}</div>`}
-      ${(r.tags || []).length ? `<div class="detail-tags">${r.tags.map((t) => `<span># ${esc(t)}</span>`).join("")}</div>` : ""}
+      ${(r.tags || []).length ? `<div class="detail-tags">${r.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
       <h3>${esc(r.name)}</h3>
     </div>
     <div class="stats">
