@@ -98,3 +98,29 @@
 .w-form h3 { font-family: "Cormorant Garamond", serif; font-size: 30px; margin: 0; }
 .w-hint { color: var(--muted); margin: 0; font-size: 13px; }
 .w-form textarea { font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+
+/* ---------- Yearly Overview ---------- */
+.w-chip-year { border-color: var(--w-acc); color: var(--w-acc); font-weight: 600; }
+.w-chip-year.on { color: #fff; }
+
+.wy-title { background: #5c122a; color: #fff; padding: 14px 18px; border-radius: 10px; }
+.wy-title h3 { margin: 0; font-size: 22px; }
+.wy-title p { margin: 2px 0 0; font-size: 12px; opacity: .85; }
+.w-head.wy-left { text-align: left; }
+
+.wy-table { border-collapse: collapse; width: 100%; font-size: 12px; color: var(--w-ink); }
+.wy-table th { background: var(--w-sub); font-weight: 700; padding: 7px 10px; text-align: right; white-space: nowrap; }
+.wy-table td { padding: 6px 10px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wy-table .wy-first {
+  text-align: left; position: sticky; left: 0; z-index: 1; background: var(--w-bg); min-width: 110px;
+}
+.wy-table thead .wy-first, .wy-table tfoot .wy-first { background: var(--w-sub); }
+.wy-table tbody tr[style] .wy-first { background: inherit; }
+.wy-table tfoot td { background: var(--w-sub); font-weight: 700; }
+.wy-grid th, .wy-grid td { text-align: center; }
+.wy-grid .wy-first { text-align: left; }
+.wy-grid .wy-mh { min-width: 58px; }
+.wy-year { font-weight: 700; background: var(--w-sub); }
+
+.wy-link { background: none; border: 0; padding: 0; font: inherit; color: var(--w-ink); text-decoration: underline; text-decoration-color: var(--w-head); text-underline-offset: 3px; }
+.wy-link:hover { color: var(--w-acc); }
