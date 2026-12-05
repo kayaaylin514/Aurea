@@ -123,11 +123,31 @@ const viewFromHash = () => { const h = location.hash.slice(1) === "wellness" ? "
 
 function show(view) {
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
-  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.go === view));
+  document.querySelectorAll(".menu-item").forEach((t) => t.classList.toggle("active", t.dataset.go === view));
+  closeMenu();
   if (view === "habits" || view === "weight") window.renderWellness();
   if (view === "diet" && window.renderDiet) window.renderDiet();
   window.scrollTo({ top: 0 });
 }
+// ---------- Ana sayfa menüsü (☰): bölümler baloncuk olarak açılır ----------
+const menuBtn = $("#menu-btn");
+const menuPanel = $("#menu-panel");
+function closeMenu() {
+  if (!menuPanel || menuPanel.hidden) return;
+  menuPanel.hidden = true;
+  menuBtn.setAttribute("aria-expanded", "false");
+  menuBtn.classList.remove("open");
+}
+menuBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (!menuPanel.hidden) return closeMenu();
+  menuPanel.hidden = false;
+  menuBtn.setAttribute("aria-expanded", "true");
+  menuBtn.classList.add("open");
+});
+document.addEventListener("click", (e) => { if (!e.target.closest("#menu-panel, #menu-btn")) closeMenu(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+
 function go(view) {
   if (viewFromHash() === view && location.hash) show(view);
   else location.hash = view; // hashchange -> show()
