@@ -22,7 +22,6 @@ window.I18N = (() => {
       "cal.editTags": "✎ Etiketleri düzenle", "cal.tags": "Takvim etiketleri",
       "cal.tagsHint": "Rengini değiştirmek için soldaki renk kutusuna dokun.", "cal.tagName": "Etiket adı", "cal.newTag": "+ Yeni etiket",
       // ana sayfa
-      "greet.morning": "Günaydın ☀️", "greet.day": "İyi günler 🌿", "greet.evening": "İyi akşamlar 🌙",
       "home.recipes": "Tarifler", "home.recipeCount": "{n} tarif",
       "home.diet": "Diyet", "home.dietSub": "Haftalık diyet listem",
       "home.wellness": "Wellness Takibi", "home.wellnessSub": "Aylık alışkanlık & kilo takibi",
@@ -101,7 +100,6 @@ window.I18N = (() => {
       "cal.confirmDelete": "Sure? Tap again",
       "cal.editTags": "✎ Edit tags", "cal.tags": "Calendar tags",
       "cal.tagsHint": "Tap the color swatch on the left to change a tag's color.", "cal.tagName": "Tag name", "cal.newTag": "+ New tag",
-      "greet.morning": "Good morning ☀️", "greet.day": "Good afternoon 🌿", "greet.evening": "Good evening 🌙",
       "home.recipes": "Recipes", "home.recipeCount": "{n} recipes",
       "home.diet": "Diet", "home.dietSub": "My weekly diet plan",
       "home.wellness": "Wellness Tracker", "home.wellnessSub": "Monthly habits & weight tracking",

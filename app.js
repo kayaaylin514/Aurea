@@ -123,8 +123,6 @@ document.addEventListener("click", (e) => {
 function renderHome() {
   const now = new Date();
   $("#today").textContent = now.toLocaleDateString(I18N.locale(), { weekday: "long", day: "numeric", month: "long" });
-  const h = now.getHours();
-  $("#greet").textContent = t(h < 12 ? "greet.morning" : h < 18 ? "greet.day" : "greet.evening");
   $("#recipe-count").textContent = t("home.recipeCount", { n: recipes.length });
 }
 

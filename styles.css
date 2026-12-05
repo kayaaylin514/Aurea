@@ -28,7 +28,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; } }
 
 /* Home */
-.hero { text-align: center; padding: 48px 0 32px; }
+.hero { text-align: center; padding: 8px 0 18px; }
 .brand {
   font-family: "Cormorant Garamond", Georgia, serif;
   font-size: clamp(56px, 12vw, 88px);
@@ -39,7 +39,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .hero-date { color: var(--muted); text-transform: uppercase; letter-spacing: .15em; font-size: 12px; margin: 0; }
-.hero-greet { color: var(--muted); margin: 4px 0 0; font-size: 17px; }
 
 .home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
 .tile {
