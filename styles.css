@@ -346,8 +346,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Etiket düzenleme (kalem) */
 .tag-new { align-items: center; }
 .tag-sep { color: var(--muted); font-size: 18px; flex: none; }
-.tag-new #tag-edit-btn { background: var(--accent-soft); color: var(--accent); font-size: 16px; }
-.tag-new #tag-edit-btn.on { background: var(--accent); color: #fff; }
+.tag-new #tag-edit-btn { font-size: 16px; }
 .tag-edit {
   flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 999px;
   border: 1px dashed var(--accent); background: var(--surface); color: var(--ink);
