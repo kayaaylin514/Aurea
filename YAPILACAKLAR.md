@@ -32,7 +32,7 @@ Durum: [ ] bekliyor · [x] yapıldı
 
 ## Yeni
 - [ ] Meal plan bölümü
-- [ ] Tarif kartı fotoğrafını konumlama (Notion'daki "reposition" gibi)
+- [x] Tarif kartı fotoğrafını konumlama (Notion'daki "reposition" gibi)
 
 ## Senkron (Supabase)
 - Project URL: https://inycpqqpolxhuhbnzggm.supabase.co

@@ -80,6 +80,8 @@ async function deletePhoto(id) {
 }
 // Kartta gösterilecek fotoğraf: önce kendi yüklediğin, yoksa Notion'dan gelen dosya.
 const photoSrc = (r) => photoURLs.get(r.id) || r.photo || "";
+// Kapak fotoğrafının konumu (Notion'daki "yeniden konumlandır" gibi), yüzde olarak
+const posStyle = (r) => (r.photoPos ? ` style="object-position:${r.photoPos.x}% ${r.photoPos.y}%"` : "");
 async function loadPhotos() {
   (await AureaDB.all("photos")).forEach(([id, blob]) => setPhotoURL(id, blob));
 }
@@ -288,7 +290,7 @@ function renderRecipes() {
     ? list.map((r) => `
       <button class="card" data-id="${r.id}">
         <div class="card-art">${photoSrc(r)
-          ? `<img src="${esc(photoSrc(r))}" alt="" loading="lazy" />`
+          ? `<img src="${esc(photoSrc(r))}" alt="" loading="lazy"${posStyle(r)} />`
           : esc(r.emoji || "🍽️")}</div>
         <div class="card-body">
           <h3 class="card-name">${esc(r.name)}</h3>
@@ -316,7 +318,7 @@ function openDetail(id) {
   if (!r) return;
   detail.innerHTML = `
     <button class="close-x" data-close aria-label="${t("close")}">✕</button>
-    ${photoSrc(r) ? `<img class="detail-photo" src="${esc(photoSrc(r))}" alt="${esc(r.name)}" />` : ""}
+    ${photoSrc(r) ? `<img class="detail-photo" src="${esc(photoSrc(r))}" alt="${esc(r.name)}"${posStyle(r)} />` : ""}
     <div class="detail-head ${photoSrc(r) ? "has-photo" : ""}">
       ${photoSrc(r) ? "" : `<div class="detail-emoji">${esc(r.emoji || "🍽️")}</div>`}
       ${(r.tags || []).length ? `<div class="detail-tags">${r.tags.map((t) => `<span>${esc(tagLabel(t))}</span>`).join("")}</div>` : ""}
@@ -396,16 +398,43 @@ let pendingPhoto; // undefined: değişmedi, Blob: yeni fotoğraf, null: kaldır
 const photoPreview = $("#photo-preview");
 const photoInput = $("#photo-input");
 const photoRemove = $("#photo-remove");
+let photoPos = { x: 50, y: 50 };
 function showPreview(url) {
-  photoPreview.innerHTML = url ? `<img src="${url}" alt="" />` : `<span>📷</span><small>${t("r.addPhoto")}</small>`;
+  photoPreview.innerHTML = url
+    ? `<img src="${url}" alt="" draggable="false" style="object-position:${photoPos.x}% ${photoPos.y}%" />`
+    : `<span>📷</span><small>${t("r.addPhoto")}</small>`;
+  photoPreview.classList.toggle("has-img", !!url);
+  $("#photo-hint").hidden = !url;
   photoRemove.hidden = !url;
 }
+// Fotoğrafı sürükleyerek konumlandır
+let drag = null;
+photoPreview.addEventListener("click", (e) => { if (photoPreview.classList.contains("has-img")) e.preventDefault(); });
+photoPreview.addEventListener("pointerdown", (e) => {
+  const img = photoPreview.querySelector("img");
+  if (!img || !img.naturalWidth) return;
+  e.preventDefault();
+  const cw = photoPreview.clientWidth, ch = photoPreview.clientHeight;
+  const sc = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
+  drag = { img, sx: e.clientX, sy: e.clientY, x: photoPos.x, y: photoPos.y,
+    ox: img.naturalWidth * sc - cw, oy: img.naturalHeight * sc - ch };
+  photoPreview.setPointerCapture(e.pointerId);
+});
+photoPreview.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const clamp = (v) => Math.round(Math.min(100, Math.max(0, v)));
+  if (drag.ox > 0) photoPos.x = clamp(drag.x - ((e.clientX - drag.sx) / drag.ox) * 100);
+  if (drag.oy > 0) photoPos.y = clamp(drag.y - ((e.clientY - drag.sy) / drag.oy) * 100);
+  drag.img.style.objectPosition = `${photoPos.x}% ${photoPos.y}%`;
+});
+["pointerup", "pointercancel"].forEach((ev) => photoPreview.addEventListener(ev, () => { drag = null; }));
 photoInput.addEventListener("change", async () => {
   const file = photoInput.files[0];
   if (!file) return;
   photoPreview.innerHTML = `<small>${t("r.preparing")}</small>`;
   try {
     pendingPhoto = await shrinkImage(file);
+    photoPos = { x: 50, y: 50 };
     showPreview(URL.createObjectURL(pendingPhoto));
   } catch {
     photoPreview.innerHTML = `<small>${t("r.photoFail")}</small>`;
@@ -458,6 +487,7 @@ tagInput.addEventListener("keydown", (e) => {
 function openForm(r = null) {
   editingId = r ? r.id : null;
   pendingPhoto = undefined;
+  photoPos = r && r.photoPos ? { ...r.photoPos } : { x: 50, y: 50 };
   $("#form-title").textContent = t(r ? "r.formEdit" : "r.formNew");
   form.reset();
   showPreview(r && photoSrc(r));
@@ -497,6 +527,7 @@ form.addEventListener("submit", async (e) => {
     ingredients: lines(form.elements.ingredients.value),
     steps: lines(form.elements.steps.value),
     notes: form.elements.notes.value.trim(),
+    photoPos: { ...photoPos },
   };
   const old = editingId && recipes.find((r) => r.id === editingId);
   if (pendingPhoto === null) data.photo = ""; // kaldırıldı: Notion fotoğrafı da geri gelmesin

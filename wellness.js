@@ -60,12 +60,15 @@
   const hname = (h) => (h.key ? t("h." + h.key) : h.name);
   // Hedefe kalan: eksi → o kadar kilo verilmeli, artı → alınmalı
   const toGoal = (cur) => (cur == null ? null : r2(TARGET - cur));
-  const goalText = (cur) => {
-    const g = toGoal(cur);
-    if (g == null) return "–";
-    if (g === 0) return t("w.atGoal");
-    return `${signed(g)} kg · ${t(g < 0 ? "w.toLose" : "w.toGain")}`;
+  // Sadece işaret + sayı + birim: −5 kg, +1,2 kg; 1 kg'ın altı gram: −450 g
+  const goalFmt = (g) => {
+    if (g == null) return "";
+    if (g === 0) return "0 kg";
+    const sign = g > 0 ? "+" : "−";
+    return Math.abs(g) < 1 ? `${sign}${Math.round(Math.abs(g) * 1000)} g` : `${sign}${fmt(r2(Math.abs(g)))} kg`;
   };
+  const goalText = (cur) => (cur == null ? "–" : goalFmt(toGoal(cur)));
+
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   const $r = (sel) => hRoot.querySelector(sel) || wRoot.querySelector(sel);
   const setText = (sel, v) => { const el = $r(sel); if (el) el.textContent = v; };
@@ -487,11 +490,11 @@
                 ${stats.map((s, i) => {
                   const w = wSummary(s.weights);
                   return `<tr style="background:${MONTH_COLORS[i].tint}">${monthCell(i)}
-                    <td>${kg(w.start)}</td><td>${kg(w.current)}</td><td>${w.current == null ? "" : signed(toGoal(w.current))}</td><td>${w.change == null ? "" : signed(w.change)}</td></tr>`;
+                    <td>${kg(w.start)}</td><td>${kg(w.current)}</td><td>${w.current == null ? "" : goalFmt(toGoal(w.current))}</td><td>${w.change == null ? "" : signed(w.change)}</td></tr>`;
                 }).join("")}
               </tbody>
               <tfoot><tr><td class="wy-first">${t("w.yearTotal")}</td>
-                <td>${kg(yearW.start)}</td><td>${kg(yearW.current)}</td><td>${yearW.current == null ? "" : signed(toGoal(yearW.current))}</td><td>${yearW.change == null ? "" : signed(yearW.change)}</td></tr></tfoot>
+                <td>${kg(yearW.start)}</td><td>${kg(yearW.current)}</td><td>${yearW.current == null ? "" : goalFmt(toGoal(yearW.current))}</td><td>${yearW.change == null ? "" : signed(yearW.change)}</td></tr></tfoot>
             </table>
           </div>
         </section>

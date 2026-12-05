@@ -291,41 +291,65 @@
   const tagRows = document.getElementById("cal-tagrows");
   let draft = [];
 
+  let openIdx = -1; // düzenleme paneli açık olan etiket
   function renderTagRows() {
     tagRows.innerHTML = draft.map((tg, i) => `
-      <div class="cal-tagrow">
-        <input type="color" value="${tg.color}" data-i="${i}" data-k="color" aria-label="${esc(tg.name)}" />
-        <input type="text" class="cal-hex" value="${tg.color}" data-i="${i}" data-k="hex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Hex" />
-        <input type="text" value="${esc(tg.name)}" data-i="${i}" data-k="name" placeholder="${t("cal.tagName")}" />
-        <button type="button" class="cal-tagdel" data-del="${i}" aria-label="${t("delete")}">✕</button>
+      <div class="cal-tagrow ${i === openIdx ? "open" : ""}">
+        <div class="cal-tagline">
+          <i class="cal-tagdot" style="background:${tg.color}"></i>
+          <span class="cal-tagname">${esc(tg.name) || `<em>${t("cal.tagName")}</em>`}</span>
+          <button type="button" class="cal-tagedit" data-open="${i}">${i === openIdx ? t("cal.done") : t("edit")}</button>
+          <button type="button" class="cal-tagdel" data-del="${i}" aria-label="${t("delete")}">✕</button>
+        </div>
+        ${i === openIdx ? `
+        <div class="cal-tagpanel">
+          <label><span>${t("cal.tagName")}</span><input type="text" value="${esc(tg.name)}" data-i="${i}" data-k="name" /></label>
+          <label><span>${t("cal.color")}</span>
+            <span class="cal-colorrow">
+              <input type="color" value="${tg.color}" data-i="${i}" data-k="color" aria-label="${t("cal.color")}" />
+              <input type="text" class="cal-hex" value="${tg.color}" data-i="${i}" data-k="hex" maxlength="7" spellcheck="false" autocomplete="off" placeholder="#7b1e3a" aria-label="${t("cal.colorCode")}" />
+            </span>
+          </label>
+        </div>` : ""}
       </div>`).join("");
   }
   function openTagEditor() {
     draft = db.tags.map((tg) => ({ ...tg, name: tagName(tg), orig: tagName(tg) }));
+    openIdx = -1;
     renderTagRows();
     tagDlg.showModal();
   }
   tagRows.addEventListener("input", (e) => {
     const el = e.target, i = +el.dataset.i, row = el.closest(".cal-tagrow");
+    if (!el.dataset.k) return;
+    const dot = row.querySelector(".cal-tagdot");
     if (el.dataset.k === "hex") {
       let v = el.value.trim(); if (v && v[0] !== "#") v = "#" + v;
       const ok = HEX.test(v);
       el.classList.toggle("bad", !!v && !ok);
-      if (ok) { draft[i].color = v.toLowerCase(); row.querySelector("input[type=color]").value = v.toLowerCase(); }
+      if (ok) { draft[i].color = v.toLowerCase(); row.querySelector("input[type=color]").value = v.toLowerCase(); dot.style.background = v; }
     } else if (el.dataset.k === "color") {
-      draft[i].color = el.value; row.querySelector(".cal-hex").value = el.value; row.querySelector(".cal-hex").classList.remove("bad");
-    } else if (el.dataset.k) draft[i][el.dataset.k] = el.value;
+      draft[i].color = el.value; dot.style.background = el.value;
+      const hx = row.querySelector(".cal-hex"); hx.value = el.value; hx.classList.remove("bad");
+    } else {
+      draft[i].name = el.value;
+      row.querySelector(".cal-tagname").textContent = el.value;
+    }
   });
   tagRows.addEventListener("click", (e) => {
+    const o = e.target.closest("[data-open]");
+    if (o) { openIdx = +o.dataset.open === openIdx ? -1 : +o.dataset.open; renderTagRows(); return; }
     const b = e.target.closest("[data-del]");
     if (!b) return;
     draft.splice(+b.dataset.del, 1);
+    openIdx = -1;
     renderTagRows();
   });
   document.getElementById("cal-newtag").onclick = () => {
     draft.push({ id: uid(), name: "", color: "#7b1e3a" });
+    openIdx = draft.length - 1;
     renderTagRows();
-    tagRows.querySelector(".cal-tagrow:last-child input[type=text]").focus();
+    tagRows.querySelector(".cal-tagrow.open input[data-k=name]").focus();
   };
   tagDlg.querySelector("[data-cal-cancel]").onclick = () => tagDlg.close();
   document.getElementById("cal-tags-form").addEventListener("submit", (e) => {

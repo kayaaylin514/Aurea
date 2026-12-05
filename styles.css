@@ -378,3 +378,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tab svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; color: var(--ink); }
 .tab.active svg { stroke-width: 1.9; }
 @media (max-width: 760px) { .tab svg { width: 20px; height: 20px; } }
+
+/* Tarif fotoğrafı: kart oranında önizleme, sürükleyerek konumlandırma */
+.photo-preview.has-img { width: 280px; height: 150px; border-style: solid; cursor: grab; touch-action: none; }
+.photo-preview.has-img:active { cursor: grabbing; }
+.photo-preview.has-img img { pointer-events: none; user-select: none; }
+.photo-hint { flex-basis: 100%; color: var(--muted); font-size: 12px; }
+@media (max-width: 420px) { .photo-preview.has-img { width: 100%; } }

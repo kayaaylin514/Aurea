@@ -62,7 +62,7 @@
 .cal-item span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cal-item b { font-size: 15px; }
 .cal-item small { color: var(--muted); font-size: 12px; }
-.cal-item em { font-style: normal; font-size: 13px; color: var(--ink); opacity: .85; white-space: pre-wrap; }
+.cal-item em { font-style: normal; font-size: 12px; color: var(--muted); white-space: pre-wrap; }
 .cal-empty { color: var(--muted); font-size: 14px; margin: 4px 0; }
 
 /* Dialogs */
@@ -133,3 +133,19 @@
 .todo-item:hover .todo-del, .todo-del:focus { opacity: 1; }
 .todo-del:hover { background: var(--accent-soft); color: var(--accent); }
 @media (hover: none) { .todo-del { opacity: .6; } }
+
+/* Etiket düzenleme: ad + Düzenle; açılan panelde ad, renk ve renk kodu */
+.cal-tagrow { flex-direction: column; align-items: stretch; gap: 0; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+.cal-tagrow.open { border-color: var(--accent); }
+.cal-tagline { display: flex; align-items: center; gap: 10px; }
+.cal-tagdot { width: 16px; height: 16px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+.cal-tagname { flex: 1; min-width: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-tagname em { color: var(--muted); font-style: normal; }
+.cal-tagedit { border: 1px solid var(--line); background: var(--surface); color: var(--accent); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; flex: none; }
+.cal-tagpanel { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.cal-tagpanel label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.cal-tagpanel input[type=text] { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; }
+.cal-colorrow { display: flex; gap: 8px; align-items: center; }
+.cal-colorrow input[type=color] { width: 44px; height: 38px; border: 1px solid var(--line); border-radius: 10px; padding: 3px; background: var(--bg); flex: none; }
+.cal-colorrow .cal-hex { width: 120px; font-family: ui-monospace, Menlo, monospace; }
+.cal-tagpanel .cal-colorrow .cal-hex { width: 130px; max-width: 130px; flex: none; }
