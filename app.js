@@ -129,23 +129,52 @@ function renderHome() {
 // ---------- Tags ----------
 let activeTag = null;
 const lower = (s) => s.toLocaleLowerCase("tr");
+// Henüz hiçbir tarifte kullanılmayan, elle eklenmiş etiketler de listede kalsın diye ayrıca saklanır.
+const TAGS_KEY = "aurea.recipeTags";
+let customTags = [];
+try { customTags = JSON.parse(localStorage.getItem(TAGS_KEY)) || []; } catch {}
+const saveCustomTags = () => { try { localStorage.setItem(TAGS_KEY, JSON.stringify(customTags)); } catch {} };
 function allTags() {
-  const counts = new Map();
+  const counts = new Map(customTags.map((tag) => [tag, 0]));
   recipes.forEach((r) => (r.tags || []).forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
   return [...counts].sort((a, b) => a[0].localeCompare(b[0], "tr"));
 }
 function renderTagList() {
   const tags = allTags();
+  const removeLabel = esc(t("r.removeTag"));
   if (activeTag && !tags.some(([t]) => t === activeTag)) activeTag = null;
   $("#tag-list").innerHTML = `
     <button class="tag-item ${activeTag ? "" : "on"}" data-tag="">${t("r.all")} <span>${recipes.length}</span></button>
-    ${tags.map(([t, n]) => `<button class="tag-item ${t === activeTag ? "on" : ""}" data-tag="${esc(t)}">${esc(t)} <span>${n}</span></button>`).join("")}
+    ${tags.map(([tag, n]) => `<div class="tag-row">
+      <button class="tag-item ${tag === activeTag ? "on" : ""}" data-tag="${esc(tag)}">${esc(tag)} <span>${n}</span></button>
+      ${n === 0 ? `<button class="tag-x" data-del-tag="${esc(tag)}" aria-label="${removeLabel}">✕</button>` : ""}
+    </div>`).join("")}
     ${tags.length ? "" : `<p class="tag-hint">${t("r.tagHint")}</p>`}`;
 }
 $("#tag-list").addEventListener("click", (e) => {
+  const del = e.target.closest("[data-del-tag]");
+  if (del) {
+    customTags = customTags.filter((tag) => tag !== del.dataset.delTag);
+    saveCustomTags();
+    if (activeTag === del.dataset.delTag) activeTag = null;
+    return renderRecipes();
+  }
   const b = e.target.closest("[data-tag]");
   if (!b) return;
   activeTag = b.dataset.tag || null;
+  renderRecipes();
+});
+
+$("#tag-new").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const input = e.target.elements.tag;
+  const name = input.value.trim();
+  if (!name) return;
+  // Aynı etiket farklı büyük/küçük harfle zaten varsa yenisi açılmaz, o seçilir.
+  const existing = allTags().map(([tag]) => tag).find((tag) => lower(tag) === lower(name));
+  if (!existing) { customTags.push(name); saveCustomTags(); }
+  activeTag = existing || name;
+  input.value = "";
   renderRecipes();
 });
 

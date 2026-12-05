@@ -288,3 +288,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .home-layout .tile-title { font-size: 18px; line-height: 1.1; }
   .home-layout .tile-sub { font-size: 11px; }
 }
+
+/* Recipe tags: add-new field under the list, delete for unused tags */
+.tag-row { display: flex; align-items: center; gap: 2px; }
+.tag-row .tag-item { flex: 1; }
+.tag-x { width: 26px; height: 26px; border: 0; background: none; border-radius: 50%; color: var(--muted); font-size: 11px; flex: none; }
+.tag-x:hover { background: var(--accent-soft); color: var(--accent); }
+.tag-new { display: flex; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.tag-new input {
+  flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+}
+.tag-new input:focus { outline: none; border-color: var(--accent); }
+.tag-new button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; font-size: 18px; flex: none; }
+@media (max-width: 720px) {
+  .tag-row { flex: none; }
+  .tag-row .tag-item { flex: none; }
+  .tag-new { margin-top: 6px; padding-top: 0; border-top: 0; max-width: 320px; }
+}

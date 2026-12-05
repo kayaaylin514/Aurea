@@ -1,5 +1,5 @@
 // Aurea service worker: uygulamanın internetsiz de açılmasını sağlar.
-const CACHE = "aurea-v21";
+const CACHE = "aurea-v22";
 const FILES = ["./", "index.html", "styles.css", "app.js", "i18n.js", "theme.js", "db.js", "diet.js", "diet.css", "calendar.js", "calendar.css", "wellness.js", "wellness.css", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 

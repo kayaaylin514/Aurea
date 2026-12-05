@@ -28,7 +28,7 @@ window.I18N = (() => {
 
       // tarifler
       "r.title": "Tarifler", "r.new": "+ Yeni tarif", "r.tags": "Etiketler", "r.search": "Tarif ya da etiket ara…",
-      "r.all": "Tümü", "r.tagHint": "Tarif eklerken etiket verirsen burada görünür.",
+      "r.all": "Tümü", "r.newTagPh": "Yeni etiket…", "r.addTag": "Etiket ekle", "r.removeTag": "Etiketi sil", "r.tagHint": "Tarif eklerken etiket verirsen burada görünür.",
       "r.minShort": "{n} dk", "r.serves": "{n} kişilik",
       "r.noneTag": "\"{tag}\" etiketli tarif yok.", "r.none": "Tarif bulunamadı.",
       "r.minutes": "dakika", "r.servings": "porsiyon", "r.ingredientCount": "malzeme",
@@ -105,7 +105,7 @@ window.I18N = (() => {
       "home.wellness": "Wellness Tracker", "home.wellnessSub": "Monthly habits & weight tracking",
 
       "r.title": "Recipes", "r.new": "+ New recipe", "r.tags": "Tags", "r.search": "Search recipes or tags…",
-      "r.all": "All", "r.tagHint": "Tags you add to recipes will show up here.",
+      "r.all": "All", "r.newTagPh": "New tag…", "r.addTag": "Add tag", "r.removeTag": "Delete tag", "r.tagHint": "Tags you add to recipes will show up here.",
       "r.minShort": "{n} min", "r.serves": "Serves {n}",
       "r.noneTag": "No recipes tagged \"{tag}\".", "r.none": "No recipes found.",
       "r.minutes": "minutes", "r.servings": "servings", "r.ingredientCount": "ingredients",
