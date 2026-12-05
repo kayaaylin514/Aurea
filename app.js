@@ -144,6 +144,10 @@ function renderHome() {
 // ---------- Tags ----------
 let activeTag = null;
 const lower = (s) => s.toLocaleLowerCase("tr");
+// Hazır etiketler (Sweet, Soup…) seçili dilde gösterilir; kayıtlı adı değişmez.
+const tagLabel = (tag) => { const k = "tag." + tag; const v = t(k); return v === k ? tag : v; };
+// Yazılan ad, etiketin kayıtlı adıyla ya da görünen adıyla eşleşiyor mu?
+const sameTag = (tag, name) => lower(tag) === lower(name) || lower(tagLabel(tag)) === lower(name);
 // "Sos için:" gibi kısa, iki noktayla biten satırlar alt başlık olarak gösterilir.
 const isSubhead = (s) => s.length <= 45 && /:$/.test(s);
 // Henüz hiçbir tarifte kullanılmayan, elle eklenmiş etiketler de listede kalsın diye ayrıca saklanır.
@@ -163,7 +167,7 @@ function allTags() {
   const counts = new Map(customTags.filter((tag) => tag !== FAV).map((tag) => [tag, 0]));
   recipes.forEach((r) => (r.tags || []).forEach((t) => t !== FAV && counts.set(t, (counts.get(t) || 0) + 1)));
   const pos = (tag) => { const i = tagOrder.indexOf(tag); return i < 0 ? Infinity : i; };
-  return [...counts].sort((a, b) => pos(a[0]) - pos(b[0]) || a[0].localeCompare(b[0], "tr"));
+  return [...counts].sort((a, b) => pos(a[0]) - pos(b[0]) || tagLabel(a[0]).localeCompare(tagLabel(b[0]), "tr"));
 }
 function moveTag(tag, dir) {
   const list = allTags().map(([x]) => x);
@@ -189,7 +193,7 @@ function renderTagList() {
       ? `<p class="tag-hint">${t("r.editHint")}</p>` + tags.map(([tag, n], i) => `<div class="tag-row editing">
           <button class="tag-move" data-move="-1" data-tag-move="${esc(tag)}" aria-label="${esc(t("r.moveUp"))}" ${i === 0 ? "disabled" : ""}>▲</button>
           <button class="tag-move" data-move="1" data-tag-move="${esc(tag)}" aria-label="${esc(t("r.moveDown"))}" ${i === tags.length - 1 ? "disabled" : ""}>▼</button>
-          <input class="tag-edit" value="${esc(tag)}" data-old="${esc(tag)}" aria-label="${esc(tag)}" />
+          <input class="tag-edit" value="${esc(tagLabel(tag))}" data-old="${esc(tag)}" aria-label="${esc(tagLabel(tag))}" />
           <button class="tag-x" data-del-tag="${esc(tag)}" data-count="${n}" aria-label="${removeLabel}">✕</button>
         </div>`).join("")
       : `<p class="tag-hint">${t("r.tagHint")}</p>`;
@@ -200,7 +204,7 @@ function renderTagList() {
     <button class="tag-item ${activeTag ? "" : "on"}" data-tag="">${t("r.all")} <span>${recipes.length}</span></button>
     <button class="tag-item ${activeTag === FAV ? "on" : ""}" data-tag="${FAV}">${FAV} <span>${recipes.filter(isFav).length}</span></button>
     ${tags.map(([tag, n]) => `<div class="tag-row">
-      <button class="tag-item ${tag === activeTag ? "on" : ""}" data-tag="${esc(tag)}">${esc(tag)} <span>${n}</span></button>
+      <button class="tag-item ${tag === activeTag ? "on" : ""}" data-tag="${esc(tag)}">${esc(tagLabel(tag))} <span>${n}</span></button>
       ${n === 0 ? `<button class="tag-x" data-del-tag="${esc(tag)}" aria-label="${removeLabel}">✕</button>` : ""}
     </div>`).join("")}
     ${tags.length ? "" : `<p class="tag-hint">${t("r.tagHint")}</p>`}`;
@@ -217,8 +221,8 @@ function deleteTag(tag) {
 // Etiketin adını her yerde değiştirir. Yeni ad başka bir etiketle aynıysa ikisi birleşir.
 function renameTag(oldName, raw) {
   const name = raw.trim();
-  if (name && name !== oldName) {
-    const target = [FAV, ...allTags().map(([x]) => x)].find((x) => x !== oldName && lower(x) === lower(name)) || name;
+  if (name && name !== oldName && name !== tagLabel(oldName)) {
+    const target = [FAV, ...allTags().map(([x]) => x)].find((x) => x !== oldName && sameTag(x, name)) || name;
     recipes.forEach((r) => {
       if ((r.tags || []).includes(oldName)) r.tags = [...new Set(r.tags.map((x) => (x === oldName ? target : x)))];
     });
@@ -263,7 +267,7 @@ $("#tag-new").addEventListener("submit", (e) => {
   const name = input.value.trim();
   if (!name) return;
   // Aynı etiket farklı büyük/küçük harfle zaten varsa yenisi açılmaz, o seçilir.
-  const existing = [FAV, ...allTags().map(([tag]) => tag)].find((tag) => lower(tag) === lower(name));
+  const existing = [FAV, ...allTags().map(([tag]) => tag)].find((tag) => sameTag(tag, name));
   if (!existing) { customTags.push(name); saveCustomTags(); }
   activeTag = existing || name;
   input.value = "";
@@ -276,7 +280,7 @@ function renderRecipes() {
   const q = lower($("#recipe-search").value.trim());
   const list = recipes.filter((r) =>
     (!activeTag || (r.tags || []).includes(activeTag)) &&
-    (!q || lower(r.name).includes(q) || (r.tags || []).some((t) => lower(t).includes(q)))
+    (!q || lower(r.name).includes(q) || (r.tags || []).some((t) => lower(t).includes(q) || lower(tagLabel(t)).includes(q)))
   );
   $("#recipe-list").innerHTML = list.length
     ? list.map((r) => `
@@ -291,10 +295,10 @@ function renderRecipes() {
             ${r.time ? `<span>⏱ ${t("r.minShort", { n: r.time })}</span>` : ""}
             ${r.servings ? `<span>🍽 ${t("r.serves", { n: r.servings })}</span>` : ""}
           </div>
-          ${(r.tags || []).length ? `<div class="card-tags">${r.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
+          ${(r.tags || []).length ? `<div class="card-tags">${r.tags.map((t) => `<span>${esc(tagLabel(t))}</span>`).join("")}</div>` : ""}
         </div>
       </button>`).join("")
-    : `<div class="empty" style="grid-column:1/-1"><span class="empty-icon">🍽️</span><p>${activeTag ? esc(t("r.noneTag", { tag: activeTag })) : t("r.none")}</p></div>`;
+    : `<div class="empty" style="grid-column:1/-1"><span class="empty-icon">🍽️</span><p>${activeTag ? esc(t("r.noneTag", { tag: tagLabel(activeTag) })) : t("r.none")}</p></div>`;
   renderHome();
 }
 $("#recipe-search").addEventListener("input", renderRecipes);
@@ -313,7 +317,7 @@ function openDetail(id) {
     ${photoURLs.has(r.id) ? `<img class="detail-photo" src="${photoURLs.get(r.id)}" alt="${esc(r.name)}" />` : ""}
     <div class="detail-head ${photoURLs.has(r.id) ? "has-photo" : ""}">
       ${photoURLs.has(r.id) ? "" : `<div class="detail-emoji">${esc(r.emoji || "🍽️")}</div>`}
-      ${(r.tags || []).length ? `<div class="detail-tags">${r.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
+      ${(r.tags || []).length ? `<div class="detail-tags">${r.tags.map((t) => `<span>${esc(tagLabel(t))}</span>`).join("")}</div>` : ""}
       <h3>${esc(r.name)}</h3>
       <div class="rate-row">
         <div class="stars rate" role="group" aria-label="${t("r.rating")}">${starsHTML(r.rating, true)}</div>
@@ -424,13 +428,13 @@ const tagInput = $("#tag-input");
 function renderTagPicker() {
   const options = [...new Set([FAV, ...allTags().map(([t]) => t), ...formTags])];
   $("#tag-picker").innerHTML = options.length
-    ? options.map((t) => `<button type="button" class="tag-chip ${formTags.includes(t) ? "on" : ""}" data-pick="${esc(t)}">${formTags.includes(t) ? "✓ " : ""}${esc(t)}</button>`).join("")
+    ? options.map((t) => `<button type="button" class="tag-chip ${formTags.includes(t) ? "on" : ""}" data-pick="${esc(t)}">${formTags.includes(t) ? "✓ " : ""}${esc(tagLabel(t))}</button>`).join("")
     : `<small>${t("r.noTagsYet")}</small>`;
 }
 function addTagsFromInput() {
   tagInput.value.split(",").map((s) => s.trim()).filter(Boolean).forEach((raw) => {
     // Aynı etiket farklı büyük/küçük harfle yazılırsa mevcut olan kullanılır.
-    const existing = [FAV, ...allTags().map(([t]) => t), ...formTags].find((t) => lower(t) === lower(raw));
+    const existing = [FAV, ...allTags().map(([t]) => t), ...formTags].find((t) => sameTag(t, raw));
     const tag = existing || raw;
     if (!formTags.includes(tag)) formTags.push(tag);
   });
