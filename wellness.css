@@ -2,24 +2,12 @@
 #view-wellness {
   --w-head: #b4c6d8;
   --w-sub: #e4ebf3;
-  --w-bg: #f4f7fa;
+  --w-bg: #ffffff;
   --w-ink: #2f3e52;
   --w-muted: #6b7a8c;
   --w-acc: #4a6585;
   --w-box: #ffffff;
   --w-today: #fdf3dc;
-}
-@media (prefers-color-scheme: dark) {
-  #view-wellness {
-    --w-head: #34475c;
-    --w-sub: #26333f;
-    --w-bg: #1c252f;
-    --w-ink: #dce6f1;
-    --w-muted: #93a3b5;
-    --w-acc: #8fb0d3;
-    --w-box: #141b22;
-    --w-today: #3a3121;
-  }
 }
 
 /* Ay seçici */
@@ -37,7 +25,7 @@
 .w-title h3 { margin: 0; font-size: 20px; }
 .w-title p { margin: 2px 0 0; font-size: 12px; color: var(--w-ink); opacity: .8; }
 
-.w-card { background: var(--w-bg); border-radius: 10px; overflow: hidden; }
+.w-card { background: var(--w-bg); border: 1px solid var(--w-sub); border-radius: 10px; overflow: hidden; }
 .w-head {
   background: var(--w-head); font-weight: 700; text-align: center; padding: 7px 12px; font-size: 14px;
   position: relative;

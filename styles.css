@@ -1,5 +1,6 @@
 :root {
-  --bg: #faf6ee;
+  color-scheme: light;
+  --bg: #ffffff;
   --surface: #ffffff;
   --ink: #2b2620;
   --muted: #8a8172;
@@ -8,18 +9,6 @@
   --gold-soft: #f3e8cc;
   --shadow: 0 6px 24px rgba(80, 60, 20, 0.08);
   --radius: 18px;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #15130f;
-    --surface: #1f1c17;
-    --ink: #f1ebdf;
-    --muted: #a39a89;
-    --line: #2f2a22;
-    --gold: #d6b25e;
-    --gold-soft: #3a3121;
-    --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
-  }
 }
 
 * { box-sizing: border-box; }
@@ -161,3 +150,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .empty { text-align: center; color: var(--muted); padding: 60px 20px; }
 .empty-icon { font-size: 48px; display: block; margin-bottom: 8px; }
+
+/* Back button */
+.back {
+  display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 4px 0;
+  color: var(--gold); font-weight: 600; font-size: 15px; margin-bottom: 4px;
+}
+.back span { font-size: 24px; line-height: 1; margin-top: -2px; }
+.page-title { display: flex; flex-direction: column; align-items: flex-start; }

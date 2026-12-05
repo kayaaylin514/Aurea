@@ -55,13 +55,20 @@ const $ = (s) => document.querySelector(s);
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---------- Navigation ----------
-function go(view) {
+const VIEWS = ["home", "recipes", "wellness", "habits"];
+const viewFromHash = () => (VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "home");
+
+function show(view) {
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.go === view));
   if (view === "wellness") window.renderWellness();
   window.scrollTo({ top: 0 });
-  location.hash = view;
 }
+function go(view) {
+  if (viewFromHash() === view && location.hash) show(view);
+  else location.hash = view; // hashchange -> show()
+}
+window.addEventListener("hashchange", () => show(viewFromHash()));
 document.addEventListener("click", (e) => {
   const target = e.target.closest("[data-go]");
   if (target) go(target.dataset.go);
@@ -201,4 +208,4 @@ form.addEventListener("submit", (e) => {
 
 // ---------- Init ----------
 renderRecipes();
-go(["home", "recipes", "wellness", "habits"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "home");
+show(viewFromHash());

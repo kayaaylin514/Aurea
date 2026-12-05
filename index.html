@@ -4,10 +4,11 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Aurea</title>
-  <meta name="theme-color" content="#1a1712" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="color-scheme" content="light" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Aurea" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon-192.png" />
@@ -49,7 +50,7 @@
     <!-- RECIPES -->
     <section class="view" id="view-recipes">
       <header class="page-head">
-        <h2>Recipes</h2>
+        <div class="page-title"><button class="back" data-go="home" aria-label="Ana sayfaya dön"><span>‹</span> Geri</button><h2>Recipes</h2></div>
         <button class="btn-gold" id="add-recipe">+ Yeni tarif</button>
       </header>
       <input class="search" id="recipe-search" type="search" placeholder="Tarif ara…" />
@@ -58,13 +59,13 @@
 
     <!-- WELLNESS -->
     <section class="view" id="view-wellness">
-      <header class="page-head"><h2>Wellness Tracker</h2></header>
+      <header class="page-head"><div class="page-title"><button class="back" data-go="home" aria-label="Ana sayfaya dön"><span>‹</span> Geri</button><h2>Wellness Tracker</h2></div></header>
       <div id="wellness-root"></div>
     </section>
 
     <!-- HABITS (placeholder) -->
     <section class="view" id="view-habits">
-      <header class="page-head"><h2>Habit Tracker</h2></header>
+      <header class="page-head"><div class="page-title"><button class="back" data-go="home" aria-label="Ana sayfaya dön"><span>‹</span> Geri</button><h2>Habit Tracker</h2></div></header>
       <div class="empty">
         <span class="empty-icon">✨</span>
         <p>Bu bölümü birlikte bir sonraki adımda kuracağız.</p>
