@@ -2,10 +2,13 @@
 // Gün gün kayıtlar, renkli etiketler, yıllık tekrar (doğum günleri gibi).
 (() => {
   const CKEY = "aurea.calendar";
+  // key: hazır etiketlerin dile göre çevrilen adı (kullanıcı adını değiştirirse key kalkar)
   const DEFAULT_TAGS = [
-    ["Özel Günler", "#b3a49c"], ["Randevular", "#99a3b1"], ["Doğum Günleri", "#72251f"], ["Spor", "#8090a8"],
-    ["Ders", "#192b51"], ["İş", "#2e1819"], ["Görevler", "#bdb4b6"],
+    ["special", "#b3a49c"], ["appt", "#99a3b1"], ["bday", "#72251f"], ["sport", "#8090a8"],
+    ["lesson", "#192b51"], ["work", "#2e1819"], ["tasks", "#bdb4b6"],
   ];
+  const OLD_NAMES = { "Özel Günler": "special", "Özel Etkinlikler": "special", "Randevular": "appt", "Doğum Günleri": "bday",
+    "Spor": "sport", "Ders": "lesson", "İş": "work", "Görevler": "tasks" };
   const NO_TAG_COLOR = "#8a7a7e";
 
   const root = document.getElementById("calendar-root");
@@ -25,9 +28,12 @@
   function load() {
     try {
       const d = JSON.parse(localStorage.getItem(CKEY));
-      if (d && Array.isArray(d.tags) && Array.isArray(d.events)) return d;
+      if (d && Array.isArray(d.tags) && Array.isArray(d.events)) {
+        d.tags.forEach((tg) => { if (!tg.key && !tg.custom && OLD_NAMES[tg.name]) tg.key = OLD_NAMES[tg.name]; });
+        return d;
+      }
     } catch {}
-    return { tags: DEFAULT_TAGS.map(([name, color]) => ({ id: uid(), name, color })), events: [] };
+    return { tags: DEFAULT_TAGS.map(([key, color]) => ({ id: uid(), key, name: "", color })), events: [] };
   }
   function save() {
     try { localStorage.setItem(CKEY, JSON.stringify(db)); } catch {}
@@ -42,7 +48,17 @@
   }
   const timeRange = (e) => (e.time ? (e.end ? `${e.time}–${e.end}` : e.time) : "");
   const tagOf = (id) => db.tags.find((tg) => tg.id === id);
+  const tagName = (tg) => (tg.key ? t("tag." + tg.key) : tg.name);
+  const HEX = /^#[0-9a-f]{6}$/i;
   const colorOf = (e) => (tagOf(e.tagId) || { color: NO_TAG_COLOR }).color;
+  // "Görevler" etiketli kayıtlar: takvimde içi boş daire + işaretlenebilir, o gün To Do listesine düşer
+  const isTask = (e) => { const tg = tagOf(e.tagId); return !!tg && tg.key === "tasks"; };
+  function toggleTask(id) {
+    const ev = db.events.find((x) => x.id === id);
+    if (!ev) return;
+    ev.done = !ev.done;
+    save(); render();
+  }
 
   function eventsOn(k, includeHidden = false) {
     return db.events
@@ -71,7 +87,11 @@
         <button class="cal-cell ${k === todayKey ? "today" : ""} ${k === selected ? "sel" : ""}" data-cal-day="${k}">
           <span class="cal-num">${d}</span>
           <span class="cal-evs">
-            ${evs.slice(0, 3).map((e) => { const c = colorOf(e); return `<span class="cal-ev" style="background:${c};color:${textOn(c)}">${e.time ? `<b>${e.time}</b> ` : ""}${esc(e.title)}</span>`; }).join("")}
+            ${evs.slice(0, 3).map((e) => {
+              const c = colorOf(e);
+              if (isTask(e)) return `<span class="cal-ev cal-task ${e.done ? "done" : ""}"><i class="cal-dot" style="--c:${c}" data-cal-toggle="${e.id}" role="checkbox" aria-checked="${!!e.done}"></i><span>${esc(e.title)}</span></span>`;
+              return `<span class="cal-ev" style="background:${c};color:${textOn(c)}">${e.time ? `<b>${e.time}</b> ` : ""}${esc(e.title)}</span>`;
+            }).join("")}
             ${evs.length > 3 ? `<span class="cal-more">+${evs.length - 3}</span>` : ""}
           </span>
         </button>`;
@@ -96,7 +116,7 @@
           <div class="cal-legend">
             ${db.tags.map((tg) => `
               <button class="cal-tag ${hiddenTags.has(tg.id) ? "off" : ""}" data-cal-filter="${tg.id}" aria-pressed="${!hiddenTags.has(tg.id)}">
-                <i style="background:${tg.color}"></i>${esc(tg.name)}
+                <i style="background:${tg.color}"></i>${esc(tagName(tg))}
               </button>`).join("")}
             <button class="cal-tag cal-tag-edit" data-cal-edit-tags>${t("cal.editTags")}</button>
           </div>
@@ -112,11 +132,10 @@
           </div>
           <div class="cal-list">
             ${dayEvents.length ? dayEvents.map((e) => {
-              const tg = tagOf(e.tagId);
-              const meta = [timeRange(e), tg ? tg.name : "", e.yearly ? `↻ ${t("cal.yearlyShort")}` : ""].filter(Boolean).map(esc).join(" · ");
+              const meta = esc(timeRange(e));
               return `
-                <button class="cal-item" data-cal-open="${e.id}">
-                  <i style="background:${colorOf(e)}"></i>
+                <button class="cal-item ${isTask(e) ? "is-task" : ""} ${isTask(e) && e.done ? "done" : ""}" data-cal-open="${e.id}">
+                  ${isTask(e) ? `<i class="cal-dot" style="--c:${colorOf(e)}" data-cal-toggle="${e.id}" role="checkbox" aria-checked="${!!e.done}"></i>` : `<i style="background:${colorOf(e)}"></i>`}
                   <span><b>${esc(e.title)}</b>${meta ? `<small>${meta}</small>` : ""}${e.note ? `<em>${esc(e.note)}</em>` : ""}</span>
                 </button>`;
             }).join("") : `<p class="cal-empty">${t("cal.empty")}</p>`}
@@ -126,6 +145,8 @@
   }
 
   root.addEventListener("click", (e) => {
+    const tog = e.target.closest("[data-cal-toggle]");
+    if (tog) { e.stopPropagation(); toggleTask(tog.dataset.calToggle); return; }
     const b = e.target.closest("button");
     if (!b) return;
     const ds = b.dataset;
@@ -186,7 +207,7 @@
     const opts = [{ id: null, name: t("cal.noTag"), color: NO_TAG_COLOR }, ...db.tags];
     document.getElementById("cal-tagpick").innerHTML = opts.map((tg) => `
       <button type="button" class="cal-pick ${pickedTag === tg.id ? "on" : ""}" data-pick="${tg.id ?? ""}"
-        style="--c:${tg.color};--tc:${textOn(tg.color)}"><i></i>${esc(tg.name)}</button>`).join("");
+        style="--c:${tg.color};--tc:${textOn(tg.color)}"><i></i>${esc(tg.id ? tagName(tg) : tg.name)}</button>`).join("");
   }
   document.getElementById("cal-tagpick").addEventListener("click", (e) => {
     const b = e.target.closest("[data-pick]");
@@ -239,6 +260,7 @@
       note: f.note.value.trim(),
       tagId: pickedTag,
       yearly: f.yearly.checked,
+      done: editing ? !!editing.done : false,
     };
     if (!data.title || !data.date) return;
     db.events = editing ? db.events.map((x) => (x.id === editing.id ? data : x)) : [...db.events, data];
@@ -273,18 +295,26 @@
     tagRows.innerHTML = draft.map((tg, i) => `
       <div class="cal-tagrow">
         <input type="color" value="${tg.color}" data-i="${i}" data-k="color" aria-label="${esc(tg.name)}" />
+        <input type="text" class="cal-hex" value="${tg.color}" data-i="${i}" data-k="hex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Hex" />
         <input type="text" value="${esc(tg.name)}" data-i="${i}" data-k="name" placeholder="${t("cal.tagName")}" />
         <button type="button" class="cal-tagdel" data-del="${i}" aria-label="${t("delete")}">✕</button>
       </div>`).join("");
   }
   function openTagEditor() {
-    draft = db.tags.map((tg) => ({ ...tg }));
+    draft = db.tags.map((tg) => ({ ...tg, name: tagName(tg), orig: tagName(tg) }));
     renderTagRows();
     tagDlg.showModal();
   }
   tagRows.addEventListener("input", (e) => {
-    const el = e.target;
-    if (el.dataset.k) draft[+el.dataset.i][el.dataset.k] = el.value;
+    const el = e.target, i = +el.dataset.i, row = el.closest(".cal-tagrow");
+    if (el.dataset.k === "hex") {
+      let v = el.value.trim(); if (v && v[0] !== "#") v = "#" + v;
+      const ok = HEX.test(v);
+      el.classList.toggle("bad", !!v && !ok);
+      if (ok) { draft[i].color = v.toLowerCase(); row.querySelector("input[type=color]").value = v.toLowerCase(); }
+    } else if (el.dataset.k === "color") {
+      draft[i].color = el.value; row.querySelector(".cal-hex").value = el.value; row.querySelector(".cal-hex").classList.remove("bad");
+    } else if (el.dataset.k) draft[i][el.dataset.k] = el.value;
   });
   tagRows.addEventListener("click", (e) => {
     const b = e.target.closest("[data-del]");
@@ -300,13 +330,26 @@
   tagDlg.querySelector("[data-cal-cancel]").onclick = () => tagDlg.close();
   document.getElementById("cal-tags-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    db.tags = draft.filter((tg) => tg.name.trim()).map((tg) => ({ ...tg, name: tg.name.trim() }));
+    db.tags = draft.filter((tg) => tg.name.trim()).map(({ orig, ...tg }) => {
+      const name = tg.name.trim();
+      // Hazır etiketin adı değiştirildiyse artık kullanıcının yazdığı ad kullanılır.
+      if (tg.key && name !== orig) { delete tg.key; tg.custom = true; }
+      return { ...tg, name };
+    });
     save();
     tagDlg.close();
     render();
   });
 
-  window.addEventListener("aurea:lang", render);
-  window.renderCalendar = render;
+  // To Do listesi için: o günün görevleri + işaretleme
+  window.AureaCal = {
+    tasksOn: (k) => eventsOn(k, true).filter(isTask).map((e) => ({ ...e, color: colorOf(e) })),
+    toggle: toggleTask,
+  };
+  const _render = render;
+  render = function () { _render(); window.dispatchEvent(new Event("aurea:tasks")); };
+
+  window.addEventListener("aurea:lang", () => render());
+  window.renderCalendar = () => render();
   render();
 })();

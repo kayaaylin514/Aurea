@@ -140,7 +140,7 @@ document.addEventListener("click", (e) => {
 function renderHome() {
   const now = new Date();
   $("#today").textContent = now.toLocaleDateString(I18N.locale(), { weekday: "long", day: "numeric", month: "long" });
-  $("#recipe-count").textContent = t("home.recipeCount", { n: recipes.length });
+  const rc = $("#recipe-count"); if (rc) rc.textContent = t("home.recipeCount", { n: recipes.length });
 }
 
 // ---------- Tags ----------

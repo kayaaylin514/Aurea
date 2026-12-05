@@ -32,28 +32,7 @@
       </header>
 
       <div class="home-layout">
-      <div class="home-grid">
-        <button class="tile" data-go="recipes">
-          <span class="tile-icon">🍲</span>
-          <span class="tile-title" data-i18n="home.recipes">Tarifler</span>
-          <span class="tile-sub" id="recipe-count"></span>
-        </button>
-        <button class="tile" data-go="diet">
-          <span class="tile-icon">🥗</span>
-          <span class="tile-title" data-i18n="home.diet">Diyet</span>
-          <span class="tile-sub" data-i18n="home.dietSub">Haftalık diyet listem</span>
-        </button>
-        <button class="tile" data-go="workout">
-          <span class="tile-icon">🏋️‍♀️</span>
-          <span class="tile-title" data-i18n="home.workout">Spor</span>
-          <span class="tile-sub" data-i18n="home.workoutSub">Program &amp; antrenman videoları</span>
-        </button>
-        <button class="tile" data-go="wellness">
-          <span class="tile-icon">🌿</span>
-          <span class="tile-title" data-i18n="home.wellness">Wellness Takibi</span>
-          <span class="tile-sub" data-i18n="home.wellnessSub">Aylık alışkanlık &amp; kilo takibi</span>
-        </button>
-      </div>
+      <div id="todo-root"></div>
 
       <div id="calendar-root"></div>
       </div>
@@ -191,6 +170,7 @@
   <script src="app.js"></script>
   <script src="diet.js"></script>
   <script src="calendar.js"></script>
+  <script src="todo.js"></script>
   <script src="workout.js"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {

@@ -95,3 +95,41 @@
 .cal-tagrow input[type=color] { width: 44px; height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 3px; background: var(--bg); flex: none; }
 .cal-tagdel { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); flex: none; }
 .cal-newtag { align-self: flex-start; }
+.cal-tagrow .cal-hex { width: 92px; flex: none; font-family: ui-monospace, Menlo, monospace; font-size: 13px; text-transform: lowercase; }
+.cal-tagrow .cal-hex.bad { border-color: #c0392b; }
+
+/* Görevler: içi boş daire, işaretlenince üstü çizili ve soluk */
+.cal-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--c); flex: none; cursor: pointer; display: inline-block; box-sizing: border-box; position: relative; }
+.done > .cal-dot, .cal-item.done .cal-dot { background: var(--c); }
+.done > .cal-dot::after, .cal-item.done .cal-dot::after { content: ""; position: absolute; left: 3px; top: 0px; width: 3px; height: 6px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.cal-ev.cal-task { background: none !important; color: var(--ink); display: flex; align-items: center; gap: 4px; padding-left: 1px; }
+.cal-ev.cal-task > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-ev.cal-task .cal-dot { width: 11px; height: 11px; border-width: 1.5px; }
+.cal-ev.cal-task.done .cal-dot::after { left: 2.5px; top: -0.5px; width: 2px; height: 5px; border-width: 0 1.5px 1.5px 0; }
+.cal-ev.cal-task.done > span, .cal-item.done b { text-decoration: line-through; opacity: .45; }
+.cal-item.is-task { align-items: center; }
+.cal-item.is-task .cal-dot { width: 20px; height: 20px; border-radius: 50%; align-self: center; }
+.cal-item.is-task.done .cal-dot::after { left: 5px; top: 1px; width: 5px; height: 9px; }
+
+/* ---------- Ana sayfa · Bugün yapılacaklar ---------- */
+.todo-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.todo-head h3 { font-family: "Cormorant Garamond", serif; font-size: 26px; margin: 0; color: var(--accent); line-height: 1.1; }
+.todo-head small { color: var(--muted); font-size: 13px; }
+.todo-add { display: flex; gap: 6px; margin-bottom: 10px; }
+.todo-add input { flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; }
+.todo-add input:focus { outline: none; border-color: var(--accent); }
+.todo-add .btn-primary { width: 38px; padding: 0; font-size: 20px; flex: none; }
+.todo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.todo-item { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid var(--line); }
+.todo-item:last-child { border-bottom: 0; }
+.todo-check { --c: var(--accent); width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--c); background: none; flex: none; padding: 0; position: relative; cursor: pointer; }
+.todo-check[data-cal="1"] { border-radius: 50%; }
+.todo-item.done .todo-check { background: var(--c); }
+.todo-item.done .todo-check::after { content: ""; position: absolute; left: 5px; top: 1px; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.todo-text { flex: 1; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+.todo-item.done .todo-text { text-decoration: line-through; opacity: .45; }
+.todo-badge { font-size: 12px; opacity: .6; }
+.todo-del { border: 0; background: none; color: var(--muted); font-size: 11px; width: 24px; height: 24px; border-radius: 50%; flex: none; opacity: 0; }
+.todo-item:hover .todo-del, .todo-del:focus { opacity: 1; }
+.todo-del:hover { background: var(--accent-soft); color: var(--accent); }
+@media (hover: none) { .todo-del { opacity: .6; } }

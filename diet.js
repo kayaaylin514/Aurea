@@ -2,7 +2,7 @@
 // Her hafta için: diyetisyenin gönderdiği liste (fotoğraf/PDF), elle girilen haftalık plan ve notlar.
 (() => {
   const DKEY = "aurea.diet";
-  const MEALS = ["kahvalti", "ara1", "ogle", "ara2", "aksam", "gece"];
+  const MEALS = ["kahvalti", "ara1", "aksam"]; // öğle, 2. ara öğün ve gece kaldırıldı
 
   const root = document.getElementById("diet-root");
   const pad = (n) => String(n).padStart(2, "0");

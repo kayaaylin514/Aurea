@@ -4,7 +4,11 @@
   const WKEY = "aurea.wellness";
   const DEFAULT_HABITS = ["Diet", "No Sugar", "Workout", "10k Step", "Berberine x2", "Gynopol", "Omega 3",
     "Vitamin D", "Vitamin C", "AM Skincare", "PM Skincare", "AM Brush", "PM Brush"];
-  const MEASURES = [["weight", "Weight (kg)"], ["fat", "Body Fat (%)"], ["muscle", "Muscle Mass (kg)"],
+  // Dile göre çevrilen alışkanlıklar (key → i18n "h.<key>")
+  const KEYED_HABITS = ["spearmint"];
+  const TARGET = 50; // hedef kilo (sabit)
+  const MEASURES = [["weight", "Weight (kg)"], ["fat", "Body Fat (%)"], ["fatkg", "Body Fat (kg)"],
+    ["musclepct", "Muscle Mass (%)"], ["muscle", "Muscle Mass (kg)"],
     ["chest", "Chest"], ["underbust", "Underbust"], ["waist", "Waist"], ["belly", "Belly"], ["hips", "Hips"],
     ["rarm", "Right Arm"], ["larm", "Left Arm"], ["rthigh", "Right Thigh"], ["lthigh", "Left Thigh"],
     ["rcalf", "Right Calf"], ["lcalf", "Left Calf"]];
@@ -18,7 +22,18 @@
   function load() {
     try {
       const d = JSON.parse(localStorage.getItem(WKEY));
-      if (d && d.months) return d;
+      if (d && d.months) {
+        // Kıvırcık nane: bu aydan itibaren var olan aylara bir kez eklenir.
+        if (!d.addedSpearmint) {
+          const now = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+          Object.keys(d.months).filter((k) => k >= now).forEach((k) => {
+            const hs = d.months[k].habits;
+            if (!hs.some((h) => h.key === "spearmint")) hs.push({ id: Math.random().toString(36).slice(2, 10), key: "spearmint", name: "Spearmint Tea" });
+          });
+          d.addedSpearmint = true;
+        }
+        return d;
+      }
     } catch {}
     return { months: {} };
   }
@@ -36,8 +51,18 @@
     const s = String(v ?? "").replace(",", ".").trim();
     return s === "" || isNaN(+s) ? null : +s;
   };
-  const fmt = (v) => (v == null ? "" : v.toLocaleString(I18N.locale(), { maximumFractionDigits: 1 }));
-  const signed = (v) => (v == null ? "" : (v > 0 ? "+" : "") + fmt(Math.round(v * 10) / 10));
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const fmt = (v) => (v == null ? "" : v.toLocaleString(I18N.locale(), { maximumFractionDigits: 2 }));
+  const signed = (v) => (v == null ? "" : (v > 0 ? "+" : "") + fmt(r2(v)));
+  const hname = (h) => (h.key ? t("h." + h.key) : h.name);
+  // Hedefe kalan: eksi → o kadar kilo verilmeli, artı → alınmalı
+  const toGoal = (cur) => (cur == null ? null : r2(TARGET - cur));
+  const goalText = (cur) => {
+    const g = toGoal(cur);
+    if (g == null) return "–";
+    if (g === 0) return t("w.atGoal");
+    return `${signed(g)} kg · ${t(g < 0 ? "w.toLose" : "w.toGain")}`;
+  };
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   const $r = (sel) => root.querySelector(sel);
   const setText = (sel, v) => { const el = $r(sel); if (el) el.textContent = v; };
@@ -49,7 +74,7 @@
       const earlier = Object.keys(db.months).filter((x) => x < k).sort().pop();
       const habits = earlier
         ? db.months[earlier].habits.map((h) => ({ ...h }))
-        : DEFAULT_HABITS.map((name) => ({ id: uid(), name }));
+        : [...DEFAULT_HABITS.map((name) => ({ id: uid(), name })), ...KEYED_HABITS.map((k) => ({ id: uid(), key: k, name: k }))];
       db.months[k] = { habits, checks: {}, weights: {}, measures: {}, measureDate: "" };
     }
     return db.months[k];
@@ -116,8 +141,8 @@
               <tbody>
                 ${mo.habits.map((h) => `
                   <tr>
-                    <th class="w-hname" scope="row">${esc(h.name)}</th>
-                    ${days.map((d) => `<td class="${d === td ? "today" : ""}"><input type="checkbox" class="w-box" data-h="${h.id}" data-d="${d}" aria-label="${esc(h.name)} ${d}" ${isChecked(mo, h.id, d) ? "checked" : ""}></td>`).join("")}
+                    <th class="w-hname" scope="row">${esc(hname(h))}</th>
+                    ${days.map((d) => `<td class="${d === td ? "today" : ""}"><input type="checkbox" class="w-box" data-h="${h.id}" data-d="${d}" aria-label="${esc(hname(h))} ${d}" ${isChecked(mo, h.id, d) ? "checked" : ""}></td>`).join("")}
                     <td class="w-num" data-total="${h.id}"></td>
                     <td class="w-num" data-pct="${h.id}"></td>
                   </tr>`).join("")}
@@ -139,7 +164,7 @@
             <div class="w-bars">
               ${mo.habits.map((h) => `
                 <div class="w-barrow">
-                  <span>${esc(h.name)}</span>
+                  <span>${esc(hname(h))}</span>
                   <div class="w-track"><div class="w-fill" data-bar="${h.id}"></div></div>
                   <span class="w-num" data-bpct="${h.id}"></span>
                 </div>`).join("")}
@@ -177,7 +202,7 @@
               <div class="w-summary">
                 <div><small>${t("w.startWeight")}</small><b data-ws="start"></b></div>
                 <div><small>${t("w.currentWeight")}</small><b data-ws="current"></b></div>
-                <div><small>${t("w.avgWeight")}</small><b data-ws="avg"></b></div>
+                <div><small>${t("w.toGoal")} (${fmt(TARGET)} kg)</small><b data-ws="goal"></b></div>
                 <div><small>${t("w.monthlyChange")}</small><b data-ws="change"></b></div>
               </div>
             </section>
@@ -254,7 +279,7 @@
     const avg = entries.length ? entries.reduce((a, b) => a + b, 0) / entries.length : null;
     setText('[data-ws="start"]', start != null ? fmt(start) + " kg" : "–");
     setText('[data-ws="current"]', current != null ? fmt(current) + " kg" : "–");
-    setText('[data-ws="avg"]', avg != null ? fmt(Math.round(avg * 10) / 10) + " kg" : "–");
+    setText('[data-ws="goal"]', goalText(current));
     setText('[data-ws="change"]', entries.length > 1 ? signed(current - start) + " kg" : "–");
   }
 
@@ -322,7 +347,7 @@
   const hform = document.getElementById("habit-form");
 
   function openHabitEditor() {
-    hform.elements.list.value = month().habits.map((h) => h.name).join("\n");
+    hform.elements.list.value = month().habits.map(hname).join("\n");
     dlg.showModal();
   }
   dlg.querySelector("[data-cancel]").onclick = () => dlg.close();
@@ -331,7 +356,7 @@
     const mo = month();
     const names = hform.elements.list.value.split("\n").map((s) => s.trim()).filter(Boolean);
     // Aynı isimli alışkanlıkların işaretleri korunur.
-    mo.habits = names.map((name) => mo.habits.find((h) => h.name === name) || { id: uid(), name });
+    mo.habits = names.map((name) => mo.habits.find((h) => hname(h) === name || h.name === name) || { id: uid(), name });
     save();
     dlg.close();
     render();
@@ -343,7 +368,7 @@
     const k = key(y, m);
     if (db.months[k]) return db.months[k].habits;
     const earlier = Object.keys(db.months).filter((x) => x < k).sort().pop();
-    return earlier ? db.months[earlier].habits : DEFAULT_HABITS.map((name) => ({ id: null, name }));
+    return earlier ? db.months[earlier].habits : [...DEFAULT_HABITS.map((name) => ({ id: null, name })), ...KEYED_HABITS.map((k) => ({ id: null, key: k, name: k }))];
   }
 
   function monthStats(y, m) {
@@ -354,7 +379,7 @@
     let done = 0;
     habits.forEach((h) => {
       const c = mo ? (mo.checks[h.id] || []).filter((d) => d <= n).length : 0;
-      perHabit[h.name] = { c, n };
+      perHabit[hname(h)] = { c, n };
       done += c;
     });
     const weights = mo
@@ -381,7 +406,7 @@
     const MONTH_COLORS = monthColors();
     const stats = Array.from({ length: 12 }, (_, m) => monthStats(Y, m));
     const pf = (a, b) => (b ? ((a / b) * 100).toLocaleString(I18N.locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%" : "–");
-    const kg = (v) => (v == null ? "" : fmt(Math.round(v * 10) / 10));
+    const kg = (v) => (v == null ? "" : fmt(r2(v)));
     const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
     const wSummary = (w) => ({
       start: w[0] ?? null,
@@ -395,7 +420,7 @@
     const yearW = wSummary(stats.flatMap((s) => s.weights));
 
     const names = [];
-    stats.forEach((s) => s.habits.forEach((h) => { if (!names.includes(h.name)) names.push(h.name); }));
+    stats.forEach((s) => s.habits.forEach((h) => { if (!names.includes(hname(h))) names.push(hname(h)); }));
 
     // İki yıllık tabloda sütun genişlikleri aynı olsun diye ortak sütun düzeni.
     const gridCols = `<colgroup><col class="wy-c1">${"<col>".repeat(12)}<col class="wy-cy"></colgroup>`;
@@ -417,7 +442,7 @@
             <table class="wy-table">
               <thead><tr>
                 <th class="wy-first">${t("w.month")}</th><th>${t("w.habitProgress")}</th><th>${t("w.completed")}</th><th>${t("w.possible")}</th>
-                <th>${t("w.startWeight")}</th><th>${t("w.currentWeight")}</th><th>${t("w.avgWeight")}</th><th>${t("w.weightChange")}</th>
+                <th>${t("w.startWeight")}</th><th>${t("w.currentWeight")}</th><th>${t("w.toGoal")}</th><th>${t("w.weightChange")}</th>
               </tr></thead>
               <tbody>
                 ${stats.map((s, i) => {
@@ -425,14 +450,14 @@
                   return `<tr style="background:${MONTH_COLORS[i].tint}">
                     <td class="wy-first"><button class="wy-link" data-month="${i}">${t("months")[i]}</button></td>
                     <td>${pf(s.done, s.possible)}</td><td>${s.done}</td><td>${s.possible}</td>
-                    <td>${kg(w.start)}</td><td>${kg(w.current)}</td><td>${kg(w.avg)}</td><td>${w.change == null ? "" : signed(w.change)}</td>
+                    <td>${kg(w.start)}</td><td>${kg(w.current)}</td><td>${w.current == null ? "" : signed(toGoal(w.current))}</td><td>${w.change == null ? "" : signed(w.change)}</td>
                   </tr>`;
                 }).join("")}
               </tbody>
               <tfoot><tr>
                 <td class="wy-first">${t("w.yearTotal")}</td>
                 <td>${pf(totDone, totPossible)}</td><td>${totDone}</td><td>${totPossible}</td>
-                <td>${kg(yearW.start)}</td><td>${kg(yearW.current)}</td><td>${kg(yearW.avg)}</td><td>${yearW.change == null ? "" : signed(yearW.change)}</td>
+                <td>${kg(yearW.start)}</td><td>${kg(yearW.current)}</td><td>${yearW.current == null ? "" : signed(toGoal(yearW.current))}</td><td>${yearW.change == null ? "" : signed(yearW.change)}</td>
               </tr></tfoot>
             </table>
           </div>
