@@ -1,0 +1,187 @@
+// Aurea · Mac uygulaması
+// Aurea sitesini kendi penceresinde açar. Siteye her push'tan sonra uygulama da kendiliğinden güncellenir.
+import Cocoa
+import WebKit
+
+let siteURL = URL(string: "https://kayaaylin514.github.io/Aurea/")!
+let siteHost = siteURL.host!
+
+final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
+    var window: NSWindow!
+    var webView: WKWebView!
+    var popups: [NSWindow] = []
+
+    func applicationDidFinishLaunching(_ note: Notification) {
+        buildMenu()
+
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .default()          // veriler uygulamada kalıcı saklanır
+        config.preferences.setValue(true, forKey: "developerExtrasEnabled")
+        webView = makeWebView(config)
+
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1400, height: 900),
+                          styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                          backing: .buffered, defer: false)
+        window.title = "Aurea"
+        window.minSize = NSSize(width: 420, height: 600)
+        window.center()
+        window.setFrameAutosaveName("AureaMain")     // pencere boyutu ve yeri hatırlanır
+        window.contentView = webView
+        window.makeKeyAndOrderFront(nil)
+
+        webView.load(URLRequest(url: siteURL))
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func makeWebView(_ config: WKWebViewConfiguration) -> WKWebView {
+        let wv = WKWebView(frame: .zero, configuration: config)
+        wv.navigationDelegate = self
+        wv.uiDelegate = self
+        wv.allowsBackForwardNavigationGestures = true
+        wv.allowsMagnification = true
+        return wv
+    }
+
+    // Pencere kapanınca uygulama da kapansın.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag { window.makeKeyAndOrderFront(nil) }
+        return true
+    }
+
+    // Aurea dışındaki linkler (YouTube vb.) varsayılan tarayıcıda açılır.
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if let url = action.request.url, isExternal(url), action.navigationType == .linkActivated {
+            NSWorkspace.shared.open(url)
+            return decisionHandler(.cancel)
+        }
+        decisionHandler(.allow)
+    }
+
+    func isExternal(_ url: URL) -> Bool {
+        guard let scheme = url.scheme, scheme == "http" || scheme == "https" else { return false }
+        return url.host != siteHost || !url.path.hasPrefix(siteURL.path)
+    }
+
+    // target="_blank": dış link → tarayıcı; diyet dosyası gibi iç içerik → yeni Aurea penceresi.
+    func webView(_ webView: WKWebView, createWebViewWith config: WKWebViewConfiguration,
+                 for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = action.request.url, isExternal(url) {
+            NSWorkspace.shared.open(url)
+            return nil
+        }
+        let wv = makeWebView(config)
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 800),
+                         styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                         backing: .buffered, defer: false)
+        w.title = "Aurea"
+        w.isReleasedWhenClosed = false
+        w.contentView = wv
+        w.center()
+        w.makeKeyAndOrderFront(nil)
+        popups.append(w)
+        return wv
+    }
+
+    func webViewDidClose(_ webView: WKWebView) {
+        popups.first { $0.contentView === webView }?.close()
+    }
+
+    // Fotoğraf / dosya seçme.
+    func webView(_ webView: WKWebView, runOpenPanelWith params: WKOpenPanelParameters,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = params.allowsMultipleSelection
+        panel.canChooseDirectories = false
+        panel.beginSheetModal(for: webView.window ?? window) { resp in
+            completionHandler(resp == .OK ? panel.urls : nil)
+        }
+    }
+
+    // alert / confirm / prompt pencereleri.
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        let a = NSAlert(); a.messageText = "Aurea"; a.informativeText = message
+        a.runModal(); completionHandler()
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        let a = NSAlert(); a.messageText = "Aurea"; a.informativeText = message
+        a.addButton(withTitle: "OK"); a.addButton(withTitle: "Cancel")
+        completionHandler(a.runModal() == .alertFirstButtonReturn)
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String,
+                 defaultText: String?, initiatedByFrame frame: WKFrameInfo,
+                 completionHandler: @escaping (String?) -> Void) {
+        let a = NSAlert(); a.messageText = "Aurea"; a.informativeText = prompt
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        field.stringValue = defaultText ?? ""
+        a.accessoryView = field
+        a.addButton(withTitle: "OK"); a.addButton(withTitle: "Cancel")
+        completionHandler(a.runModal() == .alertFirstButtonReturn ? field.stringValue : nil)
+    }
+
+    // İnternet yoksa sade bir uyarı göster.
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation nav: WKNavigation!, withError error: Error) {
+        let html = """
+        <html><body style="font-family:-apple-system;display:flex;height:100vh;margin:0;align-items:center;justify-content:center;background:#fff;color:#5c122a;text-align:center">
+        <div><h2>Aurea</h2><p>İnternet bağlantısı yok. Bağlanınca ⌘R ile yenile.</p></div></body></html>
+        """
+        webView.loadHTMLString(html, baseURL: nil)
+    }
+
+    @objc func reloadPage() {
+        if webView.url?.host == siteHost { webView.reload() } else { webView.load(URLRequest(url: siteURL)) }
+    }
+    @objc func goHome() { webView.load(URLRequest(url: siteURL)) }
+
+    func buildMenu() {
+        let main = NSMenu()
+
+        let appItem = NSMenuItem(); main.addItem(appItem)
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "Aurea Hakkında", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "Aurea'yı Gizle", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "Aurea'dan Çık", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = appMenu
+
+        let editItem = NSMenuItem(); main.addItem(editItem)
+        let edit = NSMenu(title: "Düzen")
+        edit.addItem(withTitle: "Geri Al", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Yinele", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(.separator())
+        edit.addItem(withTitle: "Kes", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Kopyala", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Yapıştır", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Tümünü Seç", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = edit
+
+        let viewItem = NSMenuItem(); main.addItem(viewItem)
+        let view = NSMenu(title: "Görünüm")
+        view.addItem(withTitle: "Yenile", action: #selector(reloadPage), keyEquivalent: "r").target = self
+        view.addItem(withTitle: "Ana Sayfa", action: #selector(goHome), keyEquivalent: "1").target = self
+        view.addItem(.separator())
+        view.addItem(withTitle: "Tam Ekran", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f").keyEquivalentModifierMask = [.command, .control]
+        viewItem.submenu = view
+
+        let winItem = NSMenuItem(); main.addItem(winItem)
+        let win = NSMenu(title: "Pencere")
+        win.addItem(withTitle: "Küçült", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        win.addItem(withTitle: "Kapat", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        winItem.submenu = win
+        NSApp.windowsMenu = win
+
+        NSApp.mainMenu = main
+    }
+}
+
+let app = NSApplication.shared
+let delegate = AppDelegate()
+app.delegate = delegate
+app.setActivationPolicy(.regular)
+app.run()
