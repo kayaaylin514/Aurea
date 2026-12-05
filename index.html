@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="wellness.css" />
   <link rel="stylesheet" href="diet.css" />
   <link rel="stylesheet" href="calendar.css" />
+  <link rel="stylesheet" href="workout.css" />
 </head>
 <body>
   <main id="app">
@@ -41,6 +42,11 @@
           <span class="tile-icon">🥗</span>
           <span class="tile-title" data-i18n="home.diet">Diyet</span>
           <span class="tile-sub" data-i18n="home.dietSub">Haftalık diyet listem</span>
+        </button>
+        <button class="tile" data-go="workout">
+          <span class="tile-icon">🏋️‍♀️</span>
+          <span class="tile-title" data-i18n="home.workout">Spor</span>
+          <span class="tile-sub" data-i18n="home.workoutSub">Program &amp; antrenman videoları</span>
         </button>
         <button class="tile" data-go="wellness">
           <span class="tile-icon">🌿</span>
@@ -89,6 +95,17 @@
       <div id="diet-root"></div>
     </section>
 
+    <!-- WORKOUT -->
+    <section class="view" id="view-workout">
+      <header class="page-head">
+        <div class="page-title">
+          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
+          <h2 data-i18n="wo.title">Spor</h2>
+        </div>
+      </header>
+      <div id="workout-root"></div>
+    </section>
+
     <!-- WELLNESS -->
     <section class="view" id="view-wellness">
       <header class="page-head">
@@ -106,6 +123,7 @@
     <button class="tab active" data-go="home"><span>🏛️</span><b data-i18n="nav.home">Ana Sayfa</b></button>
     <button class="tab" data-go="recipes"><span>🍲</span><b data-i18n="nav.recipes">Tarifler</b></button>
     <button class="tab" data-go="diet"><span>🥗</span><b data-i18n="nav.diet">Diyet</b></button>
+    <button class="tab" data-go="workout"><span>🏋️‍♀️</span><b data-i18n="nav.workout">Spor</b></button>
     <button class="tab" data-go="wellness"><span>🌿</span><b data-i18n="nav.wellness">Wellness</b></button>
   </nav>
 
@@ -166,6 +184,7 @@
   <script src="app.js"></script>
   <script src="diet.js"></script>
   <script src="calendar.js"></script>
+  <script src="workout.js"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("sw.js");
