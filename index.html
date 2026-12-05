@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Aurea</title>
+  <meta name="theme-color" content="#1a1712" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Aurea" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main id="app">
+    <!-- HOME -->
+    <section class="view active" id="view-home">
+      <header class="hero">
+        <p class="hero-date" id="today"></p>
+        <h1 class="brand">Aurea</h1>
+        <p class="hero-greet" id="greet"></p>
+      </header>
+
+      <div class="home-grid">
+        <button class="tile" data-go="recipes">
+          <span class="tile-icon">🍲</span>
+          <span class="tile-title">Recipes</span>
+          <span class="tile-sub" id="recipe-count"></span>
+        </button>
+        <button class="tile" data-go="habits">
+          <span class="tile-icon">✨</span>
+          <span class="tile-title">Habit Tracker</span>
+          <span class="tile-sub">Yakında</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- RECIPES -->
+    <section class="view" id="view-recipes">
+      <header class="page-head">
+        <h2>Recipes</h2>
+        <button class="btn-gold" id="add-recipe">+ Yeni tarif</button>
+      </header>
+      <input class="search" id="recipe-search" type="search" placeholder="Tarif ara…" />
+      <div class="cards" id="recipe-list"></div>
+    </section>
+
+    <!-- HABITS (placeholder) -->
+    <section class="view" id="view-habits">
+      <header class="page-head"><h2>Habit Tracker</h2></header>
+      <div class="empty">
+        <span class="empty-icon">✨</span>
+        <p>Bu bölümü birlikte bir sonraki adımda kuracağız.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom navigation -->
+  <nav class="tabbar">
+    <button class="tab active" data-go="home"><span>🏛️</span>Home</button>
+    <button class="tab" data-go="recipes"><span>🍲</span>Recipes</button>
+    <button class="tab" data-go="habits"><span>✨</span>Habits</button>
+  </nav>
+
+  <!-- Recipe detail -->
+  <dialog id="recipe-detail" class="sheet"></dialog>
+
+  <!-- Recipe form -->
+  <dialog id="recipe-form-dialog" class="sheet">
+    <form id="recipe-form" method="dialog">
+      <h3 id="form-title">Yeni tarif</h3>
+      <div class="row">
+        <label class="grow">Yemeğin adı<input name="name" required /></label>
+        <label class="small">Emoji<input name="emoji" maxlength="4" placeholder="🍝" /></label>
+      </div>
+      <div class="row">
+        <label>Kategori<input name="category" placeholder="Ana yemek" /></label>
+        <label>Süre (dk)<input name="time" type="number" min="0" /></label>
+        <label>Porsiyon<input name="servings" type="number" min="1" /></label>
+      </div>
+      <label>Malzemeler <small>(her satıra bir tane)</small><textarea name="ingredients" rows="6"></textarea></label>
+      <label>Yapılışı <small>(her satıra bir adım)</small><textarea name="steps" rows="6"></textarea></label>
+      <label>Notlar<textarea name="notes" rows="2"></textarea></label>
+      <div class="form-actions">
+        <button type="button" class="btn-ghost" id="form-cancel">Vazgeç</button>
+        <button type="submit" class="btn-gold">Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  </script>
+</body>
+</html>
