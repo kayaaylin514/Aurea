@@ -151,17 +151,21 @@ const TAGS_KEY = "aurea.recipeTags";
 let customTags = [];
 try { customTags = JSON.parse(localStorage.getItem(TAGS_KEY)) || []; } catch {}
 const saveCustomTags = () => { try { localStorage.setItem(TAGS_KEY, JSON.stringify(customTags)); } catch {} };
+// "Fav" sabit bir etikettir: listede hep "Tümü"nün hemen altında durur.
+const FAV = "Fav";
+const isFav = (r) => (r.tags || []).includes(FAV);
 function allTags() {
-  const counts = new Map(customTags.map((tag) => [tag, 0]));
-  recipes.forEach((r) => (r.tags || []).forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
+  const counts = new Map(customTags.filter((tag) => tag !== FAV).map((tag) => [tag, 0]));
+  recipes.forEach((r) => (r.tags || []).forEach((t) => t !== FAV && counts.set(t, (counts.get(t) || 0) + 1)));
   return [...counts].sort((a, b) => a[0].localeCompare(b[0], "tr"));
 }
 function renderTagList() {
   const tags = allTags();
   const removeLabel = esc(t("r.removeTag"));
-  if (activeTag && !tags.some(([t]) => t === activeTag)) activeTag = null;
+  if (activeTag && activeTag !== FAV && !tags.some(([t]) => t === activeTag)) activeTag = null;
   $("#tag-list").innerHTML = `
     <button class="tag-item ${activeTag ? "" : "on"}" data-tag="">${t("r.all")} <span>${recipes.length}</span></button>
+    <button class="tag-item fav ${activeTag === FAV ? "on" : ""}" data-tag="${FAV}"><i>♥</i> ${FAV} <span>${recipes.filter(isFav).length}</span></button>
     ${tags.map(([tag, n]) => `<div class="tag-row">
       <button class="tag-item ${tag === activeTag ? "on" : ""}" data-tag="${esc(tag)}">${esc(tag)} <span>${n}</span></button>
       ${n === 0 ? `<button class="tag-x" data-del-tag="${esc(tag)}" aria-label="${removeLabel}">✕</button>` : ""}
@@ -188,7 +192,7 @@ $("#tag-new").addEventListener("submit", (e) => {
   const name = input.value.trim();
   if (!name) return;
   // Aynı etiket farklı büyük/küçük harfle zaten varsa yenisi açılmaz, o seçilir.
-  const existing = allTags().map(([tag]) => tag).find((tag) => lower(tag) === lower(name));
+  const existing = [FAV, ...allTags().map(([tag]) => tag)].find((tag) => lower(tag) === lower(name));
   if (!existing) { customTags.push(name); saveCustomTags(); }
   activeTag = existing || name;
   input.value = "";
@@ -240,7 +244,10 @@ function openDetail(id) {
       ${photoURLs.has(r.id) ? "" : `<div class="detail-emoji">${esc(r.emoji || "🍽️")}</div>`}
       ${(r.tags || []).length ? `<div class="detail-tags">${r.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
       <h3>${esc(r.name)}</h3>
-      <div class="stars rate" role="group" aria-label="${t("r.rating")}">${starsHTML(r.rating, true)}</div>
+      <div class="rate-row">
+        <div class="stars rate" role="group" aria-label="${t("r.rating")}">${starsHTML(r.rating, true)}</div>
+        <button type="button" class="fav-toggle ${isFav(r) ? "on" : ""}" data-fav aria-pressed="${isFav(r)}" aria-label="${t(isFav(r) ? "r.removeFav" : "r.addFav")}">${isFav(r) ? "♥" : "♡"}</button>
+      </div>
     </div>
     <div class="stats">
       <div class="stat"><b>${r.time || "–"}</b><small>${t("r.minutes")}</small></div>
@@ -274,6 +281,17 @@ function openDetail(id) {
     e.currentTarget.innerHTML = starsHTML(r.rating, true);
     renderRecipes();
   });
+  detail.querySelector("[data-fav]").onclick = (e) => {
+    const on = !isFav(r);
+    r.tags = on ? [...(r.tags || []), FAV] : r.tags.filter((x) => x !== FAV);
+    saveRecipes();
+    const b = e.currentTarget;
+    b.classList.toggle("on", on);
+    b.textContent = on ? "♥" : "♡";
+    b.setAttribute("aria-pressed", on);
+    b.setAttribute("aria-label", t(on ? "r.removeFav" : "r.addFav"));
+    renderRecipes();
+  };
   detail.querySelector("[data-close]").onclick = () => detail.close();
   detail.querySelector("[data-edit]").onclick = () => { detail.close(); openForm(r); };
   const del = detail.querySelector("[data-delete]");
@@ -333,7 +351,7 @@ ratingPicker.addEventListener("click", (e) => {
 let formTags = [];
 const tagInput = $("#tag-input");
 function renderTagPicker() {
-  const options = [...new Set([...allTags().map(([t]) => t), ...formTags])].sort((a, b) => a.localeCompare(b, "tr"));
+  const options = [...new Set([FAV, ...allTags().map(([t]) => t), ...formTags])].sort((a, b) => a.localeCompare(b, "tr"));
   $("#tag-picker").innerHTML = options.length
     ? options.map((t) => `<button type="button" class="tag-chip ${formTags.includes(t) ? "on" : ""}" data-pick="${esc(t)}">${formTags.includes(t) ? "✓ " : ""}${esc(t)}</button>`).join("")
     : `<small>${t("r.noTagsYet")}</small>`;
@@ -341,7 +359,7 @@ function renderTagPicker() {
 function addTagsFromInput() {
   tagInput.value.split(",").map((s) => s.trim()).filter(Boolean).forEach((raw) => {
     // Aynı etiket farklı büyük/küçük harfle yazılırsa mevcut olan kullanılır.
-    const existing = [...allTags().map(([t]) => t), ...formTags].find((t) => lower(t) === lower(raw));
+    const existing = [FAV, ...allTags().map(([t]) => t), ...formTags].find((t) => lower(t) === lower(raw));
     const tag = existing || raw;
     if (!formTags.includes(tag)) formTags.push(tag);
   });

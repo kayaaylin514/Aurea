@@ -334,3 +334,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stars.rate button.star.on { color: var(--accent); }
 .stars.rate button.star:hover { transform: scale(1.15); }
 .rating-field { margin: 4px 0 12px; }
+
+/* Fav etiketi ve kalp butonu */
+.tag-item.fav i { font-style: normal; color: var(--accent); }
+.tag-item.fav.on i { color: inherit; }
+.rate-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.fav-toggle {
+  background: none; border: 0; cursor: pointer; padding: 2px 4px;
+  font-size: 26px; line-height: 1; color: var(--accent); transition: transform .12s;
+}
+.fav-toggle:hover { transform: scale(1.15); }
