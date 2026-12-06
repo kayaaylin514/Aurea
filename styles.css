@@ -451,3 +451,11 @@ body { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
   .menu-panel { top: 62px; }
   .page-head { padding-left: 0; }
 }
+
+/* Sol üst: ☰ ile aynı baloncuk, içinde suluboya köpek; görselin tamamı görünür (daire içine sığacak kadar uzak) */
+.pet-bubble {
+  width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: #fff;
+  box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center; overflow: hidden; flex: none;
+}
+.pet-bubble img { height: 78%; width: auto; display: block; }
+@media (max-width: 520px) { .pet-bubble { width: 40px; height: 40px; } }
