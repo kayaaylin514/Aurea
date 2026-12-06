@@ -436,10 +436,9 @@ body { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 /* ---------- Üst şerit: solda dört yuvarlak fotoğraf, sağda ☰ (her sayfada) ---------- */
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; margin-bottom: 18px; position: relative; z-index: 30; }
 .pets { display: flex; gap: 10px; }
-.pets img {
-  width: 46px; height: 46px; border-radius: 50%; object-fit: cover; display: block;
-  border: 1px solid var(--line); box-shadow: var(--shadow); background: #fff;
-}
+/* Köpekler: arka planı şeffaf, tamamı görünür; karanlık modda da aynı */
+.pets { align-items: flex-end; }
+.pets img { height: 60px; width: auto; display: block; }
 .topbar .menu-btn { position: static; }
 .menu-panel { left: auto; right: clamp(18px, 3vw, 56px); top: 74px; transform-origin: top right; }
 .page-head { padding-left: 0; min-height: 0; }
@@ -447,7 +446,7 @@ body { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 520px) {
   .topbar { padding-top: 10px; margin-bottom: 14px; }
   .pets { gap: 7px; }
-  .pets img { width: 40px; height: 40px; }
+  .pets img { height: 46px; }
   .topbar .menu-btn { width: 40px; height: 40px; }
   .menu-panel { top: 62px; }
   .page-head { padding-left: 0; }
