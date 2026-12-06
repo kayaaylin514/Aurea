@@ -24,9 +24,14 @@
 </head>
 <body>
   <main id="app">
+    <div class="topbar">
+      <div class="pets" aria-hidden="true">
+        <img src="icons/pets/1.jpg" alt="" /><img src="icons/pets/2.jpg" alt="" /><img src="icons/pets/3.jpg" alt="" /><img src="icons/pets/4.jpg" alt="" />
+      </div>
     <button class="menu-btn" id="menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-panel" data-i18n-aria="menu">
       <span></span><span></span><span></span>
     </button>
+    </div>
     <nav class="menu-panel" id="menu-panel" role="menu" hidden>
         <button class="menu-item" data-go="home" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v10.5h13V9"/><path d="M10 19.5v-5h4v5"/></svg></span><b data-i18n="nav.home">Ana Sayfa</b></button>
         <button class="menu-item" data-go="recipes" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="13" r="6.5"/><path d="M15.8 11.2 21.5 8"/></svg></span><b data-i18n="nav.recipes">Tarifler</b></button>
