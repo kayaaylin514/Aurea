@@ -118,7 +118,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---------- Navigation ----------
-const VIEWS = ["home", "recipes", "diet", "mealprep", "workout", "habits", "weight", "water"];
+const VIEWS = ["home", "recipes", "diet", "mealprep", "workout", "habits", "weight", "water", "ideas"];
 const viewFromHash = () => { const h = location.hash.slice(1) === "wellness" ? "habits" : location.hash.slice(1); return VIEWS.includes(h) ? h : "home"; };
 
 function show(view) {
@@ -127,6 +127,7 @@ function show(view) {
   closeMenu();
   if (view === "habits" || view === "weight") window.renderWellness();
   if (view === "diet" && window.renderDiet) window.renderDiet();
+  if (view === "ideas" && window.renderIdeas) window.renderIdeas();
   window.scrollTo({ top: 0 });
 }
 // ---------- Ana sayfa menüsü (☰): bölümler baloncuk olarak açılır ----------

@@ -1,0 +1,32 @@
+/* ---------- Eklenebilecekler ---------- */
+.ideas-grid > * { min-width: 0; }
+#view-ideas .soon { margin: 0 0 16px; }
+.ideas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 16px; align-items: start; }
+.idea-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.idea-head small { color: var(--muted); font-size: 13px; flex: none; }
+.idea-title {
+  flex: 1; min-width: 0; border: 0; border-bottom: 1px dashed transparent; background: none; padding: 2px 0;
+  font-family: "Cormorant Garamond", serif; font-size: 26px; font-weight: 600; color: var(--accent); line-height: 1.15;
+}
+.idea-title:hover { border-bottom-color: var(--line); }
+.idea-title:focus { outline: none; border-bottom-color: var(--accent); }
+.idea-card .idea-secdel { opacity: 0; }
+.idea-card:hover .idea-secdel, .idea-secdel:focus { opacity: 1; }
+@media (hover: none) { .idea-card .idea-secdel { opacity: .6; } }
+.idea-card .todo-item { align-items: flex-start; }
+.idea-card .todo-check { margin-top: 3px; }
+.idea-card .todo-del { margin-top: 1px; }
+.idea-text {
+  flex: 1; min-width: 0; resize: none; overflow: hidden; border: 0; border-radius: 8px; background: none; color: var(--ink);
+  font: inherit; font-size: 14px; line-height: 1.45; padding: 2px 6px; margin: 0 -6px 0 -6px; width: 0; field-sizing: content;
+}
+.idea-text:hover { background: var(--accent-soft); }
+.idea-text:focus { outline: none; background: var(--accent-soft); }
+.todo-item.done .idea-text { text-decoration: line-through; opacity: .45; }
+.idea-add { margin: 10px 0 0; }
+.idea-newsec {
+  border: 1.5px dashed var(--line); background: none; color: var(--accent); border-radius: var(--radius);
+  padding: 18px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; min-height: 64px;
+}
+.idea-newsec:hover { border-color: var(--accent); background: var(--accent-soft); }
+@media (max-width: 560px) { .ideas-grid { grid-template-columns: 1fr; } }

@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="diet.css" />
   <link rel="stylesheet" href="calendar.css" />
   <link rel="stylesheet" href="workout.css" />
+  <link rel="stylesheet" href="ideas.css" />
 </head>
 <body>
   <main id="app">
@@ -44,6 +45,7 @@
         <button class="menu-item" data-go="habits" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="m8 12.3 2.7 2.7L16.5 9"/></svg></span><b data-i18n="nav.habits">Alışkanlık</b></button>
         <button class="menu-item" data-go="weight" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M7.8 10a5.2 5.2 0 0 1 8.4 0"/><path d="m12 11.5 1.4-2.4"/></svg></span><b data-i18n="nav.weight">Kilo</b></button>
         <button class="menu-item" data-go="water" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2C9.4 7 6.5 10.3 6.5 14a5.5 5.5 0 0 0 11 0c0-3.7-2.9-7-5.5-10.8z"/><path d="M9.3 14.6a2.8 2.8 0 0 0 2.6 2.6"/></svg></span><b data-i18n="nav.water">Su</b></button>
+        <button class="menu-item" data-go="ideas" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5h6M10 20.5h4"/><path d="M12 3.5a6 6 0 0 0-3.6 10.8c.6.5.9 1.2.9 1.9v1.3h5.4v-1.3c0-.7.3-1.4.9-1.9A6 6 0 0 0 12 3.5z"/></svg></span><b data-i18n="nav.ideas">Eklenebilecekler</b></button>
     </nav>
     <!-- HOME -->
     <section class="view active" id="view-home">
@@ -132,6 +134,17 @@
       <p class="soon" data-i18n="water.soon">Bu bölüm yakında hazırlanacak.</p>
     </section>
 
+    <section class="view" id="view-ideas">
+      <header class="page-head">
+        <div class="page-title">
+          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
+          <h2 data-i18n="ideas.title">Eklenebilecekler</h2>
+        </div>
+      </header>
+      <p class="soon" data-i18n="ideas.hint">Yazıların üstüne tıklayıp düzenleyebilirsin.</p>
+      <div id="ideas-root"></div>
+    </section>
+
     <section class="view" id="view-habits">
       <header class="page-head">
         <div class="page-title">
@@ -218,6 +231,7 @@
   <script src="calendar.js"></script>
   <script src="todo.js"></script>
   <script src="workout.js"></script>
+  <script src="ideas.js"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("sw.js");
