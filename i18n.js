@@ -8,7 +8,7 @@ window.I18N = (() => {
       // genel
       back: "Geri", close: "Kapat", cancel: "Vazgeç", save: "Kaydet", delete: "Sil", edit: "Düzenle", add: "Ekle",
       language: "Dil", "theme.toDark": "Karanlık temaya geç", "theme.toLight": "Aydınlık temaya geç",
-      "nav.home": "Ana Sayfa", menu: "Menü", "nav.recipes": "Tarifler", "nav.diet": "Diyet", "nav.wellness": "Wellness", "nav.mealprep": "Meal Prep", "mealprep.title": "Meal Prep", "mealprep.soon": "Bu bölüm yakında hazırlanacak.", "nav.habits": "Alışkanlık", "nav.weight": "Kilo", "habits.title": "Alışkanlık Takibi", "weight.title": "Kilo Verme",
+      "nav.home": "Ana Sayfa", menu: "Menü", "nav.recipes": "Tarifler", "nav.diet": "Diyet", "nav.wellness": "Wellness", "nav.mealprep": "Meal Prep", "mealprep.title": "Meal Prep", "mealprep.soon": "Bu bölüm yakında hazırlanacak.", "nav.habits": "Alışkanlık", "nav.weight": "Kilo", "habits.title": "Alışkanlık Takibi", "weight.title": "Kilo Verme", "nav.water": "Su", "water.title": "Su", "water.soon": "Bu bölüm yakında hazırlanacak.",
 
       // spor
       "nav.workout": "Spor", "home.workout": "Spor", "home.workoutSub": "Program & antrenman videoları",
@@ -123,7 +123,7 @@ window.I18N = (() => {
     en: {
       back: "Back", close: "Close", cancel: "Cancel", save: "Save", delete: "Delete", edit: "Edit", add: "Add",
       language: "Language", "theme.toDark": "Switch to dark theme", "theme.toLight": "Switch to light theme",
-      "nav.home": "Home", menu: "Menu", "nav.recipes": "Recipes", "nav.diet": "Diet", "nav.wellness": "Wellness", "nav.mealprep": "Meal Prep", "mealprep.title": "Meal Prep", "mealprep.soon": "This section is coming soon.", "nav.habits": "Habit Tracker", "nav.weight": "Weight", "habits.title": "Habit Tracker", "weight.title": "Weight Loss",
+      "nav.home": "Home", menu: "Menu", "nav.recipes": "Recipes", "nav.diet": "Diet", "nav.wellness": "Wellness", "nav.mealprep": "Meal Prep", "mealprep.title": "Meal Prep", "mealprep.soon": "This section is coming soon.", "nav.habits": "Habit Tracker", "nav.weight": "Weight", "habits.title": "Habit Tracker", "weight.title": "Weight Loss", "nav.water": "Water", "water.title": "Water", "water.soon": "This section is coming soon.",
 
       "nav.workout": "Workout", "home.workout": "Workout", "home.workoutSub": "Program & workout videos",
       "wo.title": "Workout", "wo.program": "Weekly program",
