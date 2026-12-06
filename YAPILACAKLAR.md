@@ -32,9 +32,20 @@ Durum: [ ] bekliyor · [x] yapıldı
 
 ## Yeni
 - [ ] Meal Prep bölümünün içeriği (sekme ve boş sayfa eklendi; içerik henüz yok)
+- [ ] Su bölümünün içeriği (menüde ve boş sayfa eklendi; içerik henüz yok)
 - [x] Tarif kartı fotoğrafını konumlama (Notion'daki "reposition" gibi)
 
 ## Senkron (Supabase)
 - Project URL: https://inycpqqpolxhuhbnzggm.supabase.co
 - [ ] Publishable key bekleniyor
 - [ ] SQL kodu çalıştırıldı mı? (Bölüm 2)
+
+## Sesli asistan "Aurea" (Supabase senkronundan sonra)
+- [ ] Aurea açıkken "Aurea" deyince uyansın, dinlemeye başlasın; "kapan" deyince kapansın
+- [ ] Sohbet edebilsin (yapay zekâ; anahtar Supabase'de gizli saklanır)
+- [ ] Görev verebilme: takvime etkinlik, yapılacaklara/alınacaklara madde ekleme, alışkanlık işaretleme, kilo kaydetme, soru sorma ("bu hafta ne kadar verdim?")
+- [ ] Cevapları sesli okusun
+- [ ] Ayarlarda "Dinleme modu: açık/kapalı" düğmesi (pil için)
+- [ ] Mac uygulamasında küçültülmüşken de dinleyebilsin
+- [ ] iPhone/iPad: "Hey Siri, Aurea" kestirmesi → Aurea açılıp direkt dinlesin
+- Not: Telefon kilitliyken / Aurea kapalıyken sadece "Aurea" diye uyandırmak Apple kuralı yüzünden mümkün değil
