@@ -148,6 +148,17 @@ menuBtn.addEventListener("click", (e) => {
 document.addEventListener("click", (e) => { if (!e.target.closest("#menu-panel, #menu-btn")) closeMenu(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
 
+// ---------- Köpekler: basınca kalp içinde adı çıkar ----------
+document.querySelectorAll(".pet").forEach((b) => {
+  b.addEventListener("click", () => {
+    b.classList.remove("show");
+    void b.offsetWidth; // animasyonu baştan başlat
+    b.classList.add("show");
+    clearTimeout(b._t);
+    b._t = setTimeout(() => b.classList.remove("show"), 2000);
+  });
+});
+
 function go(view) {
   if (viewFromHash() === view && location.hash) show(view);
   else location.hash = view; // hashchange -> show()

@@ -459,3 +459,31 @@ body { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 }
 .pet-bubble img { max-height: 80%; max-width: 80%; width: auto; height: auto; display: block; } /* dikey ve yatay görseller tamamen sığar */
 @media (max-width: 520px) { .pet-bubble { width: 40px; height: 40px; } }
+
+/* Köpeğe basınca kalp baloncuğu içinde adı çıkar */
+.pet { position: relative; background: none; border: 0; padding: 0; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+.pet:focus-visible .pet-bubble { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pet:active .pet-bubble { transform: scale(.94); }
+.pet-bubble { transition: transform .15s; }
+.pet-heart {
+  position: absolute; top: calc(100% + 6px); left: 50%; width: 84px; height: 77px; margin-left: -42px;
+  display: flex; align-items: center; justify-content: center; padding-bottom: 12px; box-sizing: border-box;
+  color: #fff; font-family: "Cormorant Garamond", Georgia, serif; font-size: 17px; font-weight: 700; letter-spacing: .2px;
+  pointer-events: none; opacity: 0; transform: scale(.3); transform-origin: 50% 0; z-index: 40;
+  filter: drop-shadow(0 4px 8px rgba(77, 15, 35, .25));
+}
+.pet-heart::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: var(--accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21.6C5 16 0 12 0 6.6 0 3 2.8 0 6.4 0c2.4 0 4.4 1.3 5.6 3.3C13.2 1.3 15.2 0 17.6 0 21.2 0 24 3 24 6.6 24 12 19 16 12 21.6z'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21.6C5 16 0 12 0 6.6 0 3 2.8 0 6.4 0c2.4 0 4.4 1.3 5.6 3.3C13.2 1.3 15.2 0 17.6 0 21.2 0 24 3 24 6.6 24 12 19 16 12 21.6z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.pet.show .pet-heart { animation: pet-heart 1.9s ease forwards; }
+@keyframes pet-heart {
+  0% { opacity: 0; transform: scale(.3); }
+  14% { opacity: 1; transform: scale(1.12); }
+  24% { transform: scale(1); }
+  80% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(.9) translateY(-4px); }
+}
+@media (max-width: 520px) { .pet-heart { width: 72px; height: 66px; margin-left: -36px; font-size: 15px; padding-bottom: 10px; } }
+@media (prefers-reduced-motion: reduce) { .pet.show .pet-heart { animation-duration: 2.2s; transform: none; } }
