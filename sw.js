@@ -1,7 +1,7 @@
 // Aurea service worker: uygulamanın internetsiz de açılmasını sağlar.
-const CACHE = "aurea-v54";
+const CACHE = "aurea-v55";
 const FILES = ["./", "index.html", "styles.css", "app.js", "notion-recipes.js", "i18n.js", "theme.js", "db.js", "diet.js", "diet.css", "calendar.js", "calendar.css", "todo.js", "workout.js", "workout.css", "wellness.js", "wellness.css", "manifest.webmanifest",
-  "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/pet.png"];
+  "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/pet.png", "icons/pet2.png", "icons/pet3.png", "icons/pet4.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
