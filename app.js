@@ -469,6 +469,15 @@ window.AureaRecipes = {
     return recipes.filter((r) => (r.tags || []).includes(tag)).map((r) => r.name);
   },
   close() { if (detail.open) detail.close(); },
+  // Asistan: tarifi sil (onayı asistan sorar)
+  remove(id) {
+    const r = recipes.find((x) => x.id === id); if (!r) return false;
+    if (detail.open && openId === id) detail.close();
+    recipes = recipes.filter((x) => x.id !== id);
+    deletePhoto(id);
+    saveRecipes(); renderRecipes();
+    return true;
+  },
   // Asistanla yeni tarif: form gözünün önünde açılır ve söylediklerin canlı yazılır
   draftOpen() {
     if (location.hash !== "#recipes") location.hash = "recipes";

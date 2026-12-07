@@ -492,6 +492,18 @@
         }
         if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
       }
+      if (p.kind === "confirmRecipeDel") {
+        if (YES.test(lower(s))) { G.AureaRecipes.remove(p.id); return { reply: T("ai.r.rDeleted", { name: N(p.name) }) }; }
+        if (NO.test(lower(s)) || /^(bırak|kalsın|silme|vazgeç|vazgeçtim|iptal)/.test(lower(s))) return { reply: T("ai.r.rKept", { name: N(p.name) }) };
+        pending = p; return { reply: T("ai.r.rDelAgain") };
+      }
+      if (p.kind === "pickRecipeDel" && !/(tarif|recipe|(?:^|\s)\S*sil\S*)/.test(s)) {
+        if (NO.test(lower(s)) || /^(vazgeç|vazgeçtim|iptal|hiçbiri)/.test(lower(s))) return { reply: T("ai.r.cancelled") };
+        const cands = G.AureaRecipes.list().filter((x) => p.ids.includes(x.id));
+        const pick = findRecipe(s, false, cands);
+        if (pick && !pick.many) { pending = { kind: "confirmRecipeDel", id: pick.id, name: pick.name }; return { reply: T("ai.r.rDelAsk", { name: N(pick.name) }) }; }
+        pending = p; return { reply: T("ai.r.rDelWhich", { items: joinList(cands.map((x) => N(x.name))) }) };
+      }
       if (p.kind === "pickRecipe") {
         const cands = G.AureaRecipes.list().filter((x) => p.ids.includes(x.id));
         const ordM = /(ilk|birinci|first)/.test(s) ? 0 : /(ikinci|second)/.test(s) ? 1 : /(üçüncü|third)/.test(s) ? 2 : /(dördüncü|fourth)/.test(s) ? 3 : /(son|last)/.test(s) ? cands.length - 1 : -1;
@@ -608,6 +620,8 @@
       return { reply: T("ai.r.date", { date: now().toLocaleDateString(en() ? "en-GB" : "tr-TR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) }) };
     }
 
+    // Tarif silme: "kuskus çorbası tarifini sil" → emin misin? diye sorar
+    if (G.AureaRecipes && G.AureaRecipes.remove && /(tarif|recipe)/.test(s) && /(?:^|\s)\S*(sil|kaldır|delete|remove)\S*(?=$|\s)/.test(s) && !/(yapılış|malzeme|notlar|notu|adım|etiket|ingredient|step|note|tag)/.test(s)) return recipeDel(s);
     // Yeni tarif: "yeni bir tarif ekle" → ad, süre, porsiyon, malzemeler, yapılış, notlar sırayla sorulur
     if (G.AureaRecipes && G.AureaRecipes.add && /(yeni (bir )?tarif|tarif ekle|tarif ekleyelim|tarif oluştur|tarif yaz|tarif gir|add (a )?(new )?recipe|new recipe|create (a )?recipe)/.test(s)) return recipeStart(s);
 
@@ -1326,14 +1340,14 @@
   // Ayrıntı: "bir sade ya da sebzeli omlet iki sınırsız zeytin üç bol sebze" → sırayla sayılanlar ayrı madde
   const ENUM_W = [null, ["bir", "birinci", "1"], ["iki", "ikinci", "2"], ["üç", "üçüncü", "3"], ["dört", "dördüncü", "4"], ["beş", "beşinci", "5"], ["altı", "altıncı", "6"], ["yedi", "yedinci", "7"], ["sekiz", "sekizinci", "8"], ["dokuz", "dokuzuncu", "9"], ["on", "onuncu", "10"]];
   // bare=false: sadece "madde bir …" / "birinci madde …" ve "virgül" ayırır (düz "bir … iki …" miktar olabilir)
-  function enumItems(s, startAt, bare = true) {
+  function enumItems(s, startAt, bare = true, keepCommas = false) {
     // "virgül" dersen madde ayırır
     s = s.replace(/(?:^|\s)(virgül|comma)(?=$|\s)/g, " , ");
     // "madde bir …, madde iki …" / "birinci madde …, ikinci madde …": bu işaretler varsa maddeler sadece onlardan ayrılır
     s = s.replace(/(?:^|\s)madde\s+(\d+)[.,]0*(\d+)(?=$|\s)/g, " madde $1 $2"); // ses tanıma "madde 1.04" yazabilir
     const MK = /(?:^|\s)(?:(?:madde|adım)\s+(?:bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|\d+)|(?:birinci|ikinci|üçüncü|dördüncü|beşinci|altıncı|yedinci|sekizinci|dokuzuncu|onuncu|ilk|son|\d+\.)\s+(?:madde|adım)(?:si|ı)?|(?:item|step) (?:one|two|three|four|five|\d+))(?=$|\s|[,.:])/g;
     if ((s.match(MK) || []).length) {
-      return s.split(MK).flatMap((x) => x.split(/(?<!\d),|,(?!\d)/)).map((x) => x.replace(/^[\s:,.-]+|[\s,.;:-]+$/g, "").trim()).filter(Boolean);
+      return s.split(MK).flatMap((x) => (keepCommas ? [x] : x.split(/(?<!\d),|,(?!\d)/))).map((x) => x.replace(/^[\s:,.-]+|[\s,.;:-]+$/g, "").trim()).filter(Boolean);
     }
     // "1.5" ve "1,5" bölünmesin: sadece sayı arasında olmayan noktalama ayırır
     let ws = s.replace(/(?<!\d)[.,;]|[.,;](?!\d)/g, " ¦ ").split(/\s+/).filter(Boolean);
@@ -1374,6 +1388,65 @@
     if (!/(madde|adım|virgül|comma|item|step|,)/.test(s)) return null;
     const got = enumItems(s, 1, false);
     return got.length > 1 ? got : null;
+  }
+  // Yapılış adımları sadece "madde bir / birinci adım" işaretleriyle bölünür; adım içindeki virgüller adımı bölmez
+  function multiSteps(s) {
+    const l = String(s).toLocaleLowerCase(en() ? "en" : "tr");
+    if (!/(madde|adım|item|step)/.test(l)) return null;
+    const got = enumItems(l, 1, false, true);
+    return got.length > 1 ? got : null;
+  }
+  // Adımda arka arkaya sayılan malzemelerin arasına virgül: "salça kıyma nane ve pul biber ekle" → "salça, kıyma, nane ve pul biber ekle"
+  const FOOD_TR = ("domates salçası|biber salçası|pul biber|kırmızı biber|toz biber|yeşil biber|sivri biber|dolmalık biber|toz şeker|pudra şekeri|esmer şeker|sıvı yağ|zeytin yağı|zeytinyağı|ayçiçek yağı|tereyağı|kabartma tozu|galeta unu|mısır unu|pirinç unu|mısır nişastası|limon suyu|limon kabuğu|tavuk suyu|et suyu|sebze suyu|portakal suyu|domates suyu|tavuk göğsü|dana kıyma|kuzu kıyma|beyaz peynir|kaşar peyniri|krem peynir|yeşil soğan|kuru soğan|taze soğan|karbonat|vanilya|vanilin|tarçın|kakao|salça|kıyma|nane|kekik|kimyon|karabiber|tuz|şeker|un|süt|yumurta|soğan|sarımsak|domates|biber|havuç|patates|kabak|patlıcan|ıspanak|maydanoz|dereotu|limon|yoğurt|peynir|kaşar|krema|pirinç|bulgur|mercimek|nohut|fasulye|tavuk|su|sirke|bal|ceviz|fındık|badem|susam|zerdeçal|köri|paprika|sumak|isot|mantar|mısır|bezelye|zeytin|ketçap|mayonez|hardal|nişasta|irmik|yulaf|maya|sucuk|pastırma|kuskus|şehriye|makarna|ekmek|portakal|elma|muz|çikolata|yağ|zencefil|reyhan|biberiye|defne|kişniş|kajun|garam masala|soya sosu|hindistan cevizi|kaju|fıstık|üzüm|kuru üzüm|kayısı|hurma|labne|lor|mozarella|parmesan|cheddar|krema peynir|brokoli|karnabahar|lahana|marul|roka|salatalık|turp|kereviz|pırasa|bamya|enginar").split("|");
+  const UNIT_RE = /^(\d+([.,/]\d+)?|[½¼¾]|yarım|çeyrek|bir|iki|üç|dört|beş|su|çay|kahve|yemek|tatlı|bardağı|bardak|kaşığı|kaşık|fincanı|gram|gr|g|kg|kilo|ml|litre|lt|adet|tane|diş|demet|tutam|paket|dilim|avuç|kase|orta|boy|büyük|küçük|iri|ince|kutu|kavanoz|silme|tepeleme|dolusu|bağ|yaprak|dal|kalıp|bardak|kupa|cup|tbsp|tsp)$/;
+  function foodPhrases(ings) {
+    const set = new Set(FOOD_TR.map(fold));
+    (ings || []).forEach((line) => String(line).replace(/\(.*?\)/g, " ").split(/,| ve | ile /).forEach((part) => {
+      const ws = fold(part).replace(/[^a-z0-9/.,½¼¾ ]/g, " ").split(/\s+/).filter(Boolean);
+      while (ws.length && UNIT_RE.test(ws[0])) ws.shift();
+      if (ws.length && ws.length <= 3) set.add(ws.join(" "));
+    }));
+    return [...set].map((x) => x.split(" ")).sort((a, b) => b.length - a.length || b.join(" ").length - a.join(" ").length);
+  }
+  const soft = (w) => w.replace(/k$/, "g").replace(/p$/, "b").replace(/t$/, "d").replace(/c$/, "c");
+  function stemHit(tok, pw) {
+    if (tok === pw) return true;
+    for (const st of new Set([pw, soft(pw)])) {
+      if (!tok.startsWith(st)) continue;
+      const suf = tok.slice(st.length);
+      if (pw.length <= 2 ? /^(y?[uiea]|yu|nu|ya|ye|la|le|yla|yle|da|de|dan|den|nun|yun)$/.test(suf) : suf.length <= 5 && /^[aeiouyndlstkcgm]*$/.test(suf)) return true;
+    }
+    return false;
+  }
+  const COMPOUND = /^(unu|suyu|yagi|tozu|sosu|kabugu|salcasi|nisastasi|peyniri|sekeri|cicegi)$/;
+  function autoComma(text, ings) {
+    if (en()) return text;
+    const raw = text.split(/\s+/).filter(Boolean);
+    const tw = raw.map((w) => fold(w.replace(/[^\p{L}\p{N}]/gu, "")));
+    const phrases = foodPhrases(ings);
+    const items = [];
+    for (let i = 0; i < tw.length;) {
+      let hit = 0;
+      for (const pw of phrases) {
+        if (i + pw.length > tw.length) continue;
+        let ok = true;
+        for (let j = 0; j < pw.length && ok; j++) ok = j < pw.length - 1 ? tw[i + j] === pw[j] || stemHit(tw[i + j], pw[j]) && pw[j].length > 3 : stemHit(tw[i + j], pw[j]);
+        if (ok) { hit = pw.length; break; }
+      }
+      if (hit) {
+        const prev = items[items.length - 1];
+        // "pirinç unu", "domates salçası" → tek malzeme
+        if (prev && prev.end === i && (COMPOUND.test(tw[i]) || (hit === 1 && /[aeiou]s[iu]$/.test(tw[i]) && !/[aeiou]y[iu]$/.test(tw[i]) && phrases.some((pw) => pw.length === 1 && tw[i] === pw[0] + "s" + tw[i].slice(-1))))) prev.end = i + hit;
+        else items.push({ start: i, end: i + hit });
+        i += hit;
+      } else i++;
+    }
+    for (let k = 1; k < items.length; k++) {
+      if (items[k].start !== items[k - 1].end) continue; // arada "ve", "ile" ya da başka söz var
+      const at = items[k - 1].end - 1;
+      if (!/[,.;:]$/.test(raw[at])) raw[at] += ",";
+    }
+    return raw.join(" ");
   }
   const optKeep = (p, reply) => { pending = p; return { reply, hold: true }; };
   function optStart(s) {
@@ -1579,8 +1652,9 @@
       const x = strip(/(yapılışa|yapılış kısmına|yapılışına|yapılışlara|adımlara|tarifin yapılışına|(?:to )?(?:the )?steps|\d+\s*\.?\s*(?:adım|step)\S*|(?:ilk|birinci|ikinci|üçüncü|dördüncü|beşinci|altıncı|yedinci|sekizinci|dokuzuncu|onuncu|first|second|third|fourth|fifth) (?:adım|step)\S*)/g);
       if (!x) return null;
       const i = pos ? Math.min(Math.max(pos - 1, 0), d.steps.length) : d.steps.length;
-      d.steps.splice(i, 0, x);
-      return T("ai.r.rnStepAdded", { n: i + 1, text: x });
+      const xc = autoComma(x, d.ingredients);
+      d.steps.splice(i, 0, xc);
+      return T("ai.r.rnStepAdded", { n: i + 1, text: xc });
     }
     if (isCmd && /(notlara|not kısmına|notlar kısmına|(?:^|\s)nota(?=$|\s)|to (the )?notes)/.test(s)) {
       const x = strip(/(notlara|not kısmına|notlar kısmına|nota|(?:to )?(?:the )?notes)/g);
@@ -1680,14 +1754,14 @@
       }
       case "steps": {
         if (RN_DONE.test(s)) { p.stage = "notes"; return rnKeep(p, T("ai.r.rnStepsDone", { n: d.steps.length }) + " " + T("ai.r.rnAskNotes")); }
-        const many = multi(s);
-        if (many) { many.forEach((x) => d.steps.push(rnClean(x))); return rnKeep(p, T("ai.r.ok") + " " + rnAsk(p)); }
+        const many = multiSteps(s);
+        if (many) { many.forEach((x) => d.steps.push(rnClean(autoComma(x, d.ingredients)))); return rnKeep(p, T("ai.r.ok") + " " + rnAsk(p)); }
         // "1. adım soğanı kavur", "ikinci adım: …" → baştaki numara atılır, söylenen sıraya yazılır
         let pos = null, x = s;
         const pm = x.match(/^(\d+)\s*\.?\s*(adım\S*|step)\s*[:,]?\s*/);
         const om = x.match(new RegExp("^(" + Object.keys(ORD_N).join("|") + ")\\s+(adım\\S*|step)\\s*[:,]?\\s*"));
         if (pm) { pos = +pm[1]; x = x.slice(pm[0].length); } else if (om) { pos = ORD_N[om[1]]; x = x.slice(om[0].length); }
-        x = rnClean(x);
+        x = rnClean(autoComma(x, d.ingredients));
         if (!x) return rnKeep(p, rnAsk(p));
         const i = pos ? Math.min(Math.max(pos - 1, 0), d.steps.length) : d.steps.length;
         d.steps.splice(i, 0, x);
@@ -1778,6 +1852,26 @@
     const same = all.filter(([, sc]) => sc >= topSc - 0.02).map(([r]) => r);
     if (same.length > 1) top = { many: same };
     return top;
+  }
+  function recipeDel(s) {
+    const q = s.replace(/[?.!,']/g, " ").replace(/(?:^|\s)(tarif\S*|sil\S*|kaldır\S*|recipe|delete|remove|the|lütfen|please|bu|şu|benim|my|from|recipes)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
+    let r = null;
+    if (!q) { const id = G.AureaRecipes.current(); r = id ? G.AureaRecipes.list().find((x) => x.id === id) : null; } // "bu tarifi sil"
+    else {
+      r = findRecipe(q, true);
+      if (!r) { const l = findRecipe(q); if (l && (!l.many || words(q).length === 1)) r = l; } // "pizza" → hangisi? · "kuskus çorbası" yoksa bulunamadı
+    }
+    // Söylenen her kelime tarifin adında geçmeli ("kuskus çorbası" yoksa başka çorbalar önerilmez)
+    const all = (x) => words(q).every((w) => words(x.name).some((t) => fuzzyWord(w, t)));
+    if (r && q && r.many) { const m = r.many.filter(all); r = m.length > 1 ? { many: m } : m[0] || null; }
+    else if (r && q && !all(r)) r = null;
+    if (!r) return { reply: T("ai.r.rDelNone") };
+    if (r.many) {
+      pending = { kind: "pickRecipeDel", ids: r.many.map((x) => x.id) };
+      return { reply: T("ai.r.rDelWhich", { items: joinList(r.many.slice(0, 6).map((x) => N(x.name))) }) };
+    }
+    pending = { kind: "confirmRecipeDel", id: r.id, name: r.name };
+    return { reply: T("ai.r.rDelAsk", { name: N(r.name) }) };
   }
   function recipeIntent(s) {
     const list = G.AureaRecipes.list();
