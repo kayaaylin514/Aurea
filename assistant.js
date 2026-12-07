@@ -19,6 +19,8 @@
 
   let cfg = {};
   try { cfg = JSON.parse(localStorage.getItem(CKEY)) || {}; } catch {}
+  // Kısa süre dinleme modu otomatik açılmıştı; onu bir kereliğine geri kapat
+  if (cfg.listenV === 2) { cfg.listen = false; delete cfg.listenV; try { localStorage.setItem(CKEY, JSON.stringify(cfg)); } catch {} }
   const saveCfg = () => { try { localStorage.setItem(CKEY, JSON.stringify(cfg)); } catch {} };
   const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = (s) => String(s).toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "")
