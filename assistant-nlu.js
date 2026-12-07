@@ -430,8 +430,11 @@
 
   // ---------- bekleyen soru (onay / eksik bilgi) ----------
   let pending = null;
-  // Son okunan liste: hemen ardından tek başına söylenen şey ("yumurta") o listeye eklenir
+  // Sohbetin konusu olan liste: bir listeye ekleyince/okuyunca, başka bir komuta geçene kadar
+  // söylenenler o listeye gider ("yumurta", "bir de peynir", "sütü sil", "ekmeği aldım", "ne var")
   let listCtx = null;
+  const CTX_MS = 10 * 60 * 1000;
+  const useList = (list) => { listCtx = { list, at: Date.now() }; };
   const YES = /^(evet|evet sil|sil|tamam|olur|onaylıyorum|kesinlikle|yes|yeah|yep|sure|ok|okay|delete it|do it)\b/;
   const NO = /^(hayır|hayir|vazgeç|vazgec|iptal|boşver|bosver|silme|no|nope|cancel|never ?mind)\b/;
 
@@ -440,7 +443,8 @@
     const s = prep(text).replace(/[.!?]+$/, "").trim();
     const f = fold(s);
     if (!s) return { reply: "" };
-    const lastList = listCtx; listCtx = null;
+    const lastList = listCtx && Date.now() - listCtx.at < CTX_MS ? listCtx.list : null;
+    listCtx = null; // bu komut listeyle ilgili değilse konu kapanır
 
     // Önce bekleyen soru
     if (pending) {
@@ -566,6 +570,24 @@
       return addItems(listKey, s);
     }
 
+    // Konu bir listeyse: liste adı söylenmeden de o listede çalış
+    if (lastList) {
+      const noDate = !takeDate(s).date && !/(takvim|randevu|etkinlik|calendar|appointment|event)/.test(s);
+      if (/^(tamam|tamamdır|ok|okay|başka yok|başka bir şey yok|o kadar|bitti|hepsi bu|bu kadarı yeter|that's all|that's it|nothing else|done)$/.test(s)) return { reply: T("ai.r.ok") };
+      const W = (re) => new RegExp(`(?:^|\\s)(?:${re})(?=$|\\s)`).test(s); // tam kelime ("bread" içinde "read" sayılmasın)
+      if (noDate && W("ne var|neler var|listede ne var|oku|okur musun|say|neler kaldı|ne kaldı|kalanlar|what's on|what's on it|what is on|read|read it|what's left") && !W("ekle|add")) return readList(lastList);
+      if (noDate && W("temizle|boşalt|bosalt|hepsini sil|tümünü sil|clear|clear it|empty") ) return askClear(lastList);
+      if (noDate && W("sil\\S*|çıkar\\S*|kaldır\\S*|remove|delete")) {
+        const items = G.AureaLists[lastList].items().filter((i) => !i.fromCalendar);
+        if (best(itemQuery(s), items)) return removeItem(lastList, s);
+      }
+      // geçmiş zamanlı fiil: "annemi aradım", "faturayı ödedim", "ekmeği aldım"
+      if (/\S(dım|dim|dum|düm|tım|tim|tum|tüm|dık|dik|tık|tik)(?=$|\s)|(?:^|\s)(alındı|yapıldı|bitti|işaretle|done|bought|got|finished|check|called|paid)(?=$|\s)/.test(s)) {
+        const r = checkItem(lastList, s, true);
+        if (r) return r;
+      }
+    }
+
     // Alışkanlık listesi
     if (/(hangi alışkanlık|alışkanlıklar(ım)?da ne|alışkanlıklarım|neleri yapmadım|ne kaldı|alışkanlık(lar)? (durum|ne)|which habits|habits left|my habits)/.test(s)) return habitsLeft(s);
 
@@ -631,9 +653,13 @@
     }
 
     // Kısa söyleyişler: "113,3" → kilo · "workout" → alışkanlık · "yarın" → takvim · "kahvaltı 2 yumurta" → diyet
+    if (lastList && s.split(" ").length <= 8) {
+      const d0 = takeDate(s);
+      const onlyNumOrDay = /^[\d.,\s]+$/.test(d0.rest) || (d0.date && !d0.rest);
+      if (!onlyNumOrDay) return addItems(lastList, s);
+    }
     const short = shortForm(s);
     if (short) return short;
-    if (lastList && s.split(" ").length <= 6) return addItems(lastList, s, true);
 
     return { reply: T("ai.r.unknown"), unknown: true };
   }
@@ -649,13 +675,14 @@
         .replace(/(alınacaklar|alinacaklar|yapılacaklar|yapilacaklar)\S*( listes\S*)?/g, " ")
         .replace(/(alışveriş|alisveris|market|görev) listes\S*/g, " ")
         .replace(/(?:^|\s)(the |my )?(shopping|grocery|to ?do|to-do)( list)?(?=$|\s)/g, " ")
-        .replace(/(?:^|\s)(ekler misin|ekleyebilir misin|ekle|yaz|koy|kaydet|lütfen|şunları|şunu|bunları|add|please|put|to|on|onto)(?=$|\s)/g, " ")
+        .replace(/(?:^|\s)(ekler misin|ekleyebilir misin|ekle|yaz|koy|kaydet|lütfen|şunları|şunu|bunları|bir de|ayrıca|bunu da|şunu da|onu da|da|de|add|please|put|to|on|onto|also|and also|plus)(?=$|\s)/g, " ")
         .replace(/\s+/g, " ").trim();
     }
     // "sütü" → "süt" gibi ekleri kaba olarak temizle (tek kelimeli maddelerde)
     const items = splitItems(txt).map((x) => (x.split(" ").length === 1 && !en() ? x.replace(/'\S*$/, "") : x));
-    if (!items.length) { pending = { kind: "askItems", list }; return { reply: T("ai.r.whatToAdd") }; }
+    if (!items.length) { pending = { kind: "askItems", list }; useList(list); return { reply: T("ai.r.whatToAdd") }; }
     G.AureaLists[list].add(items);
+    useList(list);
     return { reply: T("ai.r.listAdded", { list: listName(list), items: joinList(items.map(N)) }) };
   }
   // ---------- kısa söyleyişler ----------
@@ -754,7 +781,7 @@
   }
 
   function readList(list) {
-    listCtx = list;
+    useList(list);
     const items = G.AureaLists[list].items();
     if (!items.length) return { reply: T("ai.r.listEmpty", { list: listName(list) }) };
     const open = items.filter((i) => !i.done).map((i) => N(i.text));
@@ -770,6 +797,7 @@
     const it = best(itemQuery(s), items);
     if (!it) return { reply: T("ai.r.itemNotFound", { list: listName(list) }) };
     G.AureaLists[list].remove(it.id);
+    useList(list);
     return { reply: T("ai.r.itemRemoved", { item: N(it.text), list: listName(list) }) };
   }
   function checkItem(list, s, quiet) {
@@ -777,6 +805,7 @@
     const it = best(itemQuery(s), items);
     if (!it) return quiet ? null : { reply: T("ai.r.itemNotFound", { list: listName(list) }) };
     G.AureaLists[list].setDone(it.id, true);
+    useList(list);
     return { reply: T("ai.r.itemDone", { item: N(it.text) }) };
   }
   // Sadece işaretlileri sil (takvimden gelen görevler takvimde kalır)
@@ -898,5 +927,5 @@
     return r2.unknown ? r : r2;
   }
 
-  G.AureaNLU = { handle: handleAny, reset: () => { pending = null; }, setLang: (l) => { LANG = l === "en" || l === "tr" ? l : null; }, lang, _test: { takeDate, takeTime, cleanTitle, score, dateKey } };
+  G.AureaNLU = { handle: handleAny, reset: () => { pending = null; listCtx = null; }, setLang: (l) => { LANG = l === "en" || l === "tr" ? l : null; }, lang, _test: { takeDate, takeTime, cleanTitle, score, dateKey } };
 })();
