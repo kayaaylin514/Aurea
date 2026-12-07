@@ -562,6 +562,7 @@
       // "akşam yemeğine ekle patates ve balık", "16 aralık kahvaltıya yumurta ekle" → o güne (tarih yoksa bugüne)
       const toMeal = /(kahvaltıya|kahvaltiya|ara öğüne|ara ogune|öğle yemeğine|öğlen yemeğine|öğle öğününe|akşam yemeğine|aksam yemegine|akşam öğününe|(?:to|for|in) (?:my |the )?(?:breakfast|lunch|dinner|supper|snack))/.test(s)
         && /(ekle|yaz|kaydet|not et|koy|add|log|put|write)/.test(s) && !/(alınacak|yapılacak|liste|takvim|randevu|shopping|to.?do|calendar|appointment)/.test(s);
+      if (meal.key && /(?:^|\s)(menü\S*|menu\S*)(?=$|\s)/.test(s) && (toMeal || eat || /(ekle|yaz|kaydet|add|log)/.test(s)) && !ask && G.AureaDiet.options) return addMenu(s, meal, !eat);
       if (meal.key && toMeal && !ask) return addMeal(s, meal, true);
       if (meal.key && (eat || (toDiet && meal.strong)) && !ask) return addMeal(s, meal);
       if (ask && (meal.strong || /(diyet|diet|öğün|meal|yedim|yemişim|yemiştim|eat|ate|had)/.test(s))) {
@@ -909,11 +910,27 @@
   function addMeal(s, meal, plan) {
     const d = takeDate(s);
     const date = (plan ? d.date : pastDate(d.date, s)) || today0();
-    const food = d.rest.replace(MEAL_WORDS, " ")
-      .replace(/(?:^|\s)(yedim|yemiştim|yedik|içtim|içmiştim|tükettim|atıştırdım|diyet\S*|beslenme\S*|kısmına|tablosuna|sayfasına|haftalık|plan\S*|koy|put|write|kaydet|ekle|yaz|not et|olarak|için|i|ate|had|have|eaten|drank|add|log|to|my|diet|in|on|the|please|lütfen)(?=$|\s)/g, " ")
-      .replace(/\s+/g, " ").replace(/^[\s,.;:-]+|[\s,.;:-]+$/g, "").trim();
+    const food = foodText(d.rest);
     if (!food) { pending = { kind: "askMeal", meal: meal.key, date }; return { reply: T("ai.r.whatToAdd") }; }
     return saveMeal(date, meal.key, cap(food));
+  }
+  // "kahvaltıya haşlanmış yumurta menüsünü ekle", "akşam brokoli salata menüsünü yedim" → seçeneğin maddeleri öğüne
+  function addMenu(s, meal, plan) {
+    const d = takeDate(s);
+    const date = (plan ? d.date : pastDate(d.date, s)) || today0();
+    const q = foodText(d.rest.replace(/(?:^|\s)(menü\S*|menu\S*|seçene\S*|option\S*)(?=$|\s)/g, " "));
+    const opts = G.AureaDiet.options(dateKey(date))[meal.key] || [];
+    if (!opts.length) return { reply: T("ai.r.optNone") };
+    const o = q && matchOption(q, opts);
+    if (!o) return { reply: T("ai.r.menuNotFound", { meal: T("meal." + meal.key).toLocaleLowerCase(en() ? "en" : "tr") }) };
+    const items = o.items && o.items.length ? o.items : [o.name];
+    G.AureaDiet.add(dateKey(date), meal.key, items.map((x) => "• " + cap(x)).join("\n"));
+    return { reply: cap(T("ai.r.menuAdded", { when: whenText(date), meal: T("ai.m." + meal.key), name: N(o.name), n: items.length })) + countOption(date, meal.key, o) };
+  }
+  function foodText(rest) {
+    return rest.replace(MEAL_WORDS, " ")
+      .replace(/(?:^|\s)(yedim|yemiştim|yedik|içtim|içmiştim|tükettim|atıştırdım|diyet\S*|beslenme\S*|kısmına|tablosuna|sayfasına|haftalık|plan\S*|koy|put|write|kaydet|ekle|yaz|not et|olarak|için|i|ate|had|have|eaten|drank|add|log|to|my|diet|in|on|the|please|lütfen)(?=$|\s)/g, " ")
+      .replace(/\s+/g, " ").replace(/^[\s,.;:-]+|[\s,.;:-]+$/g, "").trim();
   }
   // "2 yumurta, 1 dilim ekmek ve 1 avokado" → ["2 yumurta", "1 dilim ekmek", "1 avokado"] ("1,5 dilim" bölünmez)
   const splitFoods = (food) => food.split(/\s*[;,](?!\d)\s*|\s+(?:ve|ile|bir de|and|with|plus)\s+/)
@@ -927,12 +944,13 @@
     // Haftalık seçeneklerden biriyse onu say ("akşam balık yedim" → Izgara balık 1/1)
     const opts = G.AureaDiet.options ? G.AureaDiet.options(dateKey(date))[key] || [] : [];
     const hit = matchOption(food, opts);
-    if (hit) {
-      G.AureaDiet.pick(dateKey(date), key, hit.id);
-      const o = G.AureaDiet.options(dateKey(date))[key].find((x) => x.id === hit.id);
-      extra = " " + (o.times ? T(o.used > o.times ? "ai.r.optOver" : "ai.r.optCounted", { name: N(o.name), used: o.used, times: o.times, left: Math.max(0, o.times - o.used) }) : T("ai.r.optCountedFree", { name: N(o.name) }));
-    }
+    if (hit) extra = countOption(date, key, hit);
     return { reply: cap(T("ai.r.mealAdded", { when, meal: T("ai.m." + key), food: joinList(items.map(N)) })) + extra };
+  }
+  function countOption(date, key, hit) {
+    G.AureaDiet.pick(dateKey(date), key, hit.id);
+    const o = G.AureaDiet.options(dateKey(date))[key].find((x) => x.id === hit.id);
+    return " " + (o.times ? T(o.used > o.times ? "ai.r.optOver" : "ai.r.optCounted", { name: N(o.name), used: o.used, times: o.times, left: Math.max(0, o.times - o.used) }) : T("ai.r.optCountedFree", { name: N(o.name) }));
   }
   // Söylenen yemeğin hangi seçenek olduğunu bulur (ad ya da ayrıntıdaki yiyeceklerle)
   const OPT_STOP = new Set(["adet", "dilim", "tam", "tahilli", "bugdayli", "ekmek", "ekmegi", "yk", "tk", "bardak", "su", "cay", "yarim", "bol", "sinirsiz", "porsiyon", "tane", "kase", "kupa", "biraz", "az", "salata", "salatasi", "salatalar", "sebze", "sebzeler", "sebzeli"]);
@@ -961,7 +979,7 @@
     for (const k of keys) {
       const o = matchOption(q, all[k] || []);
       if (!o) continue;
-      const lines = (o.detail || "").replace(/\s*(?:[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?)+\s*/gu, "\n").split("\n").map((x) => x.replace(/^\s*[•\-*]\s*/, "").replace(/[.;,:]+\s*$/, "").trim()).filter(Boolean);
+      const lines = o.items || [];
       if (!lines.length) return { reply: T("ai.r.optNoDetail", { name: N(o.name) }) };
       return { reply: T("ai.r.optDetail", { name: N(o.name), detail: lines.join(", ") }) };
     }

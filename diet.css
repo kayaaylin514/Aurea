@@ -112,3 +112,7 @@
   background-repeat: no-repeat; background-position: right 6px center; background-size: 12px;
 }
 .d-pick.on { border-style: solid; border-color: var(--accent); color: var(--accent); font-weight: 600; background-color: var(--accent-soft); }
+
+.d-opt-items { margin: 6px 0 0; padding-left: 16px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.d-opt-items li { margin: 1px 0; }
+.d-opt-items li::marker { color: var(--accent); }

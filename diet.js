@@ -12,6 +12,12 @@
   const mondayOf = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return addDays(x, -((x.getDay() + 6) % 7)); };
 
   let db = load();
+  let migrated = false;
+  // Eski ayrıntılar tek satırdı ("a, b, c"): her satıra bir madde olacak şekilde çevir
+  Object.values(db.weeks || {}).forEach((w) => Object.values((w && w.options) || {}).forEach((list) => (list || []).forEach((o) => {
+    if (o.detail && !o.detail.includes("\n") && detailItems(o.detail).length > 1) { o.detail = detailItems(o.detail).join("\n"); migrated = true; }
+  })));
+  if (migrated) save();
   let week = mondayOf(new Date());
   const fileURLs = new Map(); // dosya id -> görüntülenebilir adres
 
@@ -53,11 +59,11 @@
       // Başta kısa satırlar varsa (çay, maden suyu…) onlar ayrı, serbest bir seçenek
       const short = [];
       while (cur.lines.length > 1 && cur.lines[0].split(" ").length <= 3 && !/\d/.test(cur.lines[0]) && !cur.name) short.push(cur.lines.shift());
-      if (short.length >= 2) out.push({ name: capTr(short.join(", ")), detail: "", times: null });
+      if (short.length >= 2) out.push({ name: capTr(short.join(", ")), detail: short.join("\n"), times: null });
       else cur.lines.unshift(...short);
       const detail = [...cur.pre, ...cur.lines].join(" ").replace(/\s+/g, " ").trim();
       // PDF'ten kopyalanınca satırlar cümle ortasından bölünür: boşlukla birleştir
-      out.push({ name: cur.name || autoName(cur.lines.join(" ")), detail, times: cur.times });
+      out.push({ name: cur.name || autoName(cur.lines.join(" ")), detail: toLines(detail), times: cur.times });
       cur = null;
     };
     for (let l of lines) {
@@ -81,6 +87,15 @@
   const capTr = (x) => (x ? x.charAt(0).toLocaleUpperCase("tr") + x.slice(1) : x);
   const cleanName = (l) => capTr(l.toLocaleLowerCase("tr").replace(/\s+tarifi$/, "").trim());
   // Ayrıntıdan kısa ad: miktarları atar, ekmek/çay gibi yan şeyleri geçer, ilk iki yiyecek
+  // Ayrıntıyı maddelere böler: satırlar, virgüller (1,5 gibi sayılar hariç) ve 💧 gibi emojiler ayırır
+  function detailItems(detail) {
+    return String(detail || "")
+      .replace(/\s*(?:[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?)+\s*/gu, "\n")
+      .split(/\n|(?<!\d),|,(?!\d)/)
+      .map((x) => x.replace(/^\s*[•\-*]\s*/, "").replace(/[.;:]+\s*$/, "").replace(/\s+/g, " ").trim())
+      .filter((x) => /[\p{L}\p{N}]/u.test(x));
+  }
+  function toLines(detail) { return detailItems(detail).join("\n"); }
   function autoName(detail) {
     const QTY = /^((\d+([.,]\d+)?(-\d+)?|½|¼|¾|yarım|bir|iki|üç|bol|sınırsız)\s*(porsiyon|dilim|adet|tane|yk|tk|çk|tatlı kaşığı|çay kaşığı|kaşık|kupa|su bardağı|bardak|çb|avuç|gr|g|ml|parmak kadar|kepçe|baş)?\s*)+/i;
     const items = detail.replace(/\s+/g, " ").split(/,/).map((x) => x.trim().replace(QTY, "").replace(/\s*\+.*$/, "").trim()).filter(Boolean);
@@ -106,7 +121,7 @@
               <input data-f="name" value="${esc(o.name)}" placeholder="${t("d.optName")}" aria-label="${t("d.optName")}" />
               <input data-f="times" type="number" min="1" max="21" inputmode="numeric" value="${o.times || ""}" placeholder="${t("d.optFree")}" title="${t("d.optTimes")}" aria-label="${t("d.optTimes")}" />
               <button type="button" class="d-x d-optdel" data-opt-del aria-label="${t("delete")}">✕</button>
-              <textarea data-f="detail" rows="2" placeholder="${t("d.optDetail")}" aria-label="${t("d.optDetail")}">${esc(o.detail || "")}</textarea>
+              <textarea data-f="detail" rows="${Math.min(10, Math.max(2, (o.detail || "").split("\n").length))}" placeholder="${t("d.optDetail")}" aria-label="${t("d.optDetail")}">${esc(o.detail || "")}</textarea>
             </div>`).join("")}
           <button type="button" class="btn-ghost d-optadd" data-opt-add="${k}">${t("d.optAdd")}</button>
           <details class="d-paste">
@@ -128,7 +143,7 @@
             return `
             <div class="d-opt ${state}">
               <div class="d-opt-top"><b>${esc(o.name)}</b><span class="d-opt-count" title="${o.times ? t("d.optTimes") : ""}">${state === "full" ? "✓ " : ""}${count}</span></div>
-              ${o.detail ? `<p>${esc(o.detail)}</p>` : ""}
+              ${detailItems(o.detail).length ? `<ul class="d-opt-items">${detailItems(o.detail).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
             </div>`;
           }).join("")}
         </div>`).join("")}</div>`;
@@ -428,7 +443,7 @@
     options(dateKey) {
       const w = weekOf(dateKey);
       const out = {};
-      MEALS.forEach((k) => { out[k] = (optsOf(w)[k] || []).filter((o) => o.name).map((o) => ({ id: o.id, name: o.name, detail: o.detail || "", times: o.times || null, used: usedCount(w, k, o.id) })); });
+      MEALS.forEach((k) => { out[k] = (optsOf(w)[k] || []).filter((o) => o.name).map((o) => ({ id: o.id, name: o.name, detail: o.detail || "", items: detailItems(o.detail), times: o.times || null, used: usedCount(w, k, o.id) })); });
       return out;
     },
     pick(dateKey, meal, id) {
