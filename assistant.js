@@ -46,8 +46,10 @@
   // ---------- panel ----------
   function openPanel() { panel.hidden = false; btn.setAttribute("aria-expanded", "true"); scrollLog(); }
   function closePanel() { panel.hidden = true; btn.setAttribute("aria-expanded", "false"); }
-  btn.addEventListener("click", () => (panel.hidden ? openPanel() : closePanel()));
-  panel.querySelector("[data-ai-close]").addEventListener("click", closePanel);
+  // Pencereyi elle kapatınca mikrofon da kapanır (arka planda dinlemesin)
+  const userClose = () => { closePanel(); if (mode === "command") sleep(false); };
+  btn.addEventListener("click", () => (panel.hidden ? openPanel() : userClose()));
+  panel.querySelector("[data-ai-close]").addEventListener("click", userClose);
   panel.querySelector("[data-ai-clear]").addEventListener("click", () => { chat.length = 0; AureaNLU.reset(); renderLog(); });
   panel.querySelector("[data-ai-gear]").addEventListener("click", () => {
     setForm.hidden = !setForm.hidden;
@@ -265,13 +267,18 @@
   }
   function stopListening() { clearTimeout(followTimer); setMode("off"); pauseRec(); }
   // Uyandıktan / cevaptan sonra bir süre konuşmazsan tekrar "Aurea" beklemeye döner
+  // Paneldeki mikrofonla açılınca (sticky) sessiz kalsan da kapanmaz:
+  // ancak "kapan"/"teşekkürler" deyince ya da mikrofona tekrar basınca kapanır
+  let sticky = false;
   function armFollowTimer() {
     clearTimeout(followTimer);
+    if (sticky) return;
     followTimer = setTimeout(() => { if (mode === "command" && !busy) sleep(false); }, 12000);
   }
   function wakeUp() { setMode("command"); chime(true); openPanel(); armFollowTimer(); }
   function sleep(sayBye) {
     clearTimeout(followTimer);
+    sticky = false;
     AureaNLU.reset();
     const next = () => (cfg.listen ? startWake() : stopListening());
     chime(false);
@@ -282,7 +289,11 @@
     speak(bye).then(() => { busy = false; next(); setTimeout(closePanel, 600); }); // "kapan" deyince panel de kapanır
   }
 
-  micBtn.addEventListener("click", () => (mode === "command" ? sleep(false) : startCommand()));
+  micBtn.addEventListener("click", () => {
+    if (mode === "command") return sleep(false);
+    sticky = true;
+    startCommand();
+  });
 
   function handleUtterance(text) {
     clearTimeout(followTimer);
@@ -307,7 +318,7 @@
     if (spoken) await speak(reply);
     busy = false;
     if (end) { sleep(false); setTimeout(closePanel, 600); return; }
-    if (spoken && SR) { setMode("command"); startRec(); armFollowTimer(); } // cevaptan sonra "Aurea" demeden devam edebilirsin
+    if ((spoken || sticky) && SR) { setMode("command"); startRec(); armFollowTimer(); } // cevaptan sonra "Aurea" demeden devam edebilirsin
     else if (cfg.listen && SR) startWake();
     else setMode("off");
   }

@@ -4,6 +4,7 @@
   width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface);
   box-shadow: var(--shadow); display: grid; place-items: center; padding: 0; color: var(--ink); position: relative; flex: none;
 }
+.ai-btn .ai-eye { fill: currentColor; stroke: none; }
 .ai-btn svg, .ai-mic svg, .ai-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 /* "Aurea" bekleniyor: hafif bordo halka */
 .ai-btn[data-state="wake"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
