@@ -452,6 +452,7 @@
       if (p.kind === "measure") return measureStep(p, s);
       if (p.kind === "recipeNew") return recipeStep(p, s);
       if (p.kind === "optNew") return optStep(p, s);
+      if (p.kind === "calNew") return calStep(p, s);
       if (p.kind === "confirmOptClear") {
         if (YES.test(lower(s))) { const n = G.AureaDiet.clearOptions(); return { reply: T("ai.r.oCleared", { n }) }; }
         if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
@@ -718,6 +719,10 @@
       return readCalendar(s);
     }
 
+    // Takvim adım adım: "8 aralık için ekleme yap", "takvime ekleme yapalım" → ad, etiket, başlangıç, bitiş sorulur
+    if (G.AureaCal && G.AureaCal.updateEvent && /(ekleme yap|ekleme yapalım|ekleme yapacağım|ekleme yapmak|bir şey ekle|bir şey ekleyeceğim|bir şey ekleyelim|yeni etkinlik|yeni kayıt|etkinlik ekle|kayıt ekle|add (an )?event|new event)/.test(s)
+      && (/(takvim|calendar)/.test(s) || takeDate(s).date)) return calStart(s);
+
     // Takvim: ekleme
     const d = takeDate(s);
     const tm = takeTime(d.rest);
@@ -770,7 +775,7 @@
         .replace(/\s+/g, " ").trim();
     }
     // "sütü" → "süt" gibi ekleri kaba olarak temizle (tek kelimeli maddelerde)
-    const items = splitItems(txt).map((x) => (x.split(" ").length === 1 && !en() ? x.replace(/'\S*$/, "") : x));
+    const items = (multi(txt) ? multi(txt).map(cap) : splitItems(txt)).map((x) => (x.split(" ").length === 1 && !en() ? x.replace(/'\S*$/, "") : x));
     if (!items.length) { pending = { kind: "askItems", list }; useList(list); return { reply: T("ai.r.whatToAdd") }; }
     G.AureaLists[list].add(items);
     useList(list);
@@ -972,7 +977,7 @@
   const splitFoods = (food) => food.split(/\s*[;,](?!\d)\s*|\s+(?:ve|ile|bir de|and|with|plus)\s+/)
     .map((x) => x.replace(/^[\s,.;:•-]+|[\s,.;:-]+$/g, "").trim()).filter(Boolean);
   function saveMeal(date, key, food) {
-    const items = splitFoods(food);
+    const items = multi(food) || splitFoods(food);
     if (!items.length) return { reply: T("ai.r.whatToAdd") };
     G.AureaDiet.add(dateKey(date), key, items.map((x) => "• " + cap(x)).join("\n")); // tabloda madde madde
     const when = whenText(date);
@@ -1063,15 +1068,126 @@
     pending = { kind: "confirmMealClear", date, meal: only };
     return { reply: cap(T("ai.r.mealClearConfirm", { when, meal: T(only ? "ai.mc." + only : "ai.mc.all"), n })) };
   }
+  // ---------- takvime adım adım ekleme ----------
+  const calKeep = (p, reply) => { pending = p; return { reply, hold: true }; };
+  function calStart(s) {
+    const d = takeDate(s).date;
+    const p = { kind: "calNew", stage: d ? "title" : "date", date: d || null, id: null, title: "", tag: "", time: "", end: "" };
+    if (d) { G.AureaCal.show(dateKey(d)); return calKeep(p, cap(T("ai.r.cDate", { when: whenText(d) })) + " " + T("ai.r.cAskTitle")); }
+    return calKeep(p, T("ai.r.cAskDate"));
+  }
+  function calTag(s) {
+    const tags = G.AureaCal.tags().map((tg) => ({ ...tg, label: tg.key ? T("tag." + tg.key) : tg.name }));
+    const ws = words(s);
+    const hit = tags.find((tg) => { const lw = words(tg.label); return lw.length && lw.every((t) => ws.some((w) => wordMatch(w, t))); })
+      || tags.find((tg) => words(tg.label).some((t) => ws.some((w) => wordMatch(w, t))));
+    if (hit) return hit;
+    const g = guessTag(s);
+    return g ? tags.find((tg) => tg.id === g.id) : null;
+  }
+  // Yazıyla söylenen saat: "on dört" → 14:00, "on dört otuz" → 14:30, "yirmi bir buçuk" → 21:30 (en uzun geçerli saat alınır)
+  function wordsToClock(s) {
+    const m = s.match(/^((?:sabah|öğleden sonra|öğlen|öğle|akşam|gece)\s+)?(?:saat\s+)?([a-zçğıöşü\s]+?)(\s+buçuk)?$/);
+    if (!m) return null;
+    const toks = m[2].trim().split(/\s+/);
+    for (let k = toks.length; k >= 1; k--) {
+      const h = spokenNumber(toks.slice(0, k).join(" "));
+      if (h == null || h > 23 || !Number.isInteger(h)) continue;
+      const restW = toks.slice(k).join(" ");
+      const mi = restW ? spokenNumber(restW) : 0;
+      if (mi == null || mi > 59) continue;
+      return (m[1] || "") + "saat " + h + (m[3] ? " buçuk" : mi ? ":" + String(mi).padStart(2, "0") : "");
+    }
+    return null;
+  }
+  function calTime(s) {
+    const w = /\d/.test(s) ? null : wordsToClock(s);
+    if (w) s = w;
+    let r = takeTime(s);
+    if (!r.time) r = takeTime("saat " + s);
+    return r.time ? r : null;
+  }
+  const calSum = (p) => {
+    const when = whenText(p.date) + (p.time ? " " + p.time + (p.end ? "–" + p.end : "") : "");
+    return cap(T("ai.r.cSummary", { title: N(p.title), when, tag: p.tag ? T("ai.r.cSumTag", { tag: N(p.tag) }) : "" }).replace(/\s+\./g, "."));
+  };
+  function calStep(p, s) {
+    const NONE = /^(yok|hayır|geç|bilmiyorum|belli değil|tüm gün|bütün gün|gün boyu|none|no|skip|all day)$/;
+    if (/^(iptal|iptal et|vazgeç|vazgeçtim|cancel)$/.test(s)) { if (p.id) G.AureaCal.removeEvent(p.id); return { reply: T("ai.r.cCancelled") }; }
+    const upd = (patch) => { const r = G.AureaCal.updateEvent(p.id, patch); if (r && "tag" in patch) p.tag = r.tagKey ? T("tag." + r.tagKey) : r.tag; };
+    switch (p.stage) {
+      case "date": {
+        const d = takeDate(s).date || (/^(bugün|today)$/.test(s) ? today0() : null);
+        if (!d) return calKeep(p, T("ai.r.cDateAgain"));
+        p.date = d; p.stage = "title"; G.AureaCal.show(dateKey(d));
+        return calKeep(p, cap(T("ai.r.cDate", { when: whenText(d) })) + " " + T("ai.r.cAskTitle"));
+      }
+      case "title": {
+        const x = cap(s.replace(/(?:^|\s)(adı|ismi|olsun|başlığı)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim());
+        if (!x) return calKeep(p, T("ai.r.cAskTitle"));
+        p.title = x;
+        const res = G.AureaCal.addEvent({ title: x, date: dateKey(p.date) });
+        p.id = res.id; p.stage = "tag";
+        const g = guessTag(x);
+        const ex = G.AureaCal.tags().slice(0, 4).map((tg) => N(tg.key ? T("tag." + tg.key) : tg.name));
+        return calKeep(p, T("ai.r.cAskTag", { ex: ex.slice(0, -1).join(", ") + (en() ? " or " : " ya da ") + ex[ex.length - 1] }) + (g ? " " + T("ai.r.cTagGuess", { tag: N(g.key ? T("tag." + g.key) : g.name) }) : ""));
+      }
+      case "tag": {
+        if (!NONE.test(s) && !/^(etiket yok|etiketsiz)$/.test(s)) {
+          const tg = /^(evet|olur|tamam|yes|ok)$/.test(s) ? guessTag(p.title) : calTag(s);
+          if (!tg) return calKeep(p, T("ai.r.cTagAgain"));
+          upd({ tag: tg.id });
+        }
+        p.stage = "start";
+        return calKeep(p, (p.tag ? T("ai.r.cTagSet", { tag: N(p.tag) }) + " " : "") + T("ai.r.cAskStart"));
+      }
+      case "start": {
+        if (NONE.test(s)) { p.stage = "confirm"; return calKeep(p, T("ai.r.cAllDay") + " " + calSum(p) + " " + T("ai.r.cAskSave")); }
+        const r = calTime(s);
+        if (!r) return calKeep(p, T("ai.r.cTimeAgain"));
+        p.time = r.time; p.end = r.end || "";
+        upd({ time: p.time, end: p.end });
+        if (p.end) { p.stage = "confirm"; return calKeep(p, calSum(p) + " " + T("ai.r.cAskSave")); }
+        p.stage = "end";
+        return calKeep(p, T("ai.r.cStartSet", { time: p.time }) + " " + T("ai.r.cAskEnd"));
+      }
+      case "end": {
+        if (!NONE.test(s) && !/^(bitiş yok|bitiş saati yok|bitiş saatim yok)$/.test(s)) {
+          const r = calTime(s);
+          if (!r) return calKeep(p, T("ai.r.cTimeAgain"));
+          let [h, m] = r.time.split(":").map(Number);
+          const [sh, sm] = p.time.split(":").map(Number);
+          if (h * 60 + m <= sh * 60 + sm && h + 12 <= 23) h += 12; // "3" → 15:00 (başlangıç 14:00 ise)
+          p.end = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+          upd({ end: p.end });
+        }
+        p.stage = "confirm";
+        return calKeep(p, calSum(p) + " " + T("ai.r.cAskSave"));
+      }
+      case "confirm": {
+        if (/^(kaydet|kaydedelim|bitti|bu kadar|tamam|tamam bu kadar|evet|olur|hepsi bu|save|done|that's it|yes|ok|okay)$/.test(s)) return { reply: T("ai.r.cSaved", { title: N(p.title) }) };
+        // Düzeltmeler: "saati 10 yap", "bitişi 12 yap", "adını … yap", "etiketi spor yap", "tarihi 9 aralık yap"
+        if (/^(başlangıç|başlangıcı|saati|saat)/.test(s)) { const r = calTime(s.replace(/^(başlangıç saatini|başlangıç saati|başlangıcı|başlangıç|saati|saat)\s*/, "").replace(/\s*(yap|olsun|değiştir)$/, "")); if (r) { p.time = r.time; if (r.end) p.end = r.end; upd({ time: p.time, end: p.end }); return calKeep(p, calSum(p) + " " + T("ai.r.cAskSave")); } }
+        if (/^(bitiş|bitişi)/.test(s)) { if (/(yok|olmasın|kaldır)/.test(s)) { p.end = ""; upd({ end: "" }); } else { const r = calTime(s.replace(/^(bitiş saatini|bitiş saati|bitişi|bitiş)\s*/, "").replace(/\s*(yap|olsun|değiştir)$/, "")); if (r) { p.end = r.time; upd({ end: p.end }); } } return calKeep(p, calSum(p) + " " + T("ai.r.cAskSave")); }
+        if (/^(adını|adı|ismini|başlığı)/.test(s)) { const x = cap(s.replace(/^(adını|adı|ismini|başlığı)\s*/, "").replace(/\s*(yap|olsun|değiştir)$/, "").trim()); if (x) { p.title = x; upd({ title: x }); } return calKeep(p, calSum(p) + " " + T("ai.r.cAskSave")); }
+        if (/^(etiketi|etiket)/.test(s)) { if (/(yok|olmasın|kaldır)/.test(s)) { upd({ tag: "" }); p.tag = ""; } else { const tg = calTag(s.replace(/^(etiketi|etiket)\s*/, "")); if (tg) upd({ tag: tg.id }); } return calKeep(p, calSum(p) + " " + T("ai.r.cAskSave")); }
+        if (/^(tarihi|tarih|günü)/.test(s)) { const d = takeDate(s).date; if (d) { p.date = d; upd({ date: dateKey(d) }); } return calKeep(p, calSum(p) + " " + T("ai.r.cAskSave")); }
+        return calKeep(p, T("ai.r.cEditHelp"));
+      }
+    }
+    return calKeep(p, T("ai.r.cAskTitle"));
+  }
+
   // ---------- haftalık seçenek ekleme (adım adım) ----------
   // Ayrıntı: "bir sade ya da sebzeli omlet iki sınırsız zeytin üç bol sebze" → sırayla sayılanlar ayrı madde
   const ENUM_W = [null, ["bir", "birinci", "1"], ["iki", "ikinci", "2"], ["üç", "üçüncü", "3"], ["dört", "dördüncü", "4"], ["beş", "beşinci", "5"], ["altı", "altıncı", "6"], ["yedi", "yedinci", "7"], ["sekiz", "sekizinci", "8"], ["dokuz", "dokuzuncu", "9"], ["on", "onuncu", "10"]];
-  function enumItems(s, startAt) {
+  // bare=false: sadece "madde bir …" / "birinci madde …" ve "virgül" ayırır (düz "bir … iki …" miktar olabilir)
+  function enumItems(s, startAt, bare = true) {
     // "virgül" dersen madde ayırır
     s = s.replace(/(?:^|\s)(virgül|comma)(?=$|\s)/g, " , ");
     // "madde bir …, madde iki …" / "birinci madde …, ikinci madde …": bu işaretler varsa maddeler sadece onlardan ayrılır
     s = s.replace(/(?:^|\s)madde\s+(\d+)[.,]0*(\d+)(?=$|\s)/g, " madde $1 $2"); // ses tanıma "madde 1.04" yazabilir
-    const MK = /(?:^|\s)(?:madde\s+(?:bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|\d+)|(?:birinci|ikinci|üçüncü|dördüncü|beşinci|altıncı|yedinci|sekizinci|dokuzuncu|onuncu|ilk|son|\d+\.)\s+madde(?:si)?|item (?:one|two|three|four|five|\d+))(?=$|\s|[,.:])/g;
+    const MK = /(?:^|\s)(?:(?:madde|adım)\s+(?:bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|\d+)|(?:birinci|ikinci|üçüncü|dördüncü|beşinci|altıncı|yedinci|sekizinci|dokuzuncu|onuncu|ilk|son|\d+\.)\s+(?:madde|adım)(?:si|ı)?|(?:item|step) (?:one|two|three|four|five|\d+))(?=$|\s|[,.:])/g;
     if ((s.match(MK) || []).length) {
       return s.split(MK).flatMap((x) => x.split(/(?<!\d),|,(?!\d)/)).map((x) => x.replace(/^[\s:,.-]+|[\s,.;:-]+$/g, "").trim()).filter(Boolean);
     }
@@ -1086,10 +1202,11 @@
     const splitDec = (w, n, i, inList) => { const m = w.match(/^(\d+)[.,](\d+)$/); return m && m[1] === String(n) && (inList || hasLater(i, n + 1)) ? [m[1], m[2]] : null; };
     { const sd = splitDec(ws[0] || "", 1, 0) || (startAt > 1 ? splitDec(ws[0] || "", startAt, 0) : null); if (sd) ws.splice(0, 1, ...sd); }
     // Numarasız ama virgülle ayrılmışsa: virgüller madde ayırır
-    if (!ws.some((w, i) => i === 0 && (isN(w, 1) || isN(w, startAt))) && ws.includes("¦")) {
+    if ((!bare || !ws.some((w, i) => i === 0 && (isN(w, 1) || isN(w, startAt)))) && ws.includes("¦")) {
       return ws.join(" ").split("¦").map((x) => x.trim()).filter(Boolean);
     }
     ws = ws.filter((w) => w !== "¦");
+    if (!bare) return [ws.join(" ").trim()].filter(Boolean);
     // "bir/1" ile başlıyorsa ancak arkadan "iki/2" de geliyorsa numaralı sayılır ("1 dilim ekmek" tek madde)
     let n = 0;
     if (isN(ws[0] || "", 1) && hasLater(0, 2)) n = 1;
@@ -1106,6 +1223,13 @@
     }
     if (cur.length) out.push(cur.join(" "));
     return out.map((x) => x.trim()).filter(Boolean);
+  }
+  // "madde bir … madde iki …", "… virgül …" ile söylenen maddeler (yoksa null)
+  function multi(s) {
+    s = String(s).toLocaleLowerCase(en() ? "en" : "tr"); // "Madde bir" de tanınsın (maddeler sonra büyük harfle başlatılır)
+    if (!/(madde|adım|virgül|comma|item|step|,)/.test(s)) return null;
+    const got = enumItems(s, 1, false);
+    return got.length > 1 ? got : null;
   }
   const optKeep = (p, reply) => { pending = p; return { reply, hold: true }; };
   function optStart(s) {
@@ -1266,8 +1390,9 @@
     if (isCmd && /(malzemelere|malzeme listesine|malzemeler kısmına|malzemeye|to (the )?ingredients)/.test(s)) {
       const x = strip(/(malzemelere|malzeme listesine|malzemeler kısmına|malzemeye|(?:to )?(?:the )?ingredients)/g);
       if (!x) return null;
-      d.ingredients.push(x);
-      return T("ai.r.rnIngAdded", { item: x });
+      const xs = (multi(x) || [x]).map(rnClean);
+      d.ingredients.push(...xs);
+      return T("ai.r.rnIngAdded", { item: joinList(xs) });
     }
     if (isCmd && /(yapılışa|yapılış kısmına|yapılışına|yapılışlara|adımlara|tarifin yapılışına|to (the )?steps)/.test(s)) {
       let pos = null;
@@ -1283,8 +1408,9 @@
     if (isCmd && /(notlara|not kısmına|notlar kısmına|(?:^|\s)nota(?=$|\s)|to (the )?notes)/.test(s)) {
       const x = strip(/(notlara|not kısmına|notlar kısmına|nota|(?:to )?(?:the )?notes)/g);
       if (!x) return null;
-      d.notes.push(x);
-      return T("ai.r.rnNoteAdded", { text: x });
+      const xs = (multi(x) || [x]).map(rnClean);
+      d.notes.push(...xs);
+      return T("ai.r.rnNoteAdded", { text: joinList(xs) });
     }
     if (/^(süreyi|süre|tarifin süresini|change the time|set the time|the time)/.test(s) && /(yap|olsun|değiştir|make|change|set)/.test(s)) { const t = rnDuration(s); if (t) { d.time = t; return T("ai.r.rnSetTime", { n: t }); } }
     if (/^(puanı|puanını|puan|yıldızı|yıldız sayısını|tarifin puanını|change the rating|set the rating|rating)/.test(s) && /(yap|olsun|değiştir|ver|make|change|set)/.test(s)) {
@@ -1372,11 +1498,13 @@
       }
       case "ing": {
         if (RN_DONE.test(s)) { p.stage = "steps"; return rnKeep(p, T("ai.r.rnIngDone", { n: d.ingredients.length }) + " " + rnAsk(p)); }
-        d.ingredients.push(rnClean(s));
+        (multi(s) || [s]).forEach((x) => d.ingredients.push(rnClean(x)));
         return rnKeep(p, T("ai.r.ok") + " " + rnAsk(p));
       }
       case "steps": {
         if (RN_DONE.test(s)) { p.stage = "notes"; return rnKeep(p, T("ai.r.rnStepsDone", { n: d.steps.length }) + " " + T("ai.r.rnAskNotes")); }
+        const many = multi(s);
+        if (many) { many.forEach((x) => d.steps.push(rnClean(x))); return rnKeep(p, T("ai.r.ok") + " " + rnAsk(p)); }
         // "1. adım soğanı kavur", "ikinci adım: …" → baştaki numara atılır, söylenen sıraya yazılır
         let pos = null, x = s;
         const pm = x.match(/^(\d+)\s*\.?\s*(adım\S*|step)\s*[:,]?\s*/);
@@ -1390,7 +1518,7 @@
       }
       case "notes": {
         if (RN_DONE.test(s)) { p.stage = "confirm"; return rnKeep(p, rnAsk(p)); }
-        d.notes.push(rnClean(s));
+        (multi(s) || [s]).forEach((x) => d.notes.push(rnClean(x)));
         return rnKeep(p, T("ai.r.rnNoteOk") + " " + rnAsk(p));
       }
       case "confirm": {
@@ -1739,7 +1867,7 @@
 
   G.AureaNLU = { handle: handleAny, reset: () => { pending = null; listCtx = null; },
     // Adım adım ölçü girerken asistan kendiliğinden uykuya geçmesin
-    inSession: () => !!(pending && (pending.kind === "measure" || pending.kind === "recipeNew" || pending.kind === "optNew")),
+    inSession: () => !!(pending && (pending.kind === "measure" || pending.kind === "recipeNew" || pending.kind === "optNew" || pending.kind === "calNew")),
     // Dinleme temposu: ölçüler kısa cevap; tarif malzeme/adım/notları uzun cümle (araya duraklama girebilir)
     pace: () => (!pending ? null : pending.kind === "measure" ? "short" : pending.kind === "recipeNew" && ["ing", "steps", "notes"].includes(pending.stage) ? "long" : pending.kind === "optNew" && ["name", "detail"].includes(pending.stage) ? "long" : null), setLang: (l) => { LANG = l === "en" || l === "tr" ? l : null; }, lang, _test: { takeDate, takeTime, cleanTitle, score, dateKey } };
 })();

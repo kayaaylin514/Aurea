@@ -390,6 +390,25 @@
       save(); render();
       return { id: ev.id, tag: tg ? tagName(tg) : "", tagKey: tg ? tg.key || "" : "" };
     },
+    // Asistan adım adım eklerken: o günü göster, kaydı canlı güncelle
+    show(k) {
+      if (location.hash && location.hash !== "#home") location.hash = "home";
+      const d = fromKey(k); viewY = d.getFullYear(); viewM = d.getMonth(); selected = k; render();
+      setTimeout(() => { const el = root.querySelector(".cal-day") || root; el.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 80);
+    },
+    updateEvent(id, patch) {
+      const ev = db.events.find((e) => e.id === id); if (!ev) return null;
+      if ("tag" in patch) {
+        const q = String(patch.tag || "").trim().toLocaleLowerCase("tr");
+        const tg = q ? db.tags.find((x) => x.id === patch.tag || x.key === q || tagName(x).toLocaleLowerCase("tr") === q) : null;
+        ev.tagId = tg ? tg.id : null;
+      }
+      ["title", "date", "time", "end"].forEach((f) => { if (f in patch) ev[f] = patch[f] || ""; });
+      if (!ev.time) ev.end = "";
+      if (ev.date !== selected) { selected = ev.date; const d = fromKey(ev.date); viewY = d.getFullYear(); viewM = d.getMonth(); }
+      save(); render();
+      return { tag: tagOf(ev.tagId) ? tagName(tagOf(ev.tagId)) : "", tagKey: tagOf(ev.tagId) ? tagOf(ev.tagId).key || "" : "" };
+    },
     removeEvent(id) {
       const n = db.events.length;
       db.events = db.events.filter((e) => e.id !== id);
