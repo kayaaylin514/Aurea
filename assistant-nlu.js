@@ -430,6 +430,8 @@
 
   // ---------- bekleyen soru (onay / eksik bilgi) ----------
   let pending = null;
+  // Son okunan liste: hemen ardından tek başına söylenen şey ("yumurta") o listeye eklenir
+  let listCtx = null;
   const YES = /^(evet|evet sil|sil|tamam|olur|onaylıyorum|kesinlikle|yes|yeah|yep|sure|ok|okay|delete it|do it)\b/;
   const NO = /^(hayır|hayir|vazgeç|vazgec|iptal|boşver|bosver|silme|no|nope|cancel|never ?mind)\b/;
 
@@ -438,6 +440,7 @@
     const s = prep(text).replace(/[.!?]+$/, "").trim();
     const f = fold(s);
     if (!s) return { reply: "" };
+    const lastList = listCtx; listCtx = null;
 
     // Önce bekleyen soru
     if (pending) {
@@ -523,6 +526,8 @@
       return weightQuery(s);
     }
 
+    // Tek başına "eklenebilecekler" → sayfayı aç
+    if (/^(eklenebilecek\S*|ideas|my ideas)( sayfası\S*)?$/.test(s)) { G.location.hash = "ideas"; return { reply: T("ai.r.opened", { page: T("nav.ideas") }) }; }
     // Eklenebilecekler
     if (/(eklenebilecek|fikirlere|fikir olarak|ideas)/.test(s) && /(ekle|yaz|not|add|note)/.test(s) || /^(not al|not et|note|take a note)\b/.test(s)) {
       const txt = cleanIdea(s);
@@ -536,6 +541,8 @@
       : /(yapılacak|yapilacak|görev listes|to ?do|to-do)/.test(s) ? "todo" : null;
     if (listKey) {
       if (/(ne var|neler var|oku|söyle|göster|neler|listede|nedir|what's on|what is on|read|show)/.test(s) && !/(ekle|add)/.test(s)) return readList(listKey);
+      // Tek başına liste adı ("alınacaklar", "yapılacaklar listesi") → oku
+      if (/^(benim |my |the )?(alınacak|alinacak|yapılacak|yapilacak|alışveriş|alisveris|shopping|grocery|to ?do|to-do)\S*( listes\S*| list)?$/.test(s)) return readList(listKey);
       if (/(sil|çıkar|kaldır|remove|delete)/.test(s)) return removeItem(listKey, s);
       if (/(aldım|alındı|yaptım|bitti|tamamladım|işaretle|done|bought|got|check off|finished)/.test(s) && !/(ekle|add)/.test(s)) return checkItem(listKey, s);
       if (/(temizle|clear)/.test(s) && listKey === "shop") return clearBought();
@@ -606,6 +613,11 @@
       if (m) return addItems("todo", m[1], true);
     }
 
+    // Kısa söyleyişler: "113,3" → kilo · "workout" → alışkanlık · "yarın" → takvim · "kahvaltı 2 yumurta" → diyet
+    const short = shortForm(s);
+    if (short) return short;
+    if (lastList && s.split(" ").length <= 6) return addItems(lastList, s, true);
+
     return { reply: T("ai.r.unknown"), unknown: true };
   }
 
@@ -629,6 +641,58 @@
     G.AureaLists[list].add(items);
     return { reply: T("ai.r.listAdded", { list: listName(list), items: joinList(items.map(N)) }) };
   }
+  // ---------- kısa söyleyişler ----------
+  // Fiil olmadan söylenenlerden ne istendiğini tahmin eder (diğer kurallar anlamazsa devreye girer)
+  function shortForm(s) {
+    const d = takeDate(s);
+    const date = d.date || today0();
+    const rest = d.rest.replace(/[?!.,]+$/g, "").replace(/(?:^|\s)(mü|mu|mı|mi|oldu|oldum|olmuş|kiloyum|kiloydum|kilo|kg|kilogram|işte|şu an|şimdi|tartıldım|tartı|i'm|i am|now|today)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
+    const fr = fold(rest);
+    if (!rest) {
+      if (d.date) return readCalendar(s); // "yarın" → yarın neler var
+      return null;
+    }
+    // Kilo: tek başına bir sayı ("113,3", "dün 114.2")
+    const n = rest.match(/^(\d{2,3})(?:[.,](\d{1,2}))?$/);
+    if (n) {
+      const kg = +(n[1] + "." + (n[2] || "0"));
+      if (kg >= 30 && kg <= 300 && G.AureaWellness.setWeight(dateKey(date), kg)) {
+        return { reply: cap(T("ai.r.weightSaved", { when: whenText(date), kg: num(kg), left: leftText(kg, G.AureaWellness.target) })) };
+      }
+    }
+    const words = rest.split(" ").length;
+    // Alışkanlık: "workout", "omega 3", "d vitamini", "dün nane" → işaretle · "workout yapmadım" → işareti kaldır
+    if (words <= 5) {
+      const undo = /(yapmadım|yapamadım|içmedim|almadım|değil|yok|didn't|did not|not done|skip)/.test(rest);
+      const q = rest.replace(/(?:^|\s)(yapmadım|yapamadım|içmedim|almadım|değil|yok|didn't|did not|not done|skip|tamam|ok|okay)(?=$|\s)/g, " ").trim();
+      const habits = G.AureaWellness.habits(dateKey(date)) || [];
+      const h = q ? findHabit(q, habits) : null; // takma ad ("spor", "nane") ya da adın kendisi ("workout")
+      if (h && (habitAliases(fold(q)).length || words <= 3)) {
+        const done = !undo;
+        if (h.done === done) return { reply: T(done ? "ai.r.habitAlready" : "ai.r.habitAlreadyOff", { habit: NE(h.name) }) };
+        G.AureaWellness.setHabit(dateKey(date), h.id, done);
+        const when = Math.round((date - today0()) / 864e5) === 0 ? "" : " (" + whenText(date) + ")";
+        return { reply: T(done ? "ai.r.habitDone" : "ai.r.habitUndone", { habit: NE(h.name) }) + when };
+      }
+    }
+    // Öğün adıyla başlayan liste: "kahvaltı: 2 yumurta, peynir"
+    const meal = whichMeal(s);
+    if (meal.strong && /^(kahvaltı\S*|ara öğün\S*|öğle\S*|öğlen\S*|akşam yemeğ\S*|breakfast|lunch|dinner|snack)\s*:?\s+\S/.test(rest)) return addMeal(s, meal);
+    // Tek kelimelik sorular
+    if (/^(saat|time)$/.test(fr)) return { reply: T("ai.r.time", { time: now().toLocaleTimeString(en() ? "en-GB" : "tr-TR", { hour: "2-digit", minute: "2-digit" }) }) };
+    if (/^(kilom|weight|my weight|hedef|hedefim|goal)$/.test(fr)) return weightQuery(s);
+    if (/^(aliskanlik\S*|habits?)$/.test(fr)) return habitsLeft(s);
+    if (/^(takvim\S*|program\S*|calendar|schedule|agenda)$/.test(fr)) return readCalendar(s);
+    if (/^(yapilacak\S*|to ?do|todos)$/.test(fr)) return readList("todo");
+    if (/^(alinacak\S*|alisveris\S*|shopping|groceries)$/.test(fr)) return readList("shop");
+    // Sayfa adı: "tarifler", "eklenebilecekler"
+    if (words <= 2) {
+      const p = PAGES.find(([, re]) => re.test(fr));
+      if (p) { G.location.hash = p[0]; return { reply: T("ai.r.opened", { page: T(p[0] === "home" ? "nav.home" : "nav." + p[0]) }) }; }
+    }
+    return null;
+  }
+
   // ---------- diyet ----------
   // Öğün: güçlü ("kahvaltı", "akşam yemeği") ya da zayıf ("sabah", "akşam") ipucu
   function whichMeal(s) {
@@ -673,6 +737,7 @@
   }
 
   function readList(list) {
+    listCtx = list;
     const items = G.AureaLists[list].items();
     if (!items.length) return { reply: T("ai.r.listEmpty", { list: listName(list) }) };
     const open = items.filter((i) => !i.done).map((i) => N(i.text));
