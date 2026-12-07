@@ -984,11 +984,11 @@
     return topScore >= 0.5 ? top : null;
   }
   // "haşlanmış yumurtanın ayrıntısı ne" → o seçeneğin Ayrıntı kısmını okur
-  const DETAIL_RE = /(ayrıntı|detay|içeriğ|içerik|içinde ne|içinde neler|tarifi|nasıl yapılı|nasıl hazırlan|neler var içinde|details?|recipe|what's in|what is in|what goes in)/;
+  const DETAIL_RE = /(ayrıntı|detay|içeriğ|içerik|içer|içinde ne|içinde neler|tarifi|nasıl yapılı|nasıl hazırlan|neler var içinde|nelerden oluş|neyden oluş|anlat|details?|recipe|what's in|what is in|what goes in|tell me about|describe|(?:^|\s)(menü|menu)\S*\s.*(söyle|oku|nedir|ne$|neler|ne var|what|read))/;
   function optionDetail(s, mealKey) {
     const date = pastDate(takeDate(s).date, s) || today0();
     const all = G.AureaDiet.options(dateKey(date));
-    const q = s.replace(/(?:^|\s)(bu hafta|haftaya|seçene\S*|ayrıntı\S*|detay\S*|içeriğ\S*|içerik\S*|içinde|tarif\S*|nasıl|yapılır|yapılıyor|hazırlanır|hazırlanıyor|ne|neler|nedir|neydi|var|ki|söyle\S*|oku\S*|kahvaltı\S*|ara öğün\S*|akşam\S*|öğle\S*|the|of|for|what's|what|is|in|goes|details?|recipe|tell me|read|breakfast|dinner|snack|lunch|options?)(?=$|\s)/g, " ").replace(/[?.!,]/g, " ").trim();
+    const q = s.replace(/(?:^|\s)(bu hafta|haftaya|seçene\S*|ayrıntı\S*|detay\S*|içeriğ\S*|içerik\S*|içer\S*|içinde|menü\S*|menu\S*|anlat\S*|nelerden|neyden|oluşuyor|oluşur|bana|mısın|misin|musun|müsün|lütfen|about|describe|me|tarif\S*|nasıl|yapılır|yapılıyor|hazırlanır|hazırlanıyor|ne|neler|nedir|neydi|var|ki|söyle\S*|oku\S*|kahvaltı\S*|ara öğün\S*|akşam\S*|öğle\S*|the|of|for|what's|what|is|in|goes|details?|recipe|tell me|read|breakfast|dinner|snack|lunch|options?)(?=$|\s)/g, " ").replace(/[?.!,]/g, " ").trim();
     if (!q) return null;
     const keys = mealKey ? [mealKey, ...G.AureaDiet.meals.filter((k) => k !== mealKey)] : G.AureaDiet.meals;
     for (const k of keys) {
@@ -996,9 +996,11 @@
       if (!o) continue;
       const lines = o.items || [];
       if (!lines.length) return { reply: T("ai.r.optNoDetail", { name: N(o.name) }) };
-      return { reply: T("ai.r.optDetail", { name: N(o.name), detail: lines.join(", ") }) };
+      // Sesli okunurken anlaşılsın: ½ → yarım, yk → yemek kaşığı…
+      const say = (x) => en() ? x : x.replace(/½/g, " yarım ").replace(/¼/g, " çeyrek ").replace(/(\d|yarım|çeyrek)\s*(yk)(?=$|\s|[,.])/gi, "$1 yemek kaşığı").replace(/(\d|yarım|çeyrek)\s*(tk)(?=$|\s|[,.])/gi, "$1 tatlı kaşığı").replace(/(\d|yarım|çeyrek)\s*(çk)(?=$|\s|[,.])/gi, "$1 çay kaşığı").replace(/(\d|yarım|çeyrek)\s*(çb)(?=$|\s|[,.])/gi, "$1 çay bardağı").replace(/\bYA DA\b/g, "ya da").replace(/\s+/g, " ").trim();
+      return { reply: T("ai.r.optDetail", { name: N(say(o.name)), detail: joinList(lines.map(say)) }) };
     }
-    if (/(ayrıntı|detay|details?)/.test(s) && G.AureaDiet.meals.some((k) => (all[k] || []).length)) return { reply: T("ai.r.optNoMatch") };
+    if (/(ayrıntı|detay|details?|menü|menu)/.test(s) && G.AureaDiet.meals.some((k) => (all[k] || []).length)) return { reply: T("ai.r.optNoMatch") };
     return null;
   }
   // "bu hafta akşam neler yiyebilirim", "balık hakkım kaldı mı"
