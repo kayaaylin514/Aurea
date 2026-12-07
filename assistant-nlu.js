@@ -547,6 +547,8 @@
       const eat = /(yedim|yemiştim|yedik|içtim|içmiştim|tükettim|atıştırdım|(?:^|\s)(ate|had|eaten|drank)(?=$|\s))/.test(s);
       const toDiet = /(diyet|diet|beslenme)/.test(s) && /(ekle|yaz|kaydet|not et|add|log|write|save)/.test(s);
       const ask = /(ne yedim|neler yedim|ne yemişim|neler yemişim|ne yemiştim|neler yemiştim|ne var|neler var|ne vardı|neler vardı|neydi|nelerdi|ne yiyeceğim|ne yiyorum|what did i eat|what did i have|what's for|what is for|what was|what am i eating)/.test(s);
+      // Haftalık seçenekler: "akşam neler yiyebilirim", "balık hakkım kaldı mı"
+      if (G.AureaDiet.options && /(yiyebilir|yiyebilece|seçenek|hakkım|hakkı kaldı|kaç (kez|kere|defa) daha|can i (eat|have)|options|how many more)/.test(s)) return optionsQuery(s, meal.key);
       if (meal.key && (eat || (toDiet && meal.strong)) && !ask) return addMeal(s, meal);
       if (ask && (meal.strong || /(diyet|diet|öğün|meal|yedim|yemişim|yemiştim|eat|ate|had)/.test(s))) {
         // "bu sabah ne yedim" → kahvaltı; "bugün ne yedim" → bütün öğünler
@@ -907,8 +909,61 @@
     if (!items.length) return { reply: T("ai.r.whatToAdd") };
     G.AureaDiet.add(dateKey(date), key, items.map((x) => "• " + cap(x)).join("\n")); // tabloda madde madde
     const when = whenText(date);
-    return { reply: cap(T("ai.r.mealAdded", { when, meal: T("ai.m." + key), food: joinList(items.map(N)) })) };
+    let extra = "";
+    // Haftalık seçeneklerden biriyse onu say ("akşam balık yedim" → Izgara balık 1/1)
+    const opts = G.AureaDiet.options ? G.AureaDiet.options(dateKey(date))[key] || [] : [];
+    const hit = matchOption(food, opts);
+    if (hit) {
+      G.AureaDiet.pick(dateKey(date), key, hit.id);
+      const o = G.AureaDiet.options(dateKey(date))[key].find((x) => x.id === hit.id);
+      extra = " " + (o.times ? T(o.used > o.times ? "ai.r.optOver" : "ai.r.optCounted", { name: N(o.name), used: o.used, times: o.times, left: Math.max(0, o.times - o.used) }) : T("ai.r.optCountedFree", { name: N(o.name) }));
+    }
+    return { reply: cap(T("ai.r.mealAdded", { when, meal: T("ai.m." + key), food: joinList(items.map(N)) })) + extra };
   }
+  // Söylenen yemeğin hangi seçenek olduğunu bulur (ad ya da ayrıntıdaki yiyeceklerle)
+  const OPT_STOP = new Set(["adet", "dilim", "tam", "tahilli", "bugdayli", "ekmek", "ekmegi", "yk", "tk", "bardak", "su", "cay", "yarim", "bol", "sinirsiz", "porsiyon", "tane", "kase", "kupa", "biraz", "az"]);
+  function matchOption(text, opts) {
+    const q = words(text).filter((w) => !/^\d/.test(w) && w.length > 1 && !OPT_STOP.has(w));
+    if (!q.length || !opts.length) return null;
+    let top = null, topScore = 0;
+    for (const o of opts) {
+      const byName = score(text, o.name);
+      const tw = words(o.name + " " + (o.detail || ""));
+      const rev = q.filter((x) => tw.some((t) => wordMatch(x, t))).length / q.length;
+      const sc = Math.max(byName, rev * 0.95);
+      if (sc > topScore) { topScore = sc; top = o; }
+    }
+    return topScore >= 0.5 ? top : null;
+  }
+  // "bu hafta akşam neler yiyebilirim", "balık hakkım kaldı mı"
+  function optionsQuery(s, mealKey) {
+    const date = pastDate(takeDate(s).date, s) || today0();
+    const all = G.AureaDiet.options(dateKey(date));
+    const keys = mealKey ? [mealKey] : G.AureaDiet.meals;
+    if (!keys.some((k) => all[k].length)) return { reply: T("ai.r.optNone") };
+    // Belli bir seçenek soruluyorsa
+    const q = s.replace(/(?:^|\s)(bu hafta|haftaya|hakkım|hakkı|hakkın|kaldı|mı|mi|kaç|kez|kere|defa|daha|yiyebilirim|yiyebilir miyim|yiyebileceğim|seçenek\S*|kahvaltı\S*|ara öğün\S*|akşam\S*|öğle\S*|için|can i|have|eat|left|how many|more|times|this week|for|breakfast|dinner|snack|lunch|options?)(?=$|\s)/g, " ").trim();
+    if (q) {
+      for (const k of keys) {
+        const o = matchOption(q, all[k]);
+        if (o) {
+          if (!o.times) return { reply: T("ai.r.optFreeLeft", { name: N(o.name), used: o.used }) };
+          const left = o.times - o.used;
+          return { reply: T(left > 0 ? "ai.r.optLeft" : "ai.r.optNoneLeft", { name: N(o.name), times: o.times, used: o.used, left }) };
+        }
+      }
+    }
+    const parts = keys.filter((k) => all[k].length).map((k) => {
+      const list = all[k].map((o) => {
+        if (!o.times) return N(o.name);
+        const left = o.times - o.used;
+        return left > 0 ? T("ai.r.optItemLeft", { name: N(o.name), left }) : T("ai.r.optItemDone", { name: N(o.name) });
+      });
+      return T("ai.r.optMeal", { meal: T("meal." + k), items: joinList(list) });
+    });
+    return { reply: parts.join(" ") };
+  }
+
   function readMeals(s, only) {
     const date = pastDate(takeDate(s).date, s) || today0();
     const day = G.AureaDiet.get(dateKey(date));

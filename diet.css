@@ -71,3 +71,44 @@
   .d-days { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; margin: 0 -18px; padding: 0 18px 4px; }
   .d-day { flex: 0 0 85%; scroll-snap-align: center; }
 }
+
+/* ---------- Haftalık seçenekler ---------- */
+.d-headbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+.d-headbtns button { font-size: 13px; padding: 7px 14px; }
+.d-hint { color: var(--muted); font-size: 13px; margin: -6px 0 14px; }
+.d-optgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 18px; }
+.d-optgrid > * { min-width: 0; }
+.d-optcol h4 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+.d-opt { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+.d-opt-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.d-opt-top b { font-size: 14px; font-weight: 600; }
+.d-opt-count { flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 2px 9px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.d-opt p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.d-opt.full { opacity: .62; }
+.d-opt.full .d-opt-count { background: var(--accent); color: #fff; }
+.d-opt.over { border-color: #b3261e; }
+.d-opt.over .d-opt-count { background: #b3261e; color: #fff; }
+/* düzenleme */
+.d-opt-edit { display: grid; grid-template-columns: 1fr 74px 30px; gap: 6px; align-items: center; border: 1px dashed var(--line); border-radius: 12px; padding: 8px; margin-bottom: 8px; }
+.d-opt-edit input, .d-opt-edit textarea, .d-paste textarea {
+  width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--ink);
+  font: inherit; font-size: 13.5px; padding: 7px 9px;
+}
+.d-opt-edit input[data-f="name"] { font-weight: 600; }
+.d-opt-edit textarea { grid-column: 1 / -1; resize: vertical; font-size: 12.5px; color: var(--muted); }
+.d-opt-edit input:focus, .d-opt-edit textarea:focus, .d-paste textarea:focus { outline: none; border-color: var(--accent); }
+.d-optdel { position: static; width: 28px; height: 28px; }
+.d-optadd { font-size: 13px; padding: 6px 12px; }
+.d-paste { margin-top: 10px; font-size: 13px; }
+.d-paste summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.d-paste textarea { margin: 8px 0; resize: vertical; }
+.d-paste .btn-primary { font-size: 13px; padding: 7px 14px; }
+/* gün tablosunda seçenek seçimi */
+.d-mealin { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.d-pick {
+  -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; font: inherit; font-size: 11.5px; color: var(--muted);
+  border: 1px dashed var(--line); border-radius: 8px; padding: 3px 22px 3px 8px; background-color: transparent; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a1f3d' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 6px center; background-size: 12px;
+}
+.d-pick.on { border-style: solid; border-color: var(--accent); color: var(--accent); font-weight: 600; background-color: var(--accent-soft); }

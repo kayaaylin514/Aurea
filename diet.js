@@ -30,7 +30,133 @@
     if (!db.weeks[k] && create) db.weeks[k] = { days: {}, notes: "", files: [] };
     return db.weeks[k] || { days: {}, notes: "", files: [] };
   }
-  const hasPlan = (w) => w && Object.values(w.days || {}).some((d) => Object.values(d).some((v) => v && v.trim()));
+  const hasPlan = (w) => w && Object.values(w.days || {}).some((d) => Object.values(d).some((v) => typeof v === "string" && v.trim()));
+
+  // ---------- haftalık seçenekler ----------
+  // Diyetisyen gün gün değil, seçenek seçenek liste veriyor: her öğün için seçenekler ve
+  // (varsa) haftada kaç kez yenebileceği. Hangi gün hangi seçeneğin yendiği days[i].picks'te tutulur.
+  let editingOpts = false;
+  const optsOf = (w) => (w && w.options) || {};
+  const hasOpts = (w) => MEALS.some((k) => (optsOf(w)[k] || []).length);
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const usedCount = (w, meal, id) => Object.values((w && w.days) || {}).filter((d) => d && d.picks && d.picks[meal] === id).length;
+  // Diyetisyenin yazısını seçeneklere ayırır: "YA DA" ayırır, "2 GÜN" / "haftada 2" / "x2" sayıyı verir,
+  // büyük harfli başlık seçeneğin adı olur, "*" ve "NOT" satırları atlanır.
+  function parseOptions(text) {
+    // Sadece tek başına satırdaki "YA DA" seçenekleri ayırır; cümle içindeki ("ekmek YA DA simit") seçeneğin parçası
+    const lines = String(text).split(/\n+/).map((l) => l.trim()).filter(Boolean);
+    const out = [];
+    let cur = null, pre = [], skip = false;
+    const isUpper = (l) => /[A-ZÇĞİÖŞÜ]{3,}/.test(l) && l === l.toLocaleUpperCase("tr");
+    const flush = () => {
+      if (!cur || !cur.lines.length) { cur = null; return; }
+      // Başta kısa satırlar varsa (çay, maden suyu…) onlar ayrı, serbest bir seçenek
+      const short = [];
+      while (cur.lines.length > 1 && cur.lines[0].split(" ").length <= 3 && !/\d/.test(cur.lines[0]) && !cur.name) short.push(cur.lines.shift());
+      if (short.length >= 2) out.push({ name: capTr(short.join(", ")), detail: "", times: null });
+      else cur.lines.unshift(...short);
+      const detail = [...cur.pre, ...cur.lines].join(" ").replace(/\s+/g, " ").trim();
+      // PDF'ten kopyalanınca satırlar cümle ortasından bölünür: boşlukla birleştir
+      out.push({ name: cur.name || autoName(cur.lines.join(" ")), detail, times: cur.times });
+      cur = null;
+    };
+    for (let l of lines) {
+      l = l.replace(/^[•●·▪◦-]\s*/, "");
+      if (/^ya da$/i.test(l)) { flush(); skip = false; continue; }
+      const tm = l.match(/^(\d+)\s*(gün|gun|kez|kere|defa|x)$/i) || l.match(/^haftada\s*(\d+)/i) || l.match(/^x\s*(\d+)$/i);
+      if (tm) { flush(); cur = { times: +tm[1], pre, lines: [], name: "" }; pre = []; skip = false; continue; }
+      if (/^\*/.test(l) || /^not\s*\d*$/i.test(l)) { skip = true; continue; } // not ve devam satırları atlanır
+      if (skip) continue;
+      if (/(başlıyoruz|başlayalım|başlayın)/i.test(l)) { pre.push(l); continue; }
+      if (isUpper(l)) {
+        if (cur && !cur.lines.length && !cur.name) cur.name = cleanName(l);
+        continue; // diğer büyük harfli satırlar başlık/not
+      }
+      if (!cur) { cur = { times: null, pre, lines: [], name: "" }; pre = []; }
+      cur.lines.push(l);
+    }
+    flush();
+    return out;
+  }
+  const capTr = (x) => (x ? x.charAt(0).toLocaleUpperCase("tr") + x.slice(1) : x);
+  const cleanName = (l) => capTr(l.toLocaleLowerCase("tr").replace(/\s+tarifi$/, "").trim());
+  // Ayrıntıdan kısa ad: miktarları atar, ekmek/çay gibi yan şeyleri geçer, ilk iki yiyecek
+  function autoName(detail) {
+    const QTY = /^((\d+([.,]\d+)?(-\d+)?|½|¼|¾|yarım|bir|iki|üç|bol|sınırsız)\s*(porsiyon|dilim|adet|tane|yk|tk|çk|tatlı kaşığı|çay kaşığı|kaşık|kupa|su bardağı|bardak|çb|avuç|gr|g|ml|parmak kadar|kepçe|baş)?\s*)+/i;
+    const items = detail.replace(/\s+/g, " ").split(/,/).map((x) => x.trim().replace(QTY, "").replace(/\s*\+.*$/, "").trim()).filter(Boolean);
+    const main = items.filter((x) => !/(ekme[kğ]i?|çayı?|(^|\s)suyu?|sebze|salata|zeytin|simit)$/i.test(x));
+    const list = main.length ? main : items;
+    // kısa ise ilk iki yiyecek ("Kabak çekirdeği, elma"), uzunsa sadece ilki
+    let pick = list[0] || "";
+    if (list[1] && (pick + ", " + list[1]).length <= 36) pick += ", " + list[1];
+    if (pick.length > 40) pick = pick.slice(0, 38).replace(/[\s,]+\S*$/, "") + "…";
+    return capTr(pick);
+  }
+
+  function optionsCard(w, prevWeek) {
+    const opts = optsOf(w);
+    const meals = MEALS.map((k) => [k, opts[k] || []]);
+    let body;
+    if (editingOpts) {
+      body = `<div class="d-optgrid">${meals.map(([k, list]) => `
+        <div class="d-optcol" data-meal="${k}">
+          <h4>${t("meal." + k)}</h4>
+          ${list.map((o) => `
+            <div class="d-opt-edit" data-opt="${o.id}">
+              <input data-f="name" value="${esc(o.name)}" placeholder="${t("d.optName")}" aria-label="${t("d.optName")}" />
+              <input data-f="times" type="number" min="1" max="21" inputmode="numeric" value="${o.times || ""}" placeholder="${t("d.optFree")}" title="${t("d.optTimes")}" aria-label="${t("d.optTimes")}" />
+              <button type="button" class="d-x d-optdel" data-opt-del aria-label="${t("delete")}">✕</button>
+              <textarea data-f="detail" rows="2" placeholder="${t("d.optDetail")}" aria-label="${t("d.optDetail")}">${esc(o.detail || "")}</textarea>
+            </div>`).join("")}
+          <button type="button" class="btn-ghost d-optadd" data-opt-add="${k}">${t("d.optAdd")}</button>
+          <details class="d-paste">
+            <summary>${t("d.optPaste")}</summary>
+            <textarea data-paste="${k}" rows="5" placeholder="${t("d.optPastePh")}"></textarea>
+            <button type="button" class="btn-primary" data-paste-go="${k}">${t("d.optPasteGo")}</button>
+          </details>
+        </div>`).join("")}</div>`;
+    } else if (!hasOpts(w)) {
+      body = `<p class="d-empty">${t("d.optsEmpty")}</p>`;
+    } else {
+      body = `<div class="d-optgrid">${meals.filter(([, list]) => list.length).map(([k, list]) => `
+        <div class="d-optcol">
+          <h4>${t("meal." + k)}</h4>
+          ${list.map((o) => {
+            const used = usedCount(w, k, o.id);
+            const state = o.times ? (used > o.times ? "over" : used === o.times ? "full" : "") : "";
+            const count = o.times ? `${used}/${o.times}` : used ? t("d.optUsed", { n: used }) : t("d.optFree");
+            return `
+            <div class="d-opt ${state}">
+              <div class="d-opt-top"><b>${esc(o.name)}</b><span class="d-opt-count" title="${o.times ? t("d.optTimes") : ""}">${state === "full" ? "✓ " : ""}${count}</span></div>
+              ${o.detail ? `<p>${esc(o.detail)}</p>` : ""}
+            </div>`;
+          }).join("")}
+        </div>`).join("")}</div>`;
+    }
+    return `
+      <section class="d-card d-opts">
+        <div class="d-head">
+          <h3>${t("d.options")}</h3>
+          <div class="d-headbtns">
+            ${!editingOpts && !hasOpts(w) && hasOpts(prevWeek) ? `<button class="btn-ghost" data-copy-opts>${t("d.copyOpts")}</button>` : ""}
+            <button class="${editingOpts ? "btn-primary" : "btn-ghost"}" data-opts-edit>${editingOpts ? t("d.optDone") : hasOpts(w) ? t("d.optEdit") : t("d.optStart")}</button>
+          </div>
+        </div>
+        ${!editingOpts && hasOpts(w) ? `<p class="d-hint">${t("d.optsHint")}</p>` : ""}
+        ${editingOpts ? `<p class="d-hint">${t("d.optsEditHint")}</p>` : ""}
+        ${body}
+      </section>`;
+  }
+  // Gün tablosunda öğün için seçenek seçme kutusu
+  function pickSelect(w, i, k) {
+    const list = optsOf(w)[k] || [];
+    if (!list.length) return "";
+    const cur = (w.days && w.days[i] && w.days[i].picks && w.days[i].picks[k]) || "";
+    return `<select class="d-pick ${cur ? "on" : ""}" data-pick-day="${i}" data-pick-meal="${k}" aria-label="${t("d.optPick")}">
+      <option value="">${t("d.optPick")}</option>
+      ${list.map((o) => { const u = usedCount(w, k, o.id); return `<option value="${o.id}" ${o.id === cur ? "selected" : ""}>${esc(o.name)}${o.times ? ` (${u}/${o.times})` : ""}</option>`; }).join("")}
+    </select>`;
+  }
 
   function weekLabel() {
     const loc = I18N.locale();
@@ -84,6 +210,8 @@
         </div>
       </section>
 
+      ${optionsCard(w, prevWeek)}
+
       <section class="d-card">
         <div class="d-head">
           <h3>${t("d.plan")}</h3>
@@ -98,10 +226,13 @@
               <div class="d-day ${isToday ? "today" : ""}">
                 <div class="d-dayhead"><b>${name}</b><span>${date.toLocaleDateString(I18N.locale(), { day: "numeric", month: "short" })}${isToday ? ` · ${t("d.today")}` : ""}</span></div>
                 ${MEALS.map((k) => `
-                  <label class="d-meal">
+                  <div class="d-meal">
                     <span>${t("meal." + k)}</span>
-                    <textarea rows="1" data-day="${i}" data-meal="${k}" placeholder="–">${esc(day[k] || "")}</textarea>
-                  </label>`).join("")}
+                    <div class="d-mealin">
+                      <textarea rows="1" data-day="${i}" data-meal="${k}" placeholder="–" aria-label="${name} ${t("meal." + k)}">${esc(typeof day[k] === "string" ? day[k] : "")}</textarea>
+                      ${pickSelect(w, i, k)}
+                    </div>
+                  </div>`).join("")}
               </div>`;
           }).join("")}
         </div>
@@ -135,7 +266,19 @@
   // ---------- events ----------
   root.addEventListener("input", (e) => {
     const el = e.target;
-    if (el.tagName !== "TEXTAREA") return;
+    const optEl = el.closest("[data-opt]");
+    if (optEl && el.dataset.f) {
+      const w = getWeek(true);
+      const k = el.closest("[data-meal]").dataset.meal;
+      const o = ((w.options || {})[k] || []).find((x) => x.id === optEl.dataset.opt);
+      if (!o) return;
+      if (el.dataset.f === "times") { const n = parseInt(el.value, 10); o.times = n > 0 ? n : null; }
+      else o[el.dataset.f] = el.value;
+      if (el.tagName === "TEXTAREA") autoGrow(el);
+      save();
+      return;
+    }
+    if (el.tagName !== "TEXTAREA" || el.dataset.paste !== undefined) return;
     autoGrow(el);
     const w = getWeek(true);
     if ("notes" in el.dataset) w.notes = el.value;
@@ -147,6 +290,16 @@
   });
 
   root.addEventListener("change", async (e) => {
+    const sel = e.target.closest("[data-pick-day]");
+    if (sel) {
+      const w = getWeek(true);
+      const i = sel.dataset.pickDay;
+      w.days[i] = w.days[i] || {};
+      w.days[i].picks = w.days[i].picks || {};
+      if (sel.value) w.days[i].picks[sel.dataset.pickMeal] = sel.value; else delete w.days[i].picks[sel.dataset.pickMeal];
+      save(); render();
+      return;
+    }
     if (e.target.id !== "diet-file") return;
     const files = [...e.target.files];
     e.target.value = "";
@@ -178,8 +331,45 @@
       const prev = db.weeks[keyOf(addDays(week, -7))];
       const w = getWeek(true);
       w.days = JSON.parse(JSON.stringify(prev.days));
+      Object.values(w.days).forEach((d) => delete d.picks); // geçen haftanın seçimleri bu haftaya sayılmasın
       save();
       render();
+    } else if ("optsEdit" in btn.dataset) {
+      editingOpts = !editingOpts;
+      if (!editingOpts) { // boş adlı seçenekleri temizle
+        const w = getWeek(true);
+        MEALS.forEach((k) => { if (w.options && w.options[k]) w.options[k] = w.options[k].filter((o) => o.name.trim() || (o.detail || "").trim()); });
+        save();
+      }
+      render();
+    } else if ("copyOpts" in btn.dataset) {
+      const prev = db.weeks[keyOf(addDays(week, -7))];
+      const w = getWeek(true);
+      w.options = {};
+      MEALS.forEach((k) => { w.options[k] = ((prev.options || {})[k] || []).map((o) => ({ ...o, id: uid() })); });
+      save(); render();
+    } else if (btn.dataset.optAdd) {
+      const w = getWeek(true);
+      w.options = w.options || {};
+      (w.options[btn.dataset.optAdd] = w.options[btn.dataset.optAdd] || []).push({ id: uid(), name: "", detail: "", times: null });
+      save(); render();
+      const inputs = root.querySelectorAll(`[data-meal="${btn.dataset.optAdd}"] [data-f="name"]`);
+      if (inputs.length) inputs[inputs.length - 1].focus();
+    } else if ("optDel" in btn.dataset) {
+      const w = getWeek(true);
+      const k = btn.closest("[data-meal]").dataset.meal, id = btn.closest("[data-opt]").dataset.opt;
+      w.options[k] = (w.options[k] || []).filter((o) => o.id !== id);
+      Object.values(w.days || {}).forEach((d) => { if (d.picks && d.picks[k] === id) delete d.picks[k]; });
+      save(); render();
+    } else if (btn.dataset.pasteGo) {
+      const k = btn.dataset.pasteGo;
+      const ta = root.querySelector(`[data-paste="${k}"]`);
+      const found = parseOptions(ta ? ta.value : "");
+      if (!found.length) return;
+      const w = getWeek(true);
+      w.options = w.options || {};
+      (w.options[k] = w.options[k] || []).push(...found.map((o) => ({ id: uid(), ...o })));
+      save(); render();
     } else if (btn.dataset.remove) {
       if (!btn.dataset.confirm) {
         btn.dataset.confirm = "1";
@@ -231,8 +421,23 @@
     if (create) w.days[i] = w.days[i] || {};
     return (w.days || {})[i] || null;
   };
+  const weekOf = (dateKey) => { const [y, m, d] = dateKey.split("-").map(Number); return db.weeks[keyOf(mondayOf(new Date(y, m - 1, d)))]; };
   window.AureaDiet = {
     meals: MEALS,
+    // O haftanın seçenekleri, kaçar kez yendikleriyle
+    options(dateKey) {
+      const w = weekOf(dateKey);
+      const out = {};
+      MEALS.forEach((k) => { out[k] = (optsOf(w)[k] || []).filter((o) => o.name).map((o) => ({ id: o.id, name: o.name, detail: o.detail || "", times: o.times || null, used: usedCount(w, k, o.id) })); });
+      return out;
+    },
+    pick(dateKey, meal, id) {
+      const day = dayRef(dateKey, true);
+      day.picks = day.picks || {};
+      day.picks[meal] = id;
+      save(); render();
+      return true;
+    },
     get: (dateKey) => ({ ...(dayRef(dateKey, false) || {}) }),
     // Hücrede yazı varsa silmez, alt satıra ekler
     add(dateKey, meal, text) {
