@@ -117,7 +117,12 @@
     const out = [];
     const re = /([\uE000\uE002])([^\uE001]*)\uE001/g;
     let last = 0, m;
-    const push = (t, l) => { if (!t.trim()) return; const p = out[out.length - 1]; if (p && p.lang === l) p.text += t; else out.push({ text: t, lang: l }); };
+    const push = (t, l) => {
+      const p = out[out.length - 1];
+      // Sadece noktalama/boşluk ise ayrı okunmasın ("virgül" demesin): önceki parçaya yapıştır
+      if (!/[\p{L}\p{N}]/u.test(t)) { if (p) p.text += t; return; }
+      if (p && p.lang === l) p.text += t; else out.push({ text: t, lang: l });
+    };
     while ((m = re.exec(text))) {
       push(text.slice(last, m.index), base);
       push(m[2], m[1] === "\uE002" || looksEnglish(m[2]) ? "en" : "tr");
