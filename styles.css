@@ -502,3 +502,8 @@ body { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (max-width: 520px) { .pet-heart { width: 72px; height: 66px; margin-left: -36px; font-size: 15px; padding-bottom: 10px; } }
 @media (prefers-reduced-motion: reduce) { .pet.show .pet-heart { animation-duration: 2.2s; transform: none; } }
+
+/* Üstteki baloncuklar (köpekler, asistan, menü) kaydırınca da görünür kalsın */
+.topbar { position: sticky; top: env(safe-area-inset-top, 0px); pointer-events: none; }
+.topbar .pet, .topbar .top-actions > * { pointer-events: auto; }
+.menu-panel { position: fixed; }

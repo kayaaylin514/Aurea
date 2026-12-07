@@ -142,6 +142,7 @@ function closeMenu() {
 menuBtn.addEventListener("click", (e) => {
   e.stopPropagation();
   if (!menuPanel.hidden) return closeMenu();
+  menuPanel.style.top = Math.round(menuBtn.getBoundingClientRect().bottom + 12) + "px";
   menuPanel.hidden = false;
   menuBtn.setAttribute("aria-expanded", "true");
   menuBtn.classList.add("open");
