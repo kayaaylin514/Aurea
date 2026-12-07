@@ -462,6 +462,8 @@ window.AureaRecipes = {
     el.steps.value = (d.steps || []).join("\n");
     el.notes.value = (d.notes || []).join("\n");
     if (Array.isArray(d.tags)) { formTags = [...d.tags]; renderTagPicker(); }
+    if (d.rating != null) { formRating = d.rating; renderRatingPicker(); }
+    if (stage === "rating") form.querySelector("#rating-picker, .rating-picker, .stars")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     if (stage === "tags") $("#tag-picker").scrollIntoView({ block: "nearest", behavior: "smooth" });
     const f = { name: "name", time: "time", serv: "servings", count: "ingredients", ing: "ingredients", steps: "steps", notes: "notes" }[stage];
     if (f && el[f]) {
@@ -475,7 +477,7 @@ window.AureaRecipes = {
   draftClose() { if (formDialog.open) formDialog.close(); },
   // Asistanla adım adım yazılan tarifi kaydeder (form kapalıysa)
   add(d) {
-    const r = { id: crypto.randomUUID(), name: d.name, emoji: "", tags: d.tags || [], rating: 0, time: d.time || null, servings: d.servings || null,
+    const r = { id: crypto.randomUUID(), name: d.name, emoji: "", tags: d.tags || [], rating: d.rating || 0, time: d.time || null, servings: d.servings || null,
       ingredients: d.ingredients || [], steps: d.steps || [], notes: (d.notes || "").trim(), photoPos: { x: 50, y: 50 } };
     recipes.unshift(r); saveRecipes(); renderRecipes();
     return r.id;

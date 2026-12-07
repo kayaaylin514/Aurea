@@ -1057,10 +1057,16 @@
   const rnClean = (x) => cap(x.replace(/^[\s,.:;-]+|[\s,;:-]+$/g, "").replace(/\s+/g, " ").trim());
   function recipeStart(s) {
     const name = s.replace(/(?:^|\s)(yeni|bir|tarif\S*|ekle\S*|oluştur\S*|yaz|gir|add|a|new|recipe|create|lütfen|please|adı|adında|isimli)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
-    const p = { kind: "recipeNew", stage: "name", d: { name: "", tags: null, time: null, servings: null, count: null, ingredients: [], steps: [], notes: [] } };
+    const p = { kind: "recipeNew", stage: "name", d: { name: "", tags: null, rating: null, time: null, servings: null, count: null, ingredients: [], steps: [], notes: [] } };
     if (G.AureaRecipes.draftOpen) p.form = G.AureaRecipes.draftOpen(); // tarif formu açılır, bilgiler gözünün önünde yazılır
     if (name) { p.d.name = rnTitle(rnClean(name)); p.stage = "tags"; rnSync(p); return rnKeep(p, T("ai.r.rnName", { name: N(p.d.name) }) + " " + rnAskTags()); }
     return rnKeep(p, T("ai.r.rnStart"));
+  }
+  // "dört yıldız", "5", "beş üzerinden dört" → 1–5
+  function rnStars(s) {
+    const x = s.replace(/(?:^|\s)(beş üzerinden|5 üzerinden|out of (5|five))(?=$|\s)/g, " ").replace(/(?:^|\s)(yıldız\S*|puan\S*|stars?|olsun|ver|veriyorum|verelim|tam)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
+    const v = x ? (x.split(" ").length <= 3 ? spokenNumber(x) : null) : null;
+    return v && v >= 1 && v <= 5 && Number.isInteger(v) ? v : null;
   }
   // Mevcut etiketlerden örnekler: "Mesela Çorba, Tatlı ya da Fit."
   function rnAskTags() {
@@ -1151,6 +1157,10 @@
       return T("ai.r.rnNoteAdded", { text: x });
     }
     if (/^(süreyi|süre|tarifin süresini|change the time|set the time|the time)/.test(s) && /(yap|olsun|değiştir|make|change|set)/.test(s)) { const t = rnDuration(s); if (t) { d.time = t; return T("ai.r.rnSetTime", { n: t }); } }
+    if (/^(puanı|puanını|puan|yıldızı|yıldız sayısını|tarifin puanını|change the rating|set the rating|rating)/.test(s) && /(yap|olsun|değiştir|ver|make|change|set)/.test(s)) {
+      const v = rnStars(s.replace(/(?:^|\s)(puanı|puanını|yıldızı|sayısını|tarifin|yap|değiştir|make|change|set|the|rating|to)(?=$|\s)/g, " "));
+      if (v) { d.rating = v; return T("ai.r.rnSetRating", { n: v }); }
+    }
     if (/^(porsiyonu|porsiyon sayısını|porsiyon|change the servings|set the servings|servings)/.test(s) && /(yap|olsun|değiştir|make|change|set)/.test(s)) { const v = spokenNumber(s); if (v) { d.servings = Math.round(v); return T("ai.r.rnSetServ", { n: d.servings }); } }
     if (/^(adını|adı|ismini|ismi|tarifin adını|tarifin adı|change the name|rename)/.test(s) && /(yap|olsun|değiştir|make|change|set)/.test(s)) {
       const x = rnClean(s.replace(/(?:^|\s)(tarifin|adını|adı|ismini|ismi|yap|olsun|değiştir|olarak|change|the|name|to|make|set)(?=$|\s)/g, " "));
@@ -1201,12 +1211,19 @@
         return rnKeep(p, T("ai.r.rnName", { name: N(d.name) }) + " " + rnAskTags());
       }
       case "tags": {
-        if (RN_SKIP.test(s) || /^(etiket yok|etiketsiz|no tags?|none)$/.test(s)) { d.tags = []; p.stage = "time"; return rnKeep(p, T("ai.r.rnNoTags") + " " + T("ai.r.rnAskTime")); }
+        if (RN_SKIP.test(s) || /^(etiket yok|etiketsiz|no tags?|none)$/.test(s)) { d.tags = []; p.stage = "rating"; return rnKeep(p, T("ai.r.rnNoTags") + " " + T("ai.r.rnAskRating")); }
         const got = rnTags(s);
         if (!got.length) return rnKeep(p, rnAskTags());
         d.tags = got.map((x) => x.tag);
-        p.stage = "time";
-        return rnKeep(p, T("ai.r.rnTags", { tags: joinList(got.map((x) => N(x.label) + (x.isNew ? " " + T("ai.r.rnNewTag") : ""))) }) + " " + T("ai.r.rnAskTime"));
+        p.stage = "rating";
+        return rnKeep(p, T("ai.r.rnTags", { tags: joinList(got.map((x) => N(x.label) + (x.isNew ? " " + T("ai.r.rnNewTag") : ""))) }) + " " + T("ai.r.rnAskRating"));
+      }
+      case "rating": {
+        if (RN_SKIP.test(s) || /^(puan yok|puansız|puanlamayalım|sonra puanlarım|no rating|later)$/.test(s)) { p.stage = "time"; return rnKeep(p, T("ai.r.rnNoRating") + " " + T("ai.r.rnAskTime")); }
+        const v = rnStars(s);
+        if (!v) return rnKeep(p, T("ai.r.rnRatingAgain"));
+        d.rating = v; p.stage = "time";
+        return rnKeep(p, T("ai.r.rnRating", { n: v }) + " " + T("ai.r.rnAskTime"));
       }
       case "time": {
         if (!RN_SKIP.test(s)) { const t = s.split(" ").length <= 7 ? rnDuration(s) : null; if (!t) return rnKeep(p, T("ai.r.rnTimeAgain")); d.time = t; }
@@ -1253,7 +1270,7 @@
             rnSync(p);
             G.AureaRecipes.draftSave().then((id) => { recipeCtx = { id, step: -1, at: Date.now() }; });
           } else {
-            const id = G.AureaRecipes.add({ name: d.name, tags: d.tags || [], time: d.time, servings: d.servings, ingredients: d.ingredients, steps: d.steps, notes: d.notes.join("\n") });
+            const id = G.AureaRecipes.add({ name: d.name, tags: d.tags || [], rating: d.rating || 0, time: d.time, servings: d.servings, ingredients: d.ingredients, steps: d.steps, notes: d.notes.join("\n") });
             G.AureaRecipes.open(id);
             recipeCtx = { id, step: -1, at: Date.now() };
           }
