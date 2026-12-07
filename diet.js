@@ -206,25 +206,6 @@
         ${isThisWeek ? "" : `<button class="btn-ghost d-today" data-week="0">${t("d.thisWeek")}</button>`}
       </div>
 
-      <section class="d-card">
-        <div class="d-head">
-          <h3>${t("d.list")}</h3>
-          <label class="btn-primary d-upload" for="diet-file">${t("d.upload")}</label>
-          <input id="diet-file" type="file" accept="image/*,application/pdf" multiple hidden />
-        </div>
-        <div class="d-files">
-          ${w.files.length ? w.files.map((f) => `
-            <div class="d-file" data-file="${f.id}">
-              <button class="d-thumb" data-open="${f.id}" aria-label="${esc(t("d.open", { name: f.name }))}">
-                ${f.type === "application/pdf" ? `<span class="d-pdf">PDF</span>` : `<img data-img="${f.id}" alt="" />`}
-              </button>
-              <div class="d-fname">${esc(f.name)}</div>
-              <button class="d-x" data-remove="${f.id}" aria-label="${t("delete")}">✕</button>
-            </div>`).join("")
-          : `<p class="d-empty">${t("d.emptyFiles")}</p>`}
-        </div>
-      </section>
-
       ${optionsCard(w, prevWeek)}
 
       <section class="d-card">
@@ -256,6 +237,25 @@
       <section class="d-card">
         <div class="d-head"><h3>${t("d.notes")}</h3></div>
         <textarea class="d-notes" data-notes rows="4" placeholder="${t("d.notesPlaceholder")}">${esc(w.notes || "")}</textarea>
+      </section>
+
+      <section class="d-card">
+        <div class="d-head">
+          <h3>${t("d.list")}</h3>
+          <label class="btn-primary d-upload" for="diet-file">${t("d.upload")}</label>
+          <input id="diet-file" type="file" accept="image/*,application/pdf" multiple hidden />
+        </div>
+        <div class="d-files">
+          ${w.files.length ? w.files.map((f) => `
+            <div class="d-file" data-file="${f.id}">
+              <button class="d-thumb" data-open="${f.id}" aria-label="${esc(t("d.open", { name: f.name }))}">
+                ${f.type === "application/pdf" ? `<span class="d-pdf">PDF</span>` : `<img data-img="${f.id}" alt="" />`}
+              </button>
+              <div class="d-fname">${esc(f.name)}</div>
+              <button class="d-x" data-remove="${f.id}" aria-label="${t("delete")}">✕</button>
+            </div>`).join("")
+          : `<p class="d-empty">${t("d.emptyFiles")}</p>`}
+        </div>
       </section>`;
 
     root.querySelectorAll("textarea").forEach(autoGrow);
