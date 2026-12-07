@@ -458,6 +458,16 @@ window.AureaRecipes = {
   list: () => recipes.map((r) => ({ id: r.id, name: r.name, ingredients: r.ingredients || [], steps: r.steps || [], time: r.time || null, servings: r.servings || null, notes: r.notes || "" })),
   open(id) { if (location.hash !== "#recipes") location.hash = "recipes"; openDetail(id, true); return !!openId; },
   current: () => (detail.open ? openId : null),
+  // Bir etiketi açar (tarifler sayfasında o etiket seçilir) ve tariflerin adlarını döndürür
+  showTag(tag) {
+    if (detail.open) detail.close();
+    if (location.hash !== "#recipes") location.hash = "recipes";
+    activeTag = tag;
+    $("#recipe-search").value = "";
+    renderRecipes();
+    $("#recipe-list").scrollIntoView({ block: "start", behavior: "smooth" });
+    return recipes.filter((r) => (r.tags || []).includes(tag)).map((r) => r.name);
+  },
   close() { if (detail.open) detail.close(); },
   // Asistanla yeni tarif: form gözünün önünde açılır ve söylediklerin canlı yazılır
   draftOpen() {
