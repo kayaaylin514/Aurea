@@ -568,6 +568,13 @@
       // anlaşılmadıysa normal komut gibi devam et
     }
 
+    // Açık tarifte malzeme işaretleme: "soğanları ekledim", "salçayı ve kıymayı koydum" → işaretlenir, üstü çizilir
+    if (G.AureaRecipes && G.AureaRecipes.checkIng && G.AureaRecipes.current()) { const r = ingCheckIntent(s); if (r) return r; }
+    // Tarifi düzenleme: (tarif açıkken) "değişiklik yap", "düzenle" · "mantı tarifini düzenle"
+    if (G.AureaRecipes && G.AureaRecipes.editOpen && /(değişiklik yap|değişiklik yapalım|değişiklik yapmak|değiştirmek istiyorum|düzenle|düzenleme yap|düzenleyelim|güncelle|edit|make changes|change (the|this) recipe)/.test(s)
+      && (G.AureaRecipes.current() || /(tarif|recipe)/.test(s))) { const r = recipeEditStart(s); if (r) return r; }
+    // Favori: "pizza poğaça tarifini beğen / favorilere ekle / sevdim / bayıldım" · "favorilerden çıkar"
+    if (G.AureaRecipes && G.AureaRecipes.setFav) { const r = favIntent(s); if (r) return r; }
     // Aylık vücut ölçüleri: "aylık vücut ölçülerini gireceğiz" → tarih, sonra her ölçü tek tek sorulur
     if (G.AureaWellness && G.AureaWellness.setMeasure &&
       (/(vücut ölçü|ölçülerimi|ölçüleri|ölçülerini|ölçü|ölçüm|body measurement|measurements)/.test(s) &&
@@ -582,6 +589,19 @@
     if (G.AureaPets && /(sev|okşa|okşar|öp|kucakla|sarıl|mama ver|love|pet|cuddle|hug|kiss)/.test(s)) {
       const PET_RE = [["Blacky", /(blacky|blacki|blaki|bleki|blekki|blakı|blak|black)/], ["Efe", /(?:^|\s)efe\S*/], ["Cesur", /(?:^|\s)cesur\S*/], ["Luna", /(?:^|\s)luna\S*/]];
       let who = PET_RE.filter(([, re]) => re.test(s)).map(([n]) => n);
+      // "birinci köpeği sev", "birinci ve üçüncü köpeği sev", "2. köpeği sev", "sonuncuyu sev"
+      if (!who.length) {
+        const names = G.AureaPets.names();
+        const ORD = [[/(?:^|\s)(ilk|birinci\S*|1\.|first)(?=$|\s|,)/, 0], [/(?:^|\s)(ikinci\S*|2\.|second)(?=$|\s|,)/, 1], [/(?:^|\s)(üçüncü\S*|3\.|third)(?=$|\s|,)/, 2],
+          [/(?:^|\s)(dördüncü\S*|4\.|fourth)(?=$|\s|,)/, 3], [/(?:^|\s)(beşinci\S*|5\.|fifth)(?=$|\s|,)/, 4], [/(?:^|\s)(son|sonuncu\S*|last)(?=$|\s|,)/, names.length - 1]];
+        who = ORD.filter(([re]) => re.test(s)).map(([, i]) => names[i]).filter(Boolean);
+        // "bir ve üç numaralı köpeği sev", "1 ve 3. köpek"
+        if (!who.length && /(köpe|kuçu|dog|numara)/.test(s)) {
+          const NUMS = { bir: 0, iki: 1, "üç": 2, "dört": 3, "beş": 4, "1": 0, "2": 1, "3": 2, "4": 3, "5": 4 };
+          who = [...s.matchAll(/(?:^|\s)(bir|iki|üç|dört|beş|[1-5])\.?(?=$|\s|,)/g)].map((m) => names[NUMS[m[1]]]).filter(Boolean);
+        }
+        who = [...new Set(who)];
+      }
       if (!who.length && /(hepsini|hepsi|köpekleri|köpeklerimi|kuçu|all of them|the dogs|my dogs|everyone)/.test(s)) who = G.AureaPets.names();
       if (who.length) {
         who.forEach((n, i) => setTimeout(() => G.AureaPets.love(n), i * 350));
@@ -1414,7 +1434,7 @@
     for (const st of new Set([pw, soft(pw)])) {
       if (!tok.startsWith(st)) continue;
       const suf = tok.slice(st.length);
-      if (pw.length <= 2 ? /^(y?[uiea]|yu|nu|ya|ye|la|le|yla|yle|da|de|dan|den|nun|yun)$/.test(suf) : suf.length <= 5 && /^[aeiouyndlstkcgm]*$/.test(suf)) return true;
+      if (pw.length <= 2 ? /^(y?[uiea]|yu|nu|ya|ye|la|le|yla|yle|da|de|dan|den|nun|yun)$/.test(suf) : suf.length <= 6 && /^[aeiouyndlstkcgmr]*$/.test(suf)) return true;
     }
     return false;
   }
@@ -1524,7 +1544,7 @@
   const RN_UNDO = /^(geri al|sonuncuyu sil|sonuncusunu sil|son(uncu)? (malzemeyi|adımı|notu) sil|undo|delete the last one)$/;
   const ORD_N = { ilk: 1, birinci: 1, ikinci: 2, "üçüncü": 3, "dördüncü": 4, "beşinci": 5, "altıncı": 6, yedinci: 7, sekizinci: 8, dokuzuncu: 9, onuncu: 10, first: 1, second: 2, third: 3, fourth: 4, fifth: 5 };
   const rnKeep = (p, reply) => { pending = p; return { reply, hold: true }; };
-  const rnTitle = (x) => x.split(" ").map((w) => (w ? w.charAt(0).toLocaleUpperCase(en() ? "en" : "tr") + w.slice(1) : w)).join(" ");
+  const rnTitle = (x) => x.split(" ").map((w) => w.replace(/^([("'“]*)(\S)/, (_, a, c) => a + c.toLocaleUpperCase(en() ? "en" : "tr"))).join(" ");
   // Malzemelerde yazıyla söylenen sayılar rakam olur: "iki su bardağı un" → "2 su bardağı un", "bir buçuk" → "1,5", "yarım" → "1/2", "iki üç diş" → "2-3 diş"
   const ING_U = { "sıfır": 0, bir: 1, iki: 2, "üç": 3, "dört": 4, "beş": 5, "altı": 6, yedi: 7, sekiz: 8, dokuz: 9 };
   const ING_T = { on: 10, yirmi: 20, otuz: 30, "kırk": 40, elli: 50, "altmış": 60, "yetmiş": 70, seksen: 80, doksan: 90 };
@@ -1691,7 +1711,7 @@
     if (v == null) return null;
     return /^\d+([.,]\d+)?$/.test(rest) || !/\d/.test(rest) ? v : null;
   }
-  const rnSync = (p) => { if (p.form && G.AureaRecipes.draftSet) G.AureaRecipes.draftSet(p.d, p.stage); };
+  const rnSync = (p) => { if (p.form && G.AureaRecipes.draftSet) G.AureaRecipes.draftSet(p.d, p.scroll || p.stage); };
   function recipeStep(p, s) {
     const r = recipeStep0(p, s);
     if (pending === p) rnSync(p);
@@ -1699,7 +1719,8 @@
   }
   function recipeStep0(p, s) {
     const d = p.d;
-    if (RN_CANCEL.test(s)) { if (p.form) G.AureaRecipes.draftClose(); return { reply: T("ai.r.rnCancelled") }; }
+    if (RN_CANCEL.test(s)) { if (p.form) G.AureaRecipes.draftClose(); if (p.editId) G.AureaRecipes.open(p.editId); return { reply: T(p.editId ? "ai.r.reCancelled" : "ai.r.rnCancelled") }; }
+    if (p.stage === "edit") { const e = rnEdit(p, s); return e ? rnKeep(p, e + " " + T("ai.r.reMore")) : recipeEditStep(p, s); }
     // Ekleme/düzeltme komutları (malzemeler sorulmaya başladıktan sonra her yerde)
     if (p.stage !== "name") {
       const e = rnEdit(p, s);
@@ -1852,6 +1873,173 @@
     const same = all.filter(([, sc]) => sc >= topSc - 0.02).map(([r]) => r);
     if (same.length > 1) top = { many: same };
     return top;
+  }
+  // ---------- açık tarifte malzeme işaretleme ----------
+  function ingCore(line) {
+    const ws = fold(String(line).replace(/\(.*?\)/g, " ")).replace(/[^a-z0-9/.,½¼¾ ]/g, " ").split(/\s+/).filter(Boolean);
+    while (ws.length > 1 && UNIT_RE.test(ws[0])) ws.shift();
+    return ws.filter((w) => !/^(ve|ile|veya|ya|da|de|icin|olarak|istege|bagli)$/.test(w) && !/^[\d/.,½¼¾]+$/.test(w));
+  }
+  const ingWordHit = (q, c) => q === c || (c.length >= 2 && stemHit(q, c)) || (q.length >= 4 && c.length >= 4 && wordMatch(q, c));
+  // Malzeme listesinde en iyi uyan satır (sıra numarası) ya da -1
+  function ingFind(q, ings, prefer) {
+    const qw = fold(q).split(/\s+/).filter((w) => w.length >= 2 && !FILLER.has(w));
+    if (!qw.length) return -1;
+    let best = -1, bs = 0;
+    ings.forEach((line, i) => {
+      const core = ingCore(line);
+      if (!core.length) return;
+      const hit = core.filter((c) => qw.some((w) => ingWordHit(w, c))).length;
+      if (!hit) return;
+      const sc = hit / core.length + (prefer && prefer(i) ? 0.01 : 0);
+      if (sc > bs) { bs = sc; best = i; }
+    });
+    return best;
+  }
+  const ING_DONE = /(ekledim|ekledik|koydum|koyduk|kattım|kattık|attım|ilave ettim|doğradım|hazırladım|kullandım|eklendi|kondu|işaretle\S*|tamamdır|added|put in|used|check off|mark)/;
+  const ING_UNDO = /(eklemedim|koymadım|katmadım|işaretini kaldır|işareti kaldır|işaretleri kaldır|geri al|unmark|uncheck|didn't add|not yet)/;
+  function ingCheckIntent(s) {
+    const undo = ING_UNDO.test(s);
+    if (!undo && !ING_DONE.test(s)) return null;
+    const r = G.AureaRecipes.list().find((x) => x.id === G.AureaRecipes.current());
+    if (!r) return null;
+    const ings = r.ingredients.filter((x) => !(x.length <= 45 && /:$/.test(x))); // alt başlıklar hariç
+    if (!ings.length) return null;
+    const state = G.AureaRecipes.ingChecked();
+    if (/(hepsini|hepsi|tümünü|bütün malzemeleri|tüm malzemeleri|all of them|everything)/.test(s)) {
+      ings.forEach((_, i) => G.AureaRecipes.checkIng(i, !undo));
+      return { reply: T(undo ? "ai.r.ingAllOff" : "ai.r.ingAllOn") };
+    }
+    const q = s.replace(/[?.!']/g, " ").replace(new RegExp(ING_DONE.source + "|" + ING_UNDO.source, "g"), " ")
+      .replace(/(?:^|\s)(de|da|tavaya|tencereye|kaba|kâseye|kaseye|içine|üstüne|şimdi|artık|ben|bunu|onu|of|the|i|and|have|just)(?=$|\s)/g, " ");
+    const got = [];
+    for (const part of q.split(/,|\s+ve\s+|\s+ile\s+|\s+and\s+/)) {
+      const i = ingFind(part, ings, (k) => (undo ? state[k] : !state[k]));
+      if (i >= 0 && !got.includes(i)) got.push(i);
+    }
+    if (!got.length) return null;
+    got.forEach((i) => G.AureaRecipes.checkIng(i, !undo));
+    const names = got.map((i) => N(ingCore(ings[i]).length ? ings[i] : ings[i]));
+    return { reply: T(undo ? "ai.r.ingOff" : "ai.r.ingOn", { items: joinList(names) }) };
+  }
+
+  // ---------- var olan tarifi düzenleme ----------
+  function recipeEditStart(s) {
+    let id = G.AureaRecipes.current();
+    const q = s.replace(/[?.!,']/g, " ").replace(/(?:^|\s)(tarif\S*|değişiklik|yap\S*|değiştir\S*|düzenle\S*|düzenleme|güncelle\S*|istiyorum|bu|şu|bir|lütfen|edit|make|changes|change|the|this|recipe|please)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
+    if (q) { const r = findRecipe(q, true) || findRecipe(q); if (r && !r.many) id = r.id; else if (!id) return null; }
+    const r = id && G.AureaRecipes.get(id);
+    if (!r) return null;
+    const d = { name: r.name, tags: r.tags, rating: r.rating, time: r.time, servings: r.servings, count: null,
+      ingredients: r.ingredients, steps: r.steps, notes: r.notes ? r.notes.split("\n").filter((x) => x.trim()) : [] };
+    const p = { kind: "recipeNew", stage: "edit", d, editId: id, form: G.AureaRecipes.editOpen(id) };
+    return rnKeep(p, T("ai.r.reStart", { name: N(r.name) }));
+  }
+  const RE_SEC = [["steps", /(yapılış\S*|(?:^|\s)adım\S*|steps?)/], ["ing", /(malzeme\S*|ingredients?)/], ["notes", /((?:^|\s)not(?:lar|u|a|lara|larda|ları|larını|lardan|tan)?(?=$|\s)|notes?)/],
+    ["tags", /(etiket\S*|tags?)/], ["rating", /(puan\S*|yıldız\S*|rating|stars?)/], ["time", /(süre\S*|time)/], ["serv", /(porsiyon\S*|servings?)/], ["name", /((?:^|\s)(adı|adını|ismi|ismini|isim|başlığı|başlık)(?=$|\s)|name|title)/]];
+  const RE_VERB = /(?:^|\s)(değiştir\S*|düzenle\S*|güncelle\S*|yap|yapalım|olsun|olarak|kısmı\S*|bölümü\S*|tarifin|change|edit|update|set|make|the|to)(?=$|\s)/g;
+  const RE_SAVE = /^(kaydet|kaydedelim|kaydedebilirsin|bitti|bu kadar|tamam|tamam kaydet|hepsi bu|evet|evet kaydet|tamamdır|save|done|that's it|that's all|yes)$/;
+  function listEdit(p, sec, s) {
+    const d = p.d, arr = sec === "ing" ? d.ingredients : sec === "steps" ? d.steps : d.notes;
+    const fix = (x) => (sec === "ing" ? rnClean(ingDigits(x)) : sec === "steps" ? rnClean(autoComma(x, d.ingredients)) : rnClean(x));
+    const find = (x) => (sec === "ing" ? ingFind(x, arr) : arr.indexOf((best(x, arr.map((t) => ({ text: t }))) || {}).text));
+    const label = T("ai.r.reSec." + sec);
+    // sıra: "3. adım", "ikinci malzeme", "son not"
+    let idx = -1;
+    const pm = s.match(/(\d+)\s*\.?\s*(madde|adım|malzeme|not|satır)\S*/);
+    const om = s.match(new RegExp("(?:^|\\s)(" + Object.keys(ORD_N).join("|") + "|son|sonuncu)\\s+(madde|adım|malzeme|not|satır)\\S*"));
+    if (pm) idx = +pm[1] - 1; else if (om) idx = /^son/.test(om[1]) ? arr.length - 1 : ORD_N[om[1]] - 1;
+    const clean = (x) => x.replace(/(\d+)\s*\.?\s*(madde|adım|malzeme|not|satır)\S*/g, " ").replace(new RegExp("(?:^|\\s)(" + Object.keys(ORD_N).join("|") + "|son|sonuncu)\\s+(madde|adım|malzeme|not|satır)\\S*", "g"), " ")
+      .replace(RE_SEC.find(([k]) => k === sec)[1], " ").replace(RE_VERB, " ").replace(/\s+/g, " ").trim();
+    // silme
+    if (/(?:^|\s)\S*(sil|çıkar|kaldır|remove|delete)\S*(?=$|\s)/.test(s)) {
+      const x = clean(s.replace(/(?:^|\s)\S*(sil|çıkar|kaldır|remove|delete)\S*(?=$|\s)/g, " "));
+      const i = idx >= 0 ? idx : x ? find(x) : -1;
+      if (i < 0 || i >= arr.length) return T("ai.r.reNotFound", { sec: label });
+      const [gone] = arr.splice(i, 1);
+      return T("ai.r.reRemoved", { item: N(gone.replace(/[.!]+$/, "")), sec: label });
+    }
+    // değiştirme: "tuz yerine deniz tuzu yaz", "3. adımı fırını 200 dereceye ısıt yap"
+    const ym = s.match(/^(.*?)\s+yerine\s+(.+?)(?:\s+(yaz|koy|olsun|yap|kullan))?$/);
+    if (ym) {
+      const q = clean(ym[1]);
+      const i = idx >= 0 ? idx : find(q);
+      if (i < 0 || i >= arr.length) return T("ai.r.reNotFound", { sec: label });
+      // "Tuz, karabiber, kimyon" satırında sadece tuz değişsin
+      const parts = sec === "ing" && idx < 0 ? arr[i].split(/,\s*|\s+ve\s+/) : null;
+      if (parts && parts.length > 1) {
+        const k = ingFind(q, parts);
+        if (k >= 0) {
+          const old = parts[k]; const nw = fix(ym[2]);
+          parts[k] = k ? nw.charAt(0).toLocaleLowerCase("tr") + nw.slice(1) : nw;
+          arr[i] = parts.join(", ");
+          return T("ai.r.reReplaced", { old: N(old.replace(/[.!]+$/, "")), item: N(parts[k]) });
+        }
+      }
+      const old = arr[i]; arr[i] = fix(ym[2]);
+      return T("ai.r.reReplaced", { old: N(old.replace(/[.!]+$/, "")), item: N(arr[i]) });
+    }
+    if (idx >= 0 && /(yap|olsun|değiştir|yaz|make|set|change)$/.test(s)) {
+      const x = clean(s.replace(/\s+(yap|olsun|değiştir|yaz|make|set|change)$/, ""));
+      if (!x || idx >= arr.length) return T("ai.r.reNotFound", { sec: label });
+      const old = arr[idx]; arr[idx] = fix(x);
+      return T("ai.r.reReplaced", { old: N(old.replace(/[.!]+$/, "")), item: N(arr[idx]) });
+    }
+    // ekleme (varsayılan)
+    const x = clean(s.replace(/\s+(ekle|ekleyelim|ekler misin|yaz|add)$/, "").replace(/^(add)\s+/, ""));
+    if (!x) return null;
+    const xs = (sec === "steps" ? multiSteps(x) : multi(x)) || [x];
+    const at = idx >= 0 ? Math.min(idx, arr.length) : arr.length;
+    arr.splice(at, 0, ...xs.map(fix));
+    return T("ai.r.reAdded", { items: joinList(xs.map((y) => N(fix(y)))), sec: label });
+  }
+  function recipeEditStep(p, s) {
+    const d = p.d;
+    if (RE_SAVE.test(s)) {
+      if (p.form && G.AureaRecipes.formOpen()) G.AureaRecipes.draftSave().then((id) => { recipeCtx = { id, step: -1, at: Date.now() }; });
+      return { reply: T("ai.r.reSaved", { name: N(d.name) }) };
+    }
+    const hit = RE_SEC.find(([, re]) => re.test(s));
+    const sec = hit ? hit[0] : p.sub;
+    const rest = hit ? s.replace(hit[1], " ").replace(RE_VERB, " ").replace(/\s+/g, " ").trim() : s;
+    // Sadece bölüm adı: "malzemeler", "süreyi değiştir" → o bölüm için sorulur
+    if (hit && !rest) { p.sub = sec; p.scroll = sec; return rnKeep(p, T("ai.r.reAsk." + sec)); }
+    if (!sec) return rnKeep(p, T("ai.r.reHelp"));
+    p.sub = sec; p.scroll = sec;
+    let msg = null;
+    if (sec === "name") { const x = rnClean(rest); if (x) { d.name = rnTitle(x); msg = T("ai.r.rnSetName", { name: N(d.name) }); } }
+    else if (sec === "time") { const t = rnDuration(rest); if (t) { d.time = t; msg = T("ai.r.rnSetTime", { n: t }); } }
+    else if (sec === "serv") { const v = rnNum(rest); if (v && v <= 100) { d.servings = Math.round(v); msg = T("ai.r.rnSetServ", { n: d.servings }); } }
+    else if (sec === "rating") { const v = rnStars(rest); if (v) { d.rating = v; msg = T("ai.r.rnSetRating", { n: v }); } }
+    else if (sec === "tags") {
+      const del = /(?:^|\s)\S*(sil|çıkar|kaldır|remove|delete)\S*(?=$|\s)/.test(rest);
+      const add = /(ekle|add)$/.test(rest);
+      const got = rnTags(rest.replace(/(?:^|\s)\S*(sil|çıkar|kaldır|remove|delete|ekle|add)\S*(?=$|\s)/g, " ").trim().toLocaleLowerCase("tr"));
+      if (got.length) {
+        const keys = got.map((x) => x.tag);
+        if (del) d.tags = (d.tags || []).filter((x) => !keys.includes(x));
+        else if (add) d.tags = [...new Set([...(d.tags || []), ...keys])];
+        else d.tags = [...new Set([...(d.tags || []).filter((x) => x === "Fav"), ...keys])];
+        msg = T(del ? "ai.r.reTagsDel" : "ai.r.reTagsSet", { tags: joinList(got.map((x) => N(x.label))) });
+      }
+    }
+    else msg = listEdit(p, sec, s);
+    if (!msg) return rnKeep(p, T("ai.r.reAsk." + sec));
+    return rnKeep(p, msg + " " + T("ai.r.reMore"));
+  }
+  const FAV_OFF = /(favori\S* (çıkar|kaldır|sil)\S*|fav\S* (çıkar|kaldır|sil)\S*|favorilerden|favoriden|beğenmedim|sevmedim|beğeniyi kaldır|kalbi kaldır|unfavorite|unlike|remove from favou?rites)/;
+  const FAV_ON = /(beğen\S*|sevdim|çok sevdim|bayıldım|favori\S*|favla|(?:^|\s)fav\S*|kalp\S* (at|koy|ekle)|like|love|loved|favou?rite)/;
+  function favIntent(s) {
+    const off = FAV_OFF.test(s) || (/(?:^|\s)\S*(çıkar|kaldır|sil)\S*(?=$|\s)/.test(s) && /(fav|beğen)/.test(s));
+    if (!off && !FAV_ON.test(s)) return null;
+    const q = s.replace(/[?.!,']/g, " ").replace(/(?:^|\s)(tarif\S*|beğen\S*|sev\S*|bayıldım|favori\S*|fav\S*|etiket\S*|ekle\S*|çıkar\S*|kaldır\S*|sil\S*|kalp\S*|at|koy|bunu|bu|şu|onu|çok|gerçekten|lütfen|ben|i|the|this|recipe|like|love|loved|favou?rites?|add|to|remove|from|unlike|unfavorite|please|really|it)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
+    let r = null;
+    if (q) { const x = findRecipe(q, true); if (x && !x.many) r = x; }
+    if (!r && !q && G.AureaRecipes.current()) r = G.AureaRecipes.list().find((x) => x.id === G.AureaRecipes.current());
+    if (!r) return null;
+    const res = G.AureaRecipes.setFav(r.id, !off);
+    if (!res) return null;
+    return { reply: T(off ? (res.changed ? "ai.r.favOff" : "ai.r.favAlreadyOff") : (res.changed ? "ai.r.favOn" : "ai.r.favAlready"), { name: N(r.name), fav: N(res.label) }) };
   }
   function recipeDel(s) {
     const q = s.replace(/[?.!,']/g, " ").replace(/(?:^|\s)(tarif\S*|sil\S*|kaldır\S*|recipe|delete|remove|the|lütfen|please|bu|şu|benim|my|from|recipes)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();

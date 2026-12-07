@@ -469,6 +469,38 @@ window.AureaRecipes = {
     return recipes.filter((r) => (r.tags || []).includes(tag)).map((r) => r.name);
   },
   close() { if (detail.open) detail.close(); },
+  // Tarifin tüm bilgileri (asistanla düzenleme için)
+  get(id) { const r = recipes.find((x) => x.id === id); return r ? { id: r.id, name: r.name, tags: [...(r.tags || [])], rating: r.rating || 0, time: r.time || null, servings: r.servings || null,
+    ingredients: [...(r.ingredients || [])], steps: [...(r.steps || [])], notes: r.notes || "" } : null; },
+  // Açık kartta malzemeyi işaretle / işareti kaldır (i: alt başlıklar hariç sıra)
+  checkIng(i, on = true) {
+    if (!detail.open) return false;
+    const cb = detail.querySelectorAll(".ingredients li:not(.sub) input")[i];
+    if (!cb) return false;
+    cb.checked = on; cb.parentElement.classList.toggle("done", on);
+    cb.parentElement.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    return true;
+  },
+  ingChecked: () => (detail.open ? [...detail.querySelectorAll(".ingredients li:not(.sub) input")].map((x) => x.checked) : []),
+  // Var olan tarifi düzenleme formunda açar (asistan değişiklikleri gözünün önünde yazar)
+  editOpen(id) {
+    const r = recipes.find((x) => x.id === id); if (!r) return false;
+    if (location.hash !== "#recipes") location.hash = "recipes";
+    if (detail.open) detail.close();
+    openForm(r, true);
+    return formDialog.open;
+  },
+  formOpen: () => formDialog.open,
+  // Favori: "pizza poğaça tarifini beğendim" → Fav etiketi eklenir/çıkarılır
+  setFav(id, on) {
+    const r = recipes.find((x) => x.id === id); if (!r) return null;
+    const had = (r.tags || []).includes(FAV);
+    if (on && !had) r.tags = [...(r.tags || []), FAV];
+    if (!on && had) r.tags = r.tags.filter((x) => x !== FAV);
+    saveRecipes(); renderRecipes();
+    if (detail.open && openId === id) openDetail(id, detail.classList.contains("float"));
+    return { changed: on !== had, label: tagLabel(FAV) };
+  },
   // Asistan: tarifi sil (onayı asistan sorar)
   remove(id) {
     const r = recipes.find((x) => x.id === id); if (!r) return false;
