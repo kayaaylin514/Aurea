@@ -568,6 +568,8 @@
       // anlaşılmadıysa normal komut gibi devam et
     }
 
+    // Açık tarif hakkında soru: "patates var mı", "kaç tane havuç", "fırın kaç derece / hangi ayarda"
+    if (G.AureaRecipes && G.AureaRecipes.get) { const r = recipeQA(s); if (r) return r; }
     // Açık tarifte malzeme işaretleme: "soğanları ekledim", "salçayı ve kıymayı koydum" → işaretlenir, üstü çizilir
     if (G.AureaRecipes && G.AureaRecipes.checkIng && G.AureaRecipes.current()) { const r = ingCheckIntent(s); if (r) return r; }
     // Tarifi düzenleme: (tarif açıkken) "değişiklik yap", "düzenle" · "mantı tarifini düzenle"
@@ -1875,15 +1877,16 @@
     return top;
   }
   // ---------- açık tarifte malzeme işaretleme ----------
+  const UNIT_F = /^(bardagi|kasigi|kasik|cay|fincani|avuc|dis|bag|kup|cup)$/; // UNIT_RE'nin ascii (fold) hâlleri
   function ingCore(line) {
     const ws = fold(String(line).replace(/\(.*?\)/g, " ")).replace(/[^a-z0-9/.,½¼¾ ]/g, " ").split(/\s+/).filter(Boolean);
-    while (ws.length > 1 && UNIT_RE.test(ws[0])) ws.shift();
+    while (ws.length > 1 && (UNIT_RE.test(ws[0]) || UNIT_F.test(ws[0]))) ws.shift();
     return ws.filter((w) => !/^(ve|ile|veya|ya|da|de|icin|olarak|istege|bagli)$/.test(w) && !/^[\d/.,½¼¾]+$/.test(w));
   }
   const ingWordHit = (q, c) => q === c || (c.length >= 2 && stemHit(q, c)) || (q.length >= 4 && c.length >= 4 && wordMatch(q, c));
   // Malzeme listesinde en iyi uyan satır (sıra numarası) ya da -1
   function ingFind(q, ings, prefer) {
-    const qw = fold(q).split(/\s+/).filter((w) => w.length >= 2 && !FILLER.has(w));
+    const qw = fold(q).split(/\s+/).filter((w) => w.length >= 2 && (w === "su" || !FILLER.has(w)));
     if (!qw.length) return -1;
     let best = -1, bs = 0;
     ings.forEach((line, i) => {
@@ -1921,6 +1924,51 @@
     got.forEach((i) => G.AureaRecipes.checkIng(i, !undo));
     const names = got.map((i) => N(ingCore(ings[i]).length ? ings[i] : ings[i]));
     return { reply: T(undo ? "ai.r.ingOff" : "ai.r.ingOn", { items: joinList(names) }) };
+  }
+
+  // ---------- açık tarif hakkında sorular ----------
+  function qaRecipe() {
+    // Kart açıksa o tarif; kapalıysa tarifler sayfasındayken son açılan tarif
+    const id = G.AureaRecipes.current() || (recipeCtx && (G.location.hash || "") === "#recipes" && Date.now() - recipeCtx.at < 3 * 3600e3 ? recipeCtx.id : null);
+    return id ? G.AureaRecipes.get(id) : null;
+  }
+  const OVEN_MODES = ["alt üst ısıtma", "alt-üst ısıtma", "alt üst", "alt-üst", "üst ısıtma", "alt ısıtma", "turbo", "fanlı", "fan ayarı", "fan", "yelpaze", "ızgara", "grill", "konveksiyon", "statik", "üst ızgara", "top and bottom", "fan forced", "convection"];
+  function recipeQA(s) {
+    const oven = /(fırın|oven|airfryer|air fryer|ayrfrayır|hava fritöz)/.test(s) && /(derece|ayar|kaç|hangi|mod|ısı|sıcaklık|temperature|setting|degrees?|how hot|mode)/.test(s);
+    const has = /(var mı|varmı|var mi|giriyor mu|kullanılıyor mu|kullanıyor mu|kullanılacak mı|içinde .* var|koyuluyor mu|is there|are there|does it (have|use|contain))/.test(s);
+    const amount = /(kaç|ne kadar|how much|how many)/.test(s) && !/(porsiyon|kişilik|süre|sürer|sürüyor|dakika|saat|derece|malzeme|adım|yıldız|puan|kalori|servings?|minutes?|steps?|ingredients|stars?)/.test(s);
+    if (!oven && !has && !amount) return null;
+    const r = qaRecipe();
+    if (!r) return null;
+    const lines = [...r.steps, ...(r.notes ? r.notes.split("\n") : [])];
+    if (oven) {
+      const hits = lines.filter((x) => /(fırın|oven|airfryer|air fryer|°|derece|degrees)/i.test(x));
+      const txt = hits.join(" ");
+      const dm = txt.match(/(\d{2,3})\s*(?:-|–|ile)?\s*(?:\d{2,3})?\s*(?:°\s*[cC]?|derece|degrees?)/);
+      const deg = dm ? dm[0].replace(/\s*(°\s*[cC]?|derece|degrees?)$/, "").replace(/\s+/g, " ").trim() : null;
+      const low = lower(txt);
+      const mode = OVEN_MODES.find((m) => low.includes(m)) || null;
+      const wantDeg = /(derece|kaç|ısı|sıcaklık|temperature|degrees?|how hot)/.test(s), wantMode = /(ayar|(?:^|\s)mod|setting|mode)/.test(s) || (/hangi/.test(s) && !/hangi derece/.test(s));
+      if (!deg && !mode) return { reply: T("ai.r.ovenNone", { name: N(r.name) }) };
+      if (wantDeg && wantMode || (!wantDeg && !wantMode)) {
+        if (deg && mode) return { reply: T("ai.r.ovenBoth", { deg, mode }) };
+        return { reply: deg ? T("ai.r.ovenNoMode", { deg }) : T("ai.r.ovenNoDeg", { mode }) };
+      }
+      if (wantMode) return { reply: mode ? T("ai.r.ovenMode", { mode }) + (deg ? " " + T("ai.r.ovenDegToo", { deg }) : "") : T("ai.r.ovenModeNone") + (deg ? " " + T("ai.r.ovenDegToo", { deg }) : "") };
+      return { reply: deg ? T("ai.r.ovenDeg", { deg }) + (mode ? " " + T("ai.r.ovenModeToo", { mode }) : "") : T("ai.r.ovenDegNone") + (mode ? " " + T("ai.r.ovenModeToo", { mode }) : "") };
+    }
+    const ings = r.ingredients.filter((x) => !(x.length <= 45 && /:$/.test(x)));
+    const q = s.replace(/[?.!,']/g, " ").replace(/(?:^|\s)(bu|şu|tarif\S*|içinde\S*|içine|var|mı|mi|mu|mü|varmı|kaç|tane|adet|ne|kadar|olacak|olucak|olcak|gerekiyor|gerek|lazım|koyacağım|koyucam|koyuyoruz|koyulacak|kullanacağım|kullanıcam|kullanılacak|kullanılıyor|kullanıyor|giriyor|koyuluyor|miktar\S*|how|much|many|is|are|there|any|does|it|have|use|contain|in|this|recipe|the|of|do|i|need)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
+    if (!q) return null;
+    const i = ingFind(q, ings);
+    const what = N(q);
+    if (has) {
+      if (i >= 0) return { reply: T("ai.r.qaHasYes", { item: N(ings[i]) }) };
+      const st = r.steps.find((x) => fold(x).split(/\s+/).some((w) => q.split(" ").some((y) => fold(y).length >= 3 && stemHit(w.replace(/[^a-z0-9]/g, ""), fold(y)))));
+      return { reply: st ? T("ai.r.qaInSteps", { item: what, step: st }) : T("ai.r.qaHasNo", { item: what }) };
+    }
+    if (i < 0) return { reply: T("ai.r.qaHasNo", { item: what }) };
+    return { reply: /\d|yarım|çeyrek|bir|iki|üç/.test(lower(ings[i])) ? T("ai.r.qaAmount", { item: N(ings[i]) }) : T("ai.r.qaNoAmount", { item: N(ings[i]) }) };
   }
 
   // ---------- var olan tarifi düzenleme ----------
