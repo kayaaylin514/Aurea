@@ -53,13 +53,37 @@
       setForm.elements.listen.checked = !!cfg.listen;
       setForm.elements.listen.disabled = !SR;
       setForm.elements.lang.value = cfg.lang || "";
+      fillVoices(true);
       panel.querySelector(".ai-siri-url").textContent = location.origin + location.pathname + "#listen";
     }
+  });
+  // Ses seçimi: cihazdaki sesler listelenir, "Dinle" ile denenir
+  function fillVoices(fromCfg) {
+    if (!canSpeak) { setForm.querySelectorAll(".ai-voice").forEach((el) => (el.hidden = true)); return; }
+    [["tr", "voiceTr"], ["en", "voiceEn"]].forEach(([lang, key]) => {
+      const sel = setForm.elements[key];
+      const cur = fromCfg || !sel.dataset.filled ? cfg[key] || "" : sel.value;
+      const label = (v) => v.name + (/(premium)/i.test(v.voiceURI) ? " ★★" : /(enhanced)/i.test(v.voiceURI) ? " ★" : "") +
+        (lang === "en" ? " (" + v.lang.replace("_", "-").split("-")[1] + ")" : "");
+      sel.innerHTML = `<option value="">${esc(t("ai.voiceAuto"))}</option>` +
+        voicesFor(lang).map((v) => `<option value="${esc(v.voiceURI)}">${esc(label(v))}</option>`).join("");
+      sel.value = cur; if (sel.value !== cur) sel.value = "";
+      sel.dataset.filled = "1";
+    });
+  }
+  if (canSpeak) speechSynthesis.addEventListener?.("voiceschanged", () => { if (!setForm.hidden) fillVoices(); });
+  setForm.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-try]"); if (!b) return;
+    const lang = b.dataset.try, key = lang === "en" ? "voiceEn" : "voiceTr";
+    const keep = cfg[key]; cfg[key] = setForm.elements[key].value; // kaydetmeden dene
+    speechSynthesis.cancel();
+    speakOne(I18N.tl(lang, "ai.sample." + lang), lang).then(() => { cfg[key] = keep; });
   });
   setForm.addEventListener("submit", (e) => {
     e.preventDefault();
     cfg.listen = !!setForm.elements.listen.checked;
     setLang(setForm.elements.lang.value);
+    cfg.voiceTr = setForm.elements.voiceTr.value; cfg.voiceEn = setForm.elements.voiceEn.value; saveCfg();
     if (mode !== "off" && !busy) startRec();
     setForm.hidden = true;
     if (cfg.listen) startWake(); else if (mode === "wake") stopListening();
@@ -102,8 +126,19 @@
     push(text.slice(last), base);
     return out;
   }
+  // Şaka/efekt sesleri listede çıkmasın
+  const NOVELTY = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy|Grandma|Grandpa|Rocko|Eddy|Flo|Reed|Sandy|Shelley)$/;
+  function voicesFor(lang) {
+    const seen = new Set();
+    return speechSynthesis.getVoices()
+      .filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith(lang) && !(lang === "en" && NOVELTY.test(v.name)))
+      .filter((v) => (seen.has(v.voiceURI) ? false : seen.add(v.voiceURI)));
+  }
   function pickVoice(lang) {
-    const vs = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith(lang));
+    const vs = voicesFor(lang);
+    const chosen = cfg[lang === "en" ? "voiceEn" : "voiceTr"];
+    const c = chosen && vs.find((v) => v.voiceURI === chosen);
+    if (c) return c;
     return vs.find((v) => /premium|enhanced|yelda|samantha/i.test(v.name)) || vs.find((v) => v.localService) || vs[0] || null;
   }
   if (canSpeak) speechSynthesis.getVoices();
