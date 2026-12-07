@@ -1069,6 +1069,12 @@
   function enumItems(s, startAt) {
     // "virgül" dersen madde ayırır
     s = s.replace(/(?:^|\s)(virgül|comma)(?=$|\s)/g, " , ");
+    // "madde bir …, madde iki …" / "birinci madde …, ikinci madde …": bu işaretler varsa maddeler sadece onlardan ayrılır
+    s = s.replace(/(?:^|\s)madde\s+(\d+)[.,]0*(\d+)(?=$|\s)/g, " madde $1 $2"); // ses tanıma "madde 1.04" yazabilir
+    const MK = /(?:^|\s)(?:madde\s+(?:bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|\d+)|(?:birinci|ikinci|üçüncü|dördüncü|beşinci|altıncı|yedinci|sekizinci|dokuzuncu|onuncu|ilk|son|\d+\.)\s+madde(?:si)?|item (?:one|two|three|four|five|\d+))(?=$|\s|[,.:])/g;
+    if ((s.match(MK) || []).length) {
+      return s.split(MK).flatMap((x) => x.split(/(?<!\d),|,(?!\d)/)).map((x) => x.replace(/^[\s:,.-]+|[\s,.;:-]+$/g, "").trim()).filter(Boolean);
+    }
     // "1.5" ve "1,5" bölünmesin: sadece sayı arasında olmayan noktalama ayırır
     let ws = s.replace(/(?<!\d)[.,;]|[.,;](?!\d)/g, " ¦ ").split(/\s+/).filter(Boolean);
     // Ses tanıma madde numarasını miktarla birleştiriyor: "bir dört yemek kaşığı" → "1.04", "üç bir tutam" → "3.01"
