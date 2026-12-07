@@ -431,7 +431,8 @@ function openDetail(id, viaAssistant) {
   detail.scrollTop = 0;
 }
 detail.addEventListener("click", (e) => { if (e.target === detail) detail.close(); });
-detail.addEventListener("close", () => { detail.classList.remove("float"); openId = null; });
+// "close" olayı gecikmeli gelir: bu arada yeni bir kart açıldıysa ona dokunma (yoksa kart sayfanın altına düşüyordu)
+detail.addEventListener("close", () => { if (detail.open) return; detail.classList.remove("float"); openId = null; });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && detail.open && detail.classList.contains("float")) detail.close(); });
 document.addEventListener("click", (e) => {
   if (detail.open && detail.classList.contains("float") && !e.target.closest("#recipe-detail, .ai-panel, #ai-btn")) detail.close();

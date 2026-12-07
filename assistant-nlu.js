@@ -1221,7 +1221,7 @@
   const R_STEP1 = /(sonraki adım|bir sonraki|sıradaki|devam et|sonra ne|önceki adım|bir önceki|tekrar et|tekrarla|tekrar oku|ilk adım|son adım|\d+\s*\.?\s*adım|(birinci|ikinci|üçüncü|dördüncü|beşinci|altıncı|yedinci|sekizinci|dokuzuncu|onuncu) adım|next step|previous step|repeat|first step|last step|step \d+)/;
   const R_SERV = /(porsiyon|kaç kişilik|kaç kişi|servings?|serves|how many people)/;
   const R_TIME = /(süre|ne kadar sür|kaç dakika|kaç saat sür|ne kadar zaman|how long|cooking time|how many minutes)/;
-  const R_NOTES = /(?:^|\s)(notları|notlarını|notlar|notu|notes?)(?=$|\s)/;
+  const R_NOTES = /(?:^|\s)(notları|notlarını|notlar|notlarda|notlarında|notlarına|notu|notta|notunda|not kısmında|notlar kısmında|not var mı|notes?)(?=$|\s)/;
   const ORD = { birinci: 1, ikinci: 2, "üçüncü": 3, "dördüncü": 4, "beşinci": 5, "altıncı": 6, yedinci: 7, sekizinci: 8, dokuzuncu: 9, onuncu: 10 };
   const isSub = (x) => x.length <= 45 && /:$/.test(x);
   function findRecipe(q, strict, only) {
@@ -1253,7 +1253,7 @@
     const ask = ing || steps || step1 || serv || time || notes;
     const onRecipes = (G.location.hash || "") === "#recipes" || !!G.AureaRecipes.current();
     // Söylenenden tarif adını ayıkla
-    const q = s.replace(/[?.!,']/g, " ").replace(/(?:^|\s)(tarif\S*|aç\S*|göster\S*|getir|oku\S*|söyle\S*|yapacağım|yapıcam|yapalım|yapıyorum|yapmak istiyorum|bana|bu|şu|nın|nin|nun|nün|ın|in|un|ün|bir|kaç|ne|neler|kadar|sürer|sürüyor|süresi\S*|süre\S*|dakika\S*|porsiyon\S*|kişilik|malzeme\S*|yapılış\S*|nasıl|yapılır|adım\S*|notlar\S*|lazım|gerek\S*|mısın|misin|musun|müsün|lütfen|open|show|read|recipe|the|for|of|how|long|many|servings?|ingredients?|steps?|please|me)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
+    const q = s.replace(/[?.!,']/g, " ").replace(/(?:^|\s)(tarif\S*|aç\S*|göster\S*|getir|oku\S*|söyle\S*|yapacağım|yapıcam|yapalım|yapıyorum|yapmak istiyorum|bana|bu|şu|nın|nin|nun|nün|ın|in|un|ün|bir|kaç|ne|neler|kadar|sürer|sürüyor|süresi\S*|süre\S*|dakika\S*|porsiyon\S*|kişilik|malzeme\S*|yapılış\S*|nasıl|yapılır|adım\S*|notlar\S*|not|notu|notta|notunda|kısmında|yazıyor|yazılı|var|mı|lazım|gerek\S*|mısın|misin|musun|müsün|lütfen|open|show|read|recipe|the|for|of|how|long|many|servings?|ingredients?|steps?|please|me)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
     let r = null;
     if (q) {
       // "…tarifini aç" ya da adım/malzeme sorusu → gevşek eşleşme; tarifler sayfasında tek başına ad → sıkı
