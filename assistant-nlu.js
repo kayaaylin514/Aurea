@@ -459,6 +459,18 @@
         }
         if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
       }
+      if (p.kind === "pickRecipe") {
+        const cands = G.AureaRecipes.list().filter((x) => p.ids.includes(x.id));
+        const ordM = /(ilk|birinci|first)/.test(s) ? 0 : /(ikinci|second)/.test(s) ? 1 : /(üçüncü|third)/.test(s) ? 2 : /(dördüncü|fourth)/.test(s) ? 3 : /(son|last)/.test(s) ? cands.length - 1 : -1;
+        let pick = ordM >= 0 ? cands[ordM] : findRecipe(s, false, cands);
+        if (pick && pick.many) pick = null;
+        if (pick) {
+          G.AureaRecipes.open(pick.id);
+          recipeCtx = { id: pick.id, step: -1, at: Date.now() };
+          return { reply: T("ai.r.rOpened", { name: N(pick.name) }) };
+        }
+        if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
+      }
       if (p.kind === "confirmMealClear") {
         if (YES.test(lower(s))) {
           G.AureaDiet.clear(dateKey(p.date), p.meal);
@@ -541,6 +553,9 @@
     if (/(bugün (ayın )?kaçı|bugün günlerden ne|bugün hangi gün|tarih ne|what day is it|what's the date|what is the date|today's date)/.test(s)) {
       return { reply: T("ai.r.date", { date: now().toLocaleDateString(en() ? "en-GB" : "tr-TR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) }) };
     }
+
+    // Tarifler: "mercimek çorbası tarifini aç", "malzemeleri oku", "yapılışını oku", "kaç porsiyon", "ne kadar sürer"
+    if (G.AureaRecipes) { const r = recipeIntent(s); if (r) return r; }
 
     // Sayfa açma
     if (/(\saç|açar mısın|aç$|göster|git|götür|open|show|go to)/.test(s) && !/(ekle|add|ne var|neler var|what's on)/.test(s)) {
@@ -1025,6 +1040,125 @@
     pending = { kind: "confirmMealClear", date, meal: only };
     return { reply: cap(T("ai.r.mealClearConfirm", { when, meal: T(only ? "ai.mc." + only : "ai.mc.all"), n })) };
   }
+  // ---------- tarifler ----------
+  let recipeCtx = null; // { id, step, at }: en son açılan tarif ve okunan adım
+  const R_ING = /(malzeme|ne lazım|neler lazım|neler gerek|ne gerekiyor|ingredient|what do i need)/;
+  const R_STEPS = /(yapılış|yapılışı|nasıl yapılır|nasıl yapılıyor|nasıl yapıyoruz|nasıl yapacağım|tarifi oku|tarifini oku|adımlar|steps|instructions|directions|how (do i|to) make)/;
+  const R_STEP1 = /(sonraki adım|bir sonraki|sıradaki|devam et|sonra ne|önceki adım|bir önceki|tekrar et|tekrarla|tekrar oku|ilk adım|son adım|\d+\s*\.?\s*adım|(birinci|ikinci|üçüncü|dördüncü|beşinci|altıncı|yedinci|sekizinci|dokuzuncu|onuncu) adım|next step|previous step|repeat|first step|last step|step \d+)/;
+  const R_SERV = /(porsiyon|kaç kişilik|kaç kişi|servings?|serves|how many people)/;
+  const R_TIME = /(süre|ne kadar sür|kaç dakika|kaç saat sür|ne kadar zaman|how long|cooking time|how many minutes)/;
+  const R_NOTES = /(?:^|\s)(notları|notlarını|notlar|notu|notes?)(?=$|\s)/;
+  const ORD = { birinci: 1, ikinci: 2, "üçüncü": 3, "dördüncü": 4, "beşinci": 5, "altıncı": 6, yedinci: 7, sekizinci: 8, dokuzuncu: 9, onuncu: 10 };
+  const isSub = (x) => x.length <= 45 && /:$/.test(x);
+  function findRecipe(q, strict, only) {
+    const list = only || G.AureaRecipes.list();
+    const qw = words(q);
+    if (!qw.length) return null;
+    let top = null, topSc = 0, all = [];
+    for (const r of list) {
+      const fwd = score(q, r.name);
+      const nw = words(r.name);
+      const rev = qw.filter((x) => nw.some((t) => wordMatch(x, t))).length / qw.length;
+      const sc = strict ? Math.min(fwd, rev) : Math.max(fwd * 0.9 + rev * 0.1, rev >= 0.99 ? 0.6 : 0);
+      all.push([r, sc]);
+      if (sc > topSc) { topSc = sc; top = r; }
+    }
+    if (topSc < 0.5) return null;
+    // Eşit derecede uyan birden çok tarif varsa ("pizza") hangisi olduğu sorulur
+    const same = all.filter(([, sc]) => sc >= topSc - 0.02).map(([r]) => r);
+    if (same.length > 1) top = { many: same };
+    return top;
+  }
+  function recipeIntent(s) {
+    const list = G.AureaRecipes.list();
+    if (!list.length) return null;
+    // Diyet/liste/takvim cümleleri tarif sorusu sayılmasın ("1,5 porsiyon balık yedim", "malzemeleri alınacaklara ekle")
+    if (/(yedim|yemiştim|içtim|yedik|kahvaltı|ara öğün|akşam yemeğ|öğle yemeğ|diyet|kilo|alınacak|yapılacak|takvim|(?:^|\s)(ekle|add|ate|had)(?=$|\s))/.test(s)) return null;
+    const ing = R_ING.test(s), steps = R_STEPS.test(s), step1 = R_STEP1.test(s), serv = R_SERV.test(s), time = R_TIME.test(s) && !/saat kaç/.test(s), notes = R_NOTES.test(s);
+    const closeR = /(tarifi kapat|tarifi kapa|kartı kapat|close the recipe)/.test(s);
+    const ask = ing || steps || step1 || serv || time || notes;
+    const onRecipes = (G.location.hash || "") === "#recipes" || !!G.AureaRecipes.current();
+    // Söylenenden tarif adını ayıkla
+    const q = s.replace(/[?.!,']/g, " ").replace(/(?:^|\s)(tarif\S*|aç\S*|göster\S*|getir|oku\S*|söyle\S*|yapacağım|yapıcam|yapalım|yapıyorum|yapmak istiyorum|bana|bu|şu|nın|nin|nun|nün|ın|in|un|ün|bir|kaç|ne|neler|kadar|sürer|sürüyor|süresi\S*|süre\S*|dakika\S*|porsiyon\S*|kişilik|malzeme\S*|yapılış\S*|nasıl|yapılır|adım\S*|notlar\S*|lazım|gerek\S*|mısın|misin|musun|müsün|lütfen|open|show|read|recipe|the|for|of|how|long|many|servings?|ingredients?|steps?|please|me)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
+    let r = null;
+    if (q) {
+      // "…tarifini aç" ya da adım/malzeme sorusu → gevşek eşleşme; tarifler sayfasında tek başına ad → sıkı
+      if (/(tarif|recipe)/.test(s) || ask) r = findRecipe(q, false);
+      else if (onRecipes || /(aç|göster|open|show)/.test(s)) r = findRecipe(q, true);
+    }
+    if (closeR) { G.AureaRecipes.close(); return { reply: T("ai.r.ok") }; }
+    if (r && r.many) {
+      pending = { kind: "pickRecipe", ids: r.many.map((x) => x.id), then: s };
+      return { reply: T("ai.r.rMany", { items: ((l) => l.slice(0, -1).join(", ") + (en() ? " or " : " ya da ") + l[l.length - 1])(r.many.slice(0, 6).map((x) => N(x.name))) }) };
+    }
+    if (r && !ask) {
+      G.AureaRecipes.open(r.id);
+      recipeCtx = { id: r.id, step: -1, at: Date.now() };
+      return { reply: T("ai.r.rOpened", { name: N(r.name) }) };
+    }
+    if (!ask) return null;
+    // Konu: söylenen tarif, açık kart ya da son açılan tarif (30 dk)
+    const curId = (r && r.id) || G.AureaRecipes.current() || (recipeCtx && Date.now() - recipeCtx.at < 30 * 60e3 ? recipeCtx.id : null);
+    const cur = curId && list.find((x) => x.id === curId);
+    if (!cur) {
+      // Malzeme/süre soruları tarif bağlamı yoksa başka komutlara kalsın (ör. "porsiyon" diyet için)
+      if (onRecipes && (ing || steps || step1)) return { reply: T("ai.r.rWhich") };
+      return null;
+    }
+    if (r && (!G.AureaRecipes.current() || G.AureaRecipes.current() !== r.id)) G.AureaRecipes.open(r.id);
+    if (!recipeCtx || recipeCtx.id !== cur.id) recipeCtx = { id: cur.id, step: -1, at: Date.now() };
+    recipeCtx.at = Date.now();
+    const name = N(cur.name);
+    if (ing) {
+      if (!cur.ingredients.length) return { reply: T("ai.r.rNoIng", { name }) };
+      return { reply: T("ai.r.rIng", { name, items: groups(cur.ingredients) }) };
+    }
+    if (step1 && !steps) return readStep(cur, s);
+    if (steps) {
+      const st = cur.steps.filter((x) => !isSub(x));
+      if (!st.length) return { reply: T("ai.r.rNoSteps", { name }) };
+      recipeCtx.step = st.length - 1;
+      let n = 0;
+      const parts = cur.steps.map((x) => (isSub(x) ? x : T("ai.r.rStep", { n: ++n, text: x.replace(/[.\s]+$/, "") }) + "."));
+      return { reply: T("ai.r.rSteps", { name, steps: parts.join(" ") }) };
+    }
+    if (serv) return { reply: cur.servings ? T("ai.r.rServ", { name, n: cur.servings }) : T("ai.r.rNoServ", { name }) };
+    if (time) {
+      if (!cur.time) return { reply: T("ai.r.rNoTime", { name }) };
+      const h = Math.floor(cur.time / 60), m = cur.time % 60;
+      const dur = h ? (m ? T("ai.r.rHM", { h, m }) : T("ai.r.rH", { h })) : T("ai.r.rM", { m });
+      return { reply: T("ai.r.rTime", { name, dur }) };
+    }
+    if (notes) return { reply: cur.notes.trim() ? T("ai.r.rNotes", { name, notes: cur.notes.trim().replace(/\s*(?:[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?)+/gu, "").replace(/\n+/g, ". ") }) : T("ai.r.rNoNotes", { name }) };
+    return null;
+  }
+  // "Sos için:" gibi alt başlıklarla gruplar: "Hamur için: un, su; Sos için: …"
+  function groups(lines) {
+    const out = []; let head = null, cur = [];
+    const push = () => { if (cur.length) out.push((head ? head + " " : "") + joinList(cur)); cur = []; };
+    lines.forEach((x) => { if (isSub(x)) { push(); head = x; } else if (x.trim()) cur.push(x.trim().replace(/[.]+$/, "")); });
+    push();
+    return out.join("; ");
+  }
+  function readStep(cur, s) {
+    const st = cur.steps.filter((x) => !isSub(x));
+    if (!st.length) return { reply: T("ai.r.rNoSteps", { name: N(cur.name) }) };
+    let i = recipeCtx.step;
+    const num = s.match(/(\d+)\s*\.?\s*adım|step (\d+)/);
+    const ord = Object.keys(ORD).find((k) => s.includes(k + " adım"));
+    if (num) i = Number(num[1] || num[2]) - 1;
+    else if (ord) i = ORD[ord] - 1;
+    else if (/(ilk adım|first step)/.test(s)) i = 0;
+    else if (/(son adım|last step)/.test(s)) i = st.length - 1;
+    else if (/(önceki|previous)/.test(s)) i = Math.max(0, i - 1);
+    else if (/(tekrar|repeat)/.test(s)) i = Math.max(0, i);
+    else i = i + 1;
+    if (i >= st.length) return { reply: T("ai.r.rStepsDone") };
+    if (i < 0) i = 0;
+    recipeCtx.step = i;
+    return { reply: T("ai.r.rStep", { n: i + 1, text: st[i].replace(/[.\s]+$/, "") }) + "." + (i === st.length - 1 ? " " + T("ai.r.rLast") : "") };
+  }
+
   function readMeals(s, only) {
     const date = pastDate(takeDate(s).date, s) || today0();
     const day = G.AureaDiet.get(dateKey(date));

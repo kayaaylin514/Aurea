@@ -507,3 +507,7 @@ body { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 .topbar { position: sticky; top: env(safe-area-inset-top, 0px); pointer-events: none; }
 .topbar .pet, .topbar .top-actions > * { pointer-events: auto; }
 .menu-panel { position: fixed; }
+
+/* Asistanın açtığı tarif kartı: panel üstünde kalsın diye modal değil */
+.sheet.float { position: fixed; inset: 0; margin: auto; z-index: 40; height: fit-content; overflow: auto;
+  box-shadow: var(--shadow), 0 0 0 100vmax rgba(30, 8, 15, .45); }

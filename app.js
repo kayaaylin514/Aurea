@@ -351,9 +351,12 @@ $("#recipe-list").addEventListener("click", (e) => {
 
 // ---------- Recipe detail ----------
 const detail = $("#recipe-detail");
-function openDetail(id) {
+let openId = null;
+function openDetail(id, viaAssistant) {
   const r = recipes.find((x) => x.id === id);
   if (!r) return;
+  if (detail.open) detail.close();
+  openId = id;
   detail.innerHTML = `
     <button class="close-x" data-close aria-label="${t("close")}">✕</button>
     ${photoSrc(r) ? `<img class="detail-photo" src="${esc(photoSrc(r))}" alt="${esc(r.name)}"${posStyle(r)} />` : ""}
@@ -422,10 +425,24 @@ function openDetail(id) {
       del.textContent = t("r.confirmDelete");
     }
   };
-  detail.showModal();
+  // Asistan açtıysa kart asistanı engellemesin (modal değil); elle açılınca eskisi gibi
+  if (viaAssistant) { detail.classList.add("float"); detail.show(); }
+  else detail.showModal();
   detail.scrollTop = 0;
 }
 detail.addEventListener("click", (e) => { if (e.target === detail) detail.close(); });
+detail.addEventListener("close", () => { detail.classList.remove("float"); openId = null; });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && detail.open && detail.classList.contains("float")) detail.close(); });
+document.addEventListener("click", (e) => {
+  if (detail.open && detail.classList.contains("float") && !e.target.closest("#recipe-detail, .ai-panel, #ai-btn")) detail.close();
+});
+// Asistan için: tarifleri bul, aç, açık olanı söyle
+window.AureaRecipes = {
+  list: () => recipes.map((r) => ({ id: r.id, name: r.name, ingredients: r.ingredients || [], steps: r.steps || [], time: r.time || null, servings: r.servings || null, notes: r.notes || "" })),
+  open(id) { if (location.hash !== "#recipes") location.hash = "recipes"; openDetail(id, true); return !!openId; },
+  current: () => (detail.open ? openId : null),
+  close() { if (detail.open) detail.close(); },
+};
 
 // ---------- Recipe form ----------
 const formDialog = $("#recipe-form-dialog");
