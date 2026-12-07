@@ -450,6 +450,7 @@
     if (pending) {
       const p = pending; pending = null;
       if (p.kind === "measure") return measureStep(p, s);
+      if (p.kind === "recipeNew") return recipeStep(p, s);
       if (p.kind === "confirmClear") {
         if (YES.test(lower(s))) {
           const L = G.AureaLists[p.list];
@@ -553,6 +554,9 @@
     if (/(bugün (ayın )?kaçı|bugün günlerden ne|bugün hangi gün|tarih ne|what day is it|what's the date|what is the date|today's date)/.test(s)) {
       return { reply: T("ai.r.date", { date: now().toLocaleDateString(en() ? "en-GB" : "tr-TR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) }) };
     }
+
+    // Yeni tarif: "yeni bir tarif ekle" → ad, süre, porsiyon, malzemeler, yapılış, notlar sırayla sorulur
+    if (G.AureaRecipes && G.AureaRecipes.add && /(yeni (bir )?tarif|tarif ekle|tarif ekleyelim|tarif oluştur|tarif yaz|tarif gir|add (a )?(new )?recipe|new recipe|create (a )?recipe)/.test(s)) return recipeStart(s);
 
     // Tarifler: "mercimek çorbası tarifini aç", "malzemeleri oku", "yapılışını oku", "kaç porsiyon", "ne kadar sürer"
     if (G.AureaRecipes) { const r = recipeIntent(s); if (r) return r; }
@@ -1042,6 +1046,174 @@
     pending = { kind: "confirmMealClear", date, meal: only };
     return { reply: cap(T("ai.r.mealClearConfirm", { when, meal: T(only ? "ai.mc." + only : "ai.mc.all"), n })) };
   }
+  // ---------- yeni tarif (adım adım) ----------
+  const RN_DONE = /^(tamam )?(bu kadar|bitti|başka yok|yok|hepsi bu|bitirdim|bu kadar yeterli|that's it|that's all|done|no more|nothing else|none|no)$/;
+  const RN_CANCEL = /^(tarifi )?(iptal|iptal et|vazgeç|vazgeçtim|kaydetme|cancel)$/;
+  const RN_SKIP = /^(geç|atla|bilmiyorum|bilmiyorum geç|yok|boş|skip|pass|don't know)$/;
+  const RN_UNDO = /^(geri al|sonuncuyu sil|sonuncusunu sil|son(uncu)? (malzemeyi|adımı|notu) sil|undo|delete the last one)$/;
+  const ORD_N = { ilk: 1, birinci: 1, ikinci: 2, "üçüncü": 3, "dördüncü": 4, "beşinci": 5, "altıncı": 6, yedinci: 7, sekizinci: 8, dokuzuncu: 9, onuncu: 10, first: 1, second: 2, third: 3, fourth: 4, fifth: 5 };
+  const rnKeep = (p, reply) => { pending = p; return { reply, hold: true }; };
+  const rnTitle = (x) => x.split(" ").map((w) => (w ? w.charAt(0).toLocaleUpperCase(en() ? "en" : "tr") + w.slice(1) : w)).join(" ");
+  const rnClean = (x) => cap(x.replace(/^[\s,.:;-]+|[\s,;:-]+$/g, "").replace(/\s+/g, " ").trim());
+  function recipeStart(s) {
+    const name = s.replace(/(?:^|\s)(yeni|bir|tarif\S*|ekle\S*|oluştur\S*|yaz|gir|add|a|new|recipe|create|lütfen|please|adı|adında|isimli)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
+    const p = { kind: "recipeNew", stage: "name", d: { name: "", time: null, servings: null, count: null, ingredients: [], steps: [], notes: [] } };
+    if (name) { p.d.name = rnTitle(rnClean(name)); p.stage = "time"; return rnKeep(p, T("ai.r.rnName", { name: N(p.d.name) }) + " " + T("ai.r.rnAskTime")); }
+    return rnKeep(p, T("ai.r.rnStart"));
+  }
+  function rnDuration(s) {
+    s = s.replace(/(?:^|\s)(sürüyor|sürer|kadar|yaklaşık|civarı|aşağı yukarı|about|around|takes)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
+    // "kırk beş dakika" (rakamsız, saatsiz)
+    const mw = s.match(/^(.+?)\s*(dakika|dk|minutes?)$/);
+    if (mw && !/\d|saat|hour/.test(mw[1])) { const v = spokenNumber(mw[1]); if (v) return Math.round(v); }
+    if (/^(yarım saat|half an hour)$/.test(s)) return 30;
+    // "bir saat on beş dakika", "bir buçuk saat", "kırk beş dakika"
+    const wm = s.match(/^(.*?)\s*(saat|hours?)\s*(buçuk)?\s*(?:(.*?)\s*(dakika|dk|minutes?))?\s*(sürüyor|sürer|kadar)?$/);
+    if (wm && !/\d/.test(wm[1] || "x")) {
+      const hv = wm[1] ? spokenNumber(wm[1].replace(/buçuk/, "").trim()) : null;
+      if (hv != null) {
+        let t = hv * 60 + (/buçuk/.test(wm[1]) || wm[3] ? 30 : 0);
+        if (wm[4]) { const mv = spokenNumber(wm[4]); if (mv != null) t += mv; }
+        if (t > 0) return Math.round(t);
+      }
+    }
+    const h = s.match(/(\d+(?:[.,]\d+)?)(\s+buçuk)?\s*(saat|hours?|hrs?)/);
+    const m = s.match(/(\d+)\s*(dakika|dk|min\S*)/);
+    let t = 0;
+    if (h) t += (+h[1].replace(",", ".") + (h[2] ? 0.5 : 0)) * 60;
+    if (/saat buçuk/.test(s)) t += 30;
+    if (m) t += +m[1];
+    if (!h && !m) { const v = spokenNumber(s); if (v != null) t = /saat|hour/.test(s) ? v * 60 : v; }
+    return t > 0 && t < 2000 ? Math.round(t) : null;
+  }
+  // "malzemelere tuz ekle", "yapılışa 3. adım olarak fırını ısıt ekle", "notlara … ekle", "süreyi 40 dakika yap"
+  function rnEdit(p, s) {
+    const d = p.d;
+    // Komut sayılması için "ekle/yaz" ile bitmeli ("malzemelere yağ ekleyin" bir adım cümlesidir)
+    const isCmd = /(?:^|\s)(ekle|ekler misin|ekleyebilir misin|ekleyelim|yaz|yazar mısın|yazalım)$/.test(s) || /^(add|please add) /.test(s);
+    const strip = (re) => rnClean(s.replace(re, " ").replace(/\s+/g, " ").trim()
+      .replace(/(?:\s+(?:de|da|olarak))?\s*(?:ekle|ekler misin|ekleyebilir misin|ekleyelim|yaz|yazar mısın|yazalım)$/, "")
+      .replace(/^(?:bir de|ayrıca|please add|add|olarak)\s+/, "").replace(/^olarak\s+/, "")
+      .replace(/\s+(?:to the|to|as)$/, ""));
+    if (isCmd && /(malzemelere|malzeme listesine|malzemeler kısmına|malzemeye|to (the )?ingredients)/.test(s)) {
+      const x = strip(/(malzemelere|malzeme listesine|malzemeler kısmına|malzemeye|(?:to )?(?:the )?ingredients)/g);
+      if (!x) return null;
+      d.ingredients.push(x);
+      return T("ai.r.rnIngAdded", { item: x });
+    }
+    if (isCmd && /(yapılışa|yapılış kısmına|yapılışına|yapılışlara|adımlara|tarifin yapılışına|to (the )?steps)/.test(s)) {
+      let pos = null;
+      const pm = s.match(/(\d+)\s*\.?\s*(adım|step)/) || null;
+      const om = Object.keys(ORD_N).find((k) => new RegExp("(?:^|\\s)" + k + " (adım|step)").test(s));
+      if (pm) pos = +pm[1]; else if (om) pos = ORD_N[om];
+      const x = strip(/(yapılışa|yapılış kısmına|yapılışına|yapılışlara|adımlara|tarifin yapılışına|(?:to )?(?:the )?steps|\d+\s*\.?\s*(?:adım|step)\S*|(?:ilk|birinci|ikinci|üçüncü|dördüncü|beşinci|altıncı|yedinci|sekizinci|dokuzuncu|onuncu|first|second|third|fourth|fifth) (?:adım|step)\S*)/g);
+      if (!x) return null;
+      const i = pos ? Math.min(Math.max(pos - 1, 0), d.steps.length) : d.steps.length;
+      d.steps.splice(i, 0, x);
+      return T("ai.r.rnStepAdded", { n: i + 1, text: x });
+    }
+    if (isCmd && /(notlara|not kısmına|notlar kısmına|(?:^|\s)nota(?=$|\s)|to (the )?notes)/.test(s)) {
+      const x = strip(/(notlara|not kısmına|notlar kısmına|nota|(?:to )?(?:the )?notes)/g);
+      if (!x) return null;
+      d.notes.push(x);
+      return T("ai.r.rnNoteAdded", { text: x });
+    }
+    if (/^(süreyi|süre|tarifin süresini|change the time|set the time|the time)/.test(s) && /(yap|olsun|değiştir|make|change|set)/.test(s)) { const t = rnDuration(s); if (t) { d.time = t; return T("ai.r.rnSetTime", { n: t }); } }
+    if (/^(porsiyonu|porsiyon sayısını|porsiyon|change the servings|set the servings|servings)/.test(s) && /(yap|olsun|değiştir|make|change|set)/.test(s)) { const v = spokenNumber(s); if (v) { d.servings = Math.round(v); return T("ai.r.rnSetServ", { n: d.servings }); } }
+    if (/^(adını|adı|ismini|ismi|tarifin adını|tarifin adı|change the name|rename)/.test(s) && /(yap|olsun|değiştir|make|change|set)/.test(s)) {
+      const x = rnClean(s.replace(/(?:^|\s)(tarifin|adını|adı|ismini|ismi|yap|olsun|değiştir|olarak|change|the|name|to|make|set)(?=$|\s)/g, " "));
+      if (x) { d.name = rnTitle(x); return T("ai.r.rnSetName", { name: N(d.name) }); }
+    }
+    return null;
+  }
+  function rnAsk(p) {
+    const d = p.d;
+    if (p.stage === "ing") return d.count && d.ingredients.length === d.count ? T("ai.r.rnIngReached", { n: d.count }) : T("ai.r.rnAskIng", { n: d.ingredients.length + 1 });
+    if (p.stage === "steps") return T("ai.r.rnAskStep", { n: d.steps.length + 1 });
+    if (p.stage === "notes") return T("ai.r.rnAskMoreNotes");
+    if (p.stage === "confirm") return T("ai.r.rnConfirm");
+    return "";
+  }
+  // Sadece sayı mı söylendi ("4", "dört", "4 kişilik", "5 malzeme var")
+  function rnNum(s) {
+    const rest = s.replace(/(?:^|\s)(tane|malzeme\S*|adet|kadar|var|yaklaşık|civarı|kişilik|kişi|porsiyon\S*|about|around|servings?|ingredients?|people)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
+    if (!rest) return null;
+    const v = spokenNumber(rest);
+    if (v == null) return null;
+    return /^\d+([.,]\d+)?$/.test(rest) || !/\d/.test(rest) ? v : null;
+  }
+  function recipeStep(p, s) {
+    const d = p.d;
+    if (RN_CANCEL.test(s)) return { reply: T("ai.r.rnCancelled") };
+    // Ekleme/düzeltme komutları (malzemeler sorulmaya başladıktan sonra her yerde)
+    if (p.stage !== "name") {
+      const e = rnEdit(p, s);
+      if (e) return rnKeep(p, e + " " + (rnAsk(p) || T("ai.r.rnContinue")));
+    }
+    if (RN_UNDO.test(s) && ["ing", "steps", "notes"].includes(p.stage)) {
+      const arr = p.stage === "ing" ? d.ingredients : p.stage === "steps" ? d.steps : d.notes;
+      const x = arr.pop();
+      return rnKeep(p, (x ? T("ai.r.rnUndone", { item: x }) : T("ai.r.rnNothing")) + " " + rnAsk(p));
+    }
+    switch (p.stage) {
+      case "name": {
+        const x = rnClean(s.replace(/(?:^|\s)(tarifin adı|adı|ismi|adını|olsun|the name is|it's called|called)(?=$|\s)/g, " "));
+        if (!x) return rnKeep(p, T("ai.r.rnStart"));
+        d.name = rnTitle(x); p.stage = "time";
+        return rnKeep(p, T("ai.r.rnName", { name: N(d.name) }) + " " + T("ai.r.rnAskTime"));
+      }
+      case "time": {
+        if (!RN_SKIP.test(s)) { const t = s.split(" ").length <= 7 ? rnDuration(s) : null; if (!t) return rnKeep(p, T("ai.r.rnTimeAgain")); d.time = t; }
+        p.stage = "serv";
+        return rnKeep(p, T("ai.r.rnAskServ"));
+      }
+      case "serv": {
+        if (!RN_SKIP.test(s)) { const v = rnNum(s); if (!v || v > 100) return rnKeep(p, T("ai.r.rnNumAgain", { q: T("ai.r.rnAskServ") })); d.servings = Math.round(v); }
+        p.stage = "count";
+        return rnKeep(p, T("ai.r.rnAskCount"));
+      }
+      case "count": {
+        if (!RN_SKIP.test(s)) { const v = rnNum(s); if (!v || v > 100) return rnKeep(p, T("ai.r.rnNumAgain", { q: T("ai.r.rnAskCount") })); d.count = Math.round(v); }
+        p.stage = "ing";
+        return rnKeep(p, T("ai.r.rnIngStart") + " " + rnAsk(p));
+      }
+      case "ing": {
+        if (RN_DONE.test(s)) { p.stage = "steps"; return rnKeep(p, T("ai.r.rnIngDone", { n: d.ingredients.length }) + " " + rnAsk(p)); }
+        d.ingredients.push(rnClean(s));
+        return rnKeep(p, T("ai.r.ok") + " " + rnAsk(p));
+      }
+      case "steps": {
+        if (RN_DONE.test(s)) { p.stage = "notes"; return rnKeep(p, T("ai.r.rnStepsDone", { n: d.steps.length }) + " " + T("ai.r.rnAskNotes")); }
+        // "1. adım soğanı kavur", "ikinci adım: …" → baştaki numara atılır, söylenen sıraya yazılır
+        let pos = null, x = s;
+        const pm = x.match(/^(\d+)\s*\.?\s*(adım\S*|step)\s*[:,]?\s*/);
+        const om = x.match(new RegExp("^(" + Object.keys(ORD_N).join("|") + ")\\s+(adım\\S*|step)\\s*[:,]?\\s*"));
+        if (pm) { pos = +pm[1]; x = x.slice(pm[0].length); } else if (om) { pos = ORD_N[om[1]]; x = x.slice(om[0].length); }
+        x = rnClean(x);
+        if (!x) return rnKeep(p, rnAsk(p));
+        const i = pos ? Math.min(Math.max(pos - 1, 0), d.steps.length) : d.steps.length;
+        d.steps.splice(i, 0, x);
+        return rnKeep(p, T("ai.r.ok") + " " + rnAsk(p));
+      }
+      case "notes": {
+        if (RN_DONE.test(s)) { p.stage = "confirm"; return rnKeep(p, rnAsk(p)); }
+        d.notes.push(rnClean(s));
+        return rnKeep(p, T("ai.r.rnNoteOk") + " " + rnAsk(p));
+      }
+      case "confirm": {
+        if (YES.test(s) || /^(bitti|tamam|kaydet|hepsi bu|evet bitti|done|save)$/.test(s)) {
+          const id = G.AureaRecipes.add({ name: d.name, time: d.time, servings: d.servings, ingredients: d.ingredients, steps: d.steps, notes: d.notes.join("\n") });
+          G.AureaRecipes.open(id);
+          recipeCtx = { id, step: -1, at: Date.now() };
+          return { reply: T("ai.r.rnSaved", { name: N(d.name), ing: d.ingredients.length, steps: d.steps.length }) };
+        }
+        if (NO.test(s)) return rnKeep(p, T("ai.r.rnWhatToAdd"));
+        return rnKeep(p, T("ai.r.rnEditHelp"));
+      }
+    }
+    return rnKeep(p, rnAsk(p));
+  }
+
   // ---------- tarifler ----------
   let recipeCtx = null; // { id, step, at }: en son açılan tarif ve okunan adım
   const R_ING = /(malzeme|ne lazım|neler lazım|neler gerek|ne gerekiyor|ingredient|what do i need)/;
@@ -1332,5 +1504,7 @@
 
   G.AureaNLU = { handle: handleAny, reset: () => { pending = null; listCtx = null; },
     // Adım adım ölçü girerken asistan kendiliğinden uykuya geçmesin
-    inSession: () => !!(pending && pending.kind === "measure"), setLang: (l) => { LANG = l === "en" || l === "tr" ? l : null; }, lang, _test: { takeDate, takeTime, cleanTitle, score, dateKey } };
+    inSession: () => !!(pending && (pending.kind === "measure" || pending.kind === "recipeNew")),
+    // Dinleme temposu: ölçüler kısa cevap; tarif malzeme/adım/notları uzun cümle (araya duraklama girebilir)
+    pace: () => (!pending ? null : pending.kind === "measure" ? "short" : pending.kind === "recipeNew" && ["ing", "steps", "notes"].includes(pending.stage) ? "long" : null), setLang: (l) => { LANG = l === "en" || l === "tr" ? l : null; }, lang, _test: { takeDate, takeTime, cleanTitle, score, dateKey } };
 })();

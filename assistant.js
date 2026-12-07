@@ -237,8 +237,9 @@
           utterBuf = (utterBuf + " " + txt).trim();
           statusEl.textContent = utterBuf;
           // Kısa cevaplar (evet, hayır, ölçü sayıları…) hemen işlenir; uzun cümlelerde biraz beklenir
-          const quick = AureaNLU.inSession() || /^(evet|hayır|tamam|olur|vazgeç|iptal|geç|atla|geri|bitir|kapan|teşekkürler|sağ ol|yes|no|ok|okay|skip|back|finish|cancel|thanks|thank you)$/i.test(utterBuf);
-          utterTimer = setTimeout(flushUtter, quick ? 250 : 700);
+          const pace = AureaNLU.pace ? AureaNLU.pace() : null;
+          const quick = pace === "short" || /^(evet|hayır|tamam|olur|vazgeç|iptal|geç|atla|geri|bitir|kapan|teşekkürler|sağ ol|yes|no|ok|okay|skip|back|finish|cancel|thanks|thank you)$/i.test(utterBuf);
+          utterTimer = setTimeout(flushUtter, quick ? 250 : pace === "long" ? 1500 : 700);
         }
       }
     };

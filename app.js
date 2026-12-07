@@ -442,6 +442,13 @@ window.AureaRecipes = {
   open(id) { if (location.hash !== "#recipes") location.hash = "recipes"; openDetail(id, true); return !!openId; },
   current: () => (detail.open ? openId : null),
   close() { if (detail.open) detail.close(); },
+  // Asistanla adım adım yazılan tarifi kaydeder
+  add(d) {
+    const r = { id: crypto.randomUUID(), name: d.name, emoji: "", tags: [], rating: 0, time: d.time || null, servings: d.servings || null,
+      ingredients: d.ingredients || [], steps: d.steps || [], notes: (d.notes || "").trim(), photoPos: { x: 50, y: 50 } };
+    recipes.unshift(r); saveRecipes(); renderRecipes();
+    return r.id;
+  },
 };
 
 // ---------- Recipe form ----------
