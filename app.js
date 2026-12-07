@@ -451,6 +451,7 @@ window.AureaRecipes = {
     return formDialog.open;
   },
   draftIsOpen: () => formDialog.open && !editingId,
+  tags: () => [FAV, ...allTags().map(([x]) => x)].map((tag) => ({ tag, label: tagLabel(tag) })),
   draftSet(d, stage) {
     if (!formDialog.open) return;
     const el = form.elements;
@@ -460,6 +461,8 @@ window.AureaRecipes = {
     el.ingredients.value = (d.ingredients || []).join("\n");
     el.steps.value = (d.steps || []).join("\n");
     el.notes.value = (d.notes || []).join("\n");
+    if (Array.isArray(d.tags)) { formTags = [...d.tags]; renderTagPicker(); }
+    if (stage === "tags") $("#tag-picker").scrollIntoView({ block: "nearest", behavior: "smooth" });
     const f = { name: "name", time: "time", serv: "servings", count: "ingredients", ing: "ingredients", steps: "steps", notes: "notes" }[stage];
     if (f && el[f]) {
       if (el[f].tagName === "TEXTAREA") el[f].scrollTop = el[f].scrollHeight;
@@ -472,7 +475,7 @@ window.AureaRecipes = {
   draftClose() { if (formDialog.open) formDialog.close(); },
   // Asistanla adım adım yazılan tarifi kaydeder (form kapalıysa)
   add(d) {
-    const r = { id: crypto.randomUUID(), name: d.name, emoji: "", tags: [], rating: 0, time: d.time || null, servings: d.servings || null,
+    const r = { id: crypto.randomUUID(), name: d.name, emoji: "", tags: d.tags || [], rating: 0, time: d.time || null, servings: d.servings || null,
       ingredients: d.ingredients || [], steps: d.steps || [], notes: (d.notes || "").trim(), photoPos: { x: 50, y: 50 } };
     recipes.unshift(r); saveRecipes(); renderRecipes();
     return r.id;

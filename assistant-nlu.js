@@ -1057,10 +1057,35 @@
   const rnClean = (x) => cap(x.replace(/^[\s,.:;-]+|[\s,;:-]+$/g, "").replace(/\s+/g, " ").trim());
   function recipeStart(s) {
     const name = s.replace(/(?:^|\s)(yeni|bir|tarif\S*|ekle\S*|oluştur\S*|yaz|gir|add|a|new|recipe|create|lütfen|please|adı|adında|isimli)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
-    const p = { kind: "recipeNew", stage: "name", d: { name: "", time: null, servings: null, count: null, ingredients: [], steps: [], notes: [] } };
+    const p = { kind: "recipeNew", stage: "name", d: { name: "", tags: null, time: null, servings: null, count: null, ingredients: [], steps: [], notes: [] } };
     if (G.AureaRecipes.draftOpen) p.form = G.AureaRecipes.draftOpen(); // tarif formu açılır, bilgiler gözünün önünde yazılır
-    if (name) { p.d.name = rnTitle(rnClean(name)); p.stage = "time"; rnSync(p); return rnKeep(p, T("ai.r.rnName", { name: N(p.d.name) }) + " " + T("ai.r.rnAskTime")); }
+    if (name) { p.d.name = rnTitle(rnClean(name)); p.stage = "tags"; rnSync(p); return rnKeep(p, T("ai.r.rnName", { name: N(p.d.name) }) + " " + rnAskTags()); }
     return rnKeep(p, T("ai.r.rnStart"));
+  }
+  // Mevcut etiketlerden örnekler: "Mesela Çorba, Tatlı ya da Fit."
+  function rnAskTags() {
+    const ex = [...new Set(G.AureaRecipes.tags().filter((x) => x.tag !== "Fav").map((x) => x.label))].slice(0, 4).map(N);
+    const l = ex.length > 1 ? ex.slice(0, -1).join(", ") + (en() ? " or " : " ya da ") + ex[ex.length - 1] : ex.join("");
+    return T("ai.r.rnAskTags", { ex: l });
+  }
+  // "çorba ve fit", "tatlılar, favori" → mevcut etiketlerle eşleştir; yoksa yeni etiket
+  function rnTags(s) {
+    const all = G.AureaRecipes.tags();
+    const parts = s.replace(/(?:^|\s)(etiket\S*|olsun|olarak|ekle|koy|tags?|please|lütfen)(?=$|\s)/g, " ")
+      .split(/\s*(?:,|\sve\s|\sile\s|\sand\s|\sbir de\s)\s*/).map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+    const out = [];
+    for (const part of parts) {
+      const fav = /^(fav|favori\S*|favourite|favorite\S*)$/.test(part) ? all.find((x) => x.tag === "Fav") : null;
+      let hit = fav;
+      if (!hit) {
+        let best = 0;
+        for (const x of all) { const sc = Math.min(score(part, x.label), score(x.label, part)); if (sc > best) { best = sc; hit = sc >= 0.99 ? x : hit; } }
+        if (best < 0.99) hit = null;
+      }
+      const item = hit ? { tag: hit.tag, label: hit.label } : { tag: rnTitle(part), label: rnTitle(part), isNew: true };
+      if (!out.some((o) => o.tag === item.tag)) out.push(item);
+    }
+    return out;
   }
   function rnDuration(s) {
     s = s.replace(/(?:^|\s)(sürüyor|sürer|kadar|yaklaşık|civarı|aşağı yukarı|about|around|takes)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
@@ -1096,6 +1121,12 @@
       .replace(/(?:\s+(?:de|da|olarak))?\s*(?:ekle|ekler misin|ekleyebilir misin|ekleyelim|yaz|yazar mısın|yazalım)$/, "")
       .replace(/^(?:bir de|ayrıca|please add|add|olarak)\s+/, "").replace(/^olarak\s+/, "")
       .replace(/\s+(?:to the|to|as)$/, ""));
+    if (isCmd && /(etiketlere|etiket olarak|etiketine|to (the )?tags)/.test(s)) {
+      const got = rnTags(strip(/(etiketlere|etiket olarak|etiketine|(?:to )?(?:the )?tags)/g).toLocaleLowerCase("tr"));
+      if (!got.length) return null;
+      d.tags = [...new Set([...(d.tags || []), ...got.map((x) => x.tag)])];
+      return T("ai.r.rnTagsAdded", { tags: joinList(got.map((x) => N(x.label))) });
+    }
     if (isCmd && /(malzemelere|malzeme listesine|malzemeler kısmına|malzemeye|to (the )?ingredients)/.test(s)) {
       const x = strip(/(malzemelere|malzeme listesine|malzemeler kısmına|malzemeye|(?:to )?(?:the )?ingredients)/g);
       if (!x) return null;
@@ -1166,8 +1197,16 @@
       case "name": {
         const x = rnClean(s.replace(/(?:^|\s)(tarifin adı|adı|ismi|adını|olsun|the name is|it's called|called)(?=$|\s)/g, " "));
         if (!x) return rnKeep(p, T("ai.r.rnStart"));
-        d.name = rnTitle(x); p.stage = "time";
-        return rnKeep(p, T("ai.r.rnName", { name: N(d.name) }) + " " + T("ai.r.rnAskTime"));
+        d.name = rnTitle(x); p.stage = "tags";
+        return rnKeep(p, T("ai.r.rnName", { name: N(d.name) }) + " " + rnAskTags());
+      }
+      case "tags": {
+        if (RN_SKIP.test(s) || /^(etiket yok|etiketsiz|no tags?|none)$/.test(s)) { d.tags = []; p.stage = "time"; return rnKeep(p, T("ai.r.rnNoTags") + " " + T("ai.r.rnAskTime")); }
+        const got = rnTags(s);
+        if (!got.length) return rnKeep(p, rnAskTags());
+        d.tags = got.map((x) => x.tag);
+        p.stage = "time";
+        return rnKeep(p, T("ai.r.rnTags", { tags: joinList(got.map((x) => N(x.label) + (x.isNew ? " " + T("ai.r.rnNewTag") : ""))) }) + " " + T("ai.r.rnAskTime"));
       }
       case "time": {
         if (!RN_SKIP.test(s)) { const t = s.split(" ").length <= 7 ? rnDuration(s) : null; if (!t) return rnKeep(p, T("ai.r.rnTimeAgain")); d.time = t; }
@@ -1214,7 +1253,7 @@
             rnSync(p);
             G.AureaRecipes.draftSave().then((id) => { recipeCtx = { id, step: -1, at: Date.now() }; });
           } else {
-            const id = G.AureaRecipes.add({ name: d.name, time: d.time, servings: d.servings, ingredients: d.ingredients, steps: d.steps, notes: d.notes.join("\n") });
+            const id = G.AureaRecipes.add({ name: d.name, tags: d.tags || [], time: d.time, servings: d.servings, ingredients: d.ingredients, steps: d.steps, notes: d.notes.join("\n") });
             G.AureaRecipes.open(id);
             recipeCtx = { id, step: -1, at: Date.now() };
           }
