@@ -190,6 +190,15 @@
   }
 
   let rec = null, recOn = false, busy = false, followTimer = null, restartTimer = null;
+  let utterBuf = "", utterTimer = null;
+  function flushUtter() {
+    clearTimeout(utterTimer);
+    const txt = utterBuf; utterBuf = "";
+    if (mode !== "command" || busy) return;
+    const rest = afterWake(txt);
+    const text = rest !== null ? rest : txt;
+    if (text.length > 1) handleUtterance(text);
+  }
   function makeRec() {
     const r = new SR();
     r.continuous = true;
@@ -206,10 +215,13 @@
           wakeUp(); // kelimeyi duyar duymaz uyan
           if (res.isFinal && rest.length > 1) handleUtterance(rest);
         } else if (mode === "command") {
-          if (!res.isFinal) { statusEl.textContent = txt; continue; }
-          const rest = afterWake(txt);
-          const text = rest !== null ? rest : txt;
-          if (text.length > 1) handleUtterance(text);
+          // Uzun cümleler araya duraklama girince parça parça gelebilir:
+          // parçaları biriktir, konuşma ~1,2 sn susunca hepsini tek komut olarak işle
+          clearTimeout(utterTimer); armFollowTimer(); // konuşurken uykuya geçmesin
+          if (!res.isFinal) { statusEl.textContent = (utterBuf + " " + txt).trim(); utterTimer = setTimeout(flushUtter, 2500); continue; }
+          utterBuf = (utterBuf + " " + txt).trim();
+          statusEl.textContent = utterBuf;
+          utterTimer = setTimeout(flushUtter, 1200);
         }
       }
     };
@@ -236,7 +248,8 @@
       rec.start(); recOn = true;
     } catch { recOn = false; }
   }
-  function pauseRec() { if (rec && recOn) { try { rec.abort(); } catch {} } recOn = false; }
+  function pauseRec() { clearTimeout(utterTimer); utterBuf = ""; pauseRecOnly(); }
+  function pauseRecOnly() { if (rec && recOn) { try { rec.abort(); } catch {} } recOn = false; }
 
   function startWake() { if (!SR) return; clearTimeout(followTimer); setMode("wake"); startRec(); }
   function startCommand() {

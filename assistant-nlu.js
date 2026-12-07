@@ -65,6 +65,20 @@
     let s = lower(text).replace(/^(hey |ok |hi )?(aurea|aureya|orea|oreya)[,.!]?\s*/, "");
     s = s.replace(/(\d+)\s*(?:virgül|nokta|point)\s*(\d+)/g, "$1,$2");
     s = s.replace(/(\d+) (\d{2}) (?=kilo|kg)/g, "$1,$2 "); // "113 40 kilo"
+    if (!en()) s = spokenDate(s);
+    return s;
+  }
+
+  // Yazıyla söylenen gün ve yıl: "on altı aralık iki bin yirmi altı yılında" → "16 aralık 2026"
+  function spokenDate(s) {
+    const D = { bir: 1, iki: 2, "üç": 3, "dört": 4, "beş": 5, "altı": 6, yedi: 7, sekiz: 8, dokuz: 9 };
+    const DT = { on: 10, yirmi: 20, otuz: 30 };
+    const dw = Object.keys(D).join("|"), tw = Object.keys(DT).join("|");
+    s = s.replace(new RegExp(`(^|\\s)iki bin(?: (${tw}|kırk|elli))?(?: (${dw}))?(?=$|\\s)`, "g"),
+      (_, b, t, d) => `${b}${2000 + (DT[t] || { "kırk": 40, elli: 50 }[t] || 0) + (D[d] || 0)}`);
+    s = s.replace(new RegExp(`(^|\\s)(?:(${tw}) )?(?:(${dw}) )?(?=(${MONTHS_TR.join("|")}))`, "g"),
+      (all, b, t, d) => (t || d ? `${b}${(DT[t] || 0) + (D[d] || 0)} ` : all));
+    s = s.replace(/(\d{4}) (?:yılında|yılı|senesinde|senesi)(?=$|\s)/g, "$1");
     return s;
   }
 
@@ -153,45 +167,73 @@
   const numW = (w) => (w === "dörd" ? 4 : NUM_TR[w]);
   const DIG = { "sıfır": 0, bir: 1, iki: 2, "üç": 3, "dört": 4, "dörd": 4, "beş": 5, "altı": 6, yedi: 7, sekiz: 8, dokuz: 9 };
   const TENS = { on: 10, yirmi: 20, otuz: 30, "kırk": 40, elli: 50 };
-  const CLOCK_SFX = /^(.*?)(?:'?(dan|den|tan|ten|da|de|ta|te|ya|ye|a|e))?$/;
-  const numTok = (w) => {
-    if (DIG[w] !== undefined || TENS[w] !== undefined) return { w, sfx: "" };
+  const SFX = "dan|den|tan|ten|da|de|ta|te|ya|ye|a|e";
+  // Bir kelimeyi sayı parçası olarak okur: "dokuz", "sıfırda", "00", "1200'e", "09"
+  function numTok(w) {
+    let m = w.match(new RegExp(`^(\\d{1,4})(?:'?(${SFX}))?$`));
+    if (m) return { kind: "d", str: m[1], v: +m[1], sfx: m[2] || "" };
+    if (DIG[w] !== undefined) return { kind: "w", str: String(DIG[w]), v: DIG[w], sfx: "" };
+    if (TENS[w] !== undefined) return { kind: "t", str: String(TENS[w]), v: TENS[w], sfx: "" };
     for (const k of [...Object.keys(DIG), ...Object.keys(TENS)]) {
-      if (w.startsWith(k)) { const rest = w.slice(k.length); if (/^(dan|den|tan|ten|da|de|ta|te|ya|ye|a|e|n|ndan|nden|na|ne|nda|nde)$/.test(rest)) return { w: k, sfx: rest.replace(/^n/, "") }; }
+      if (!w.startsWith(k)) continue;
+      const rest = w.slice(k.length);
+      if (new RegExp(`^n?(${SFX})$`).test(rest)) {
+        const v = DIG[k] ?? TENS[k];
+        return { kind: DIG[k] !== undefined ? "w" : "t", str: String(v), v, sfx: rest.replace(/^n/, "") };
+      }
     }
     return null;
-  };
-  // Saat gibi okunan sayı dizilerini rakama çevirir ("sıfır dokuz sıfır sıfır" → "09:00")
+  }
+  // Sayı parçalarından saat çıkarır: [0,9,0,0] → 09:00 · [12,"00"] → 12:00 · "0900" → 09:00 · [9,30] → 09:30
+  function clockOf(toks) {
+    // "on iki" → 12, "otuz beş" → 35
+    const parts = [];
+    for (let k = 0; k < toks.length; k++) {
+      const a = toks[k], b = toks[k + 1];
+      if (a.kind === "t" && b && b.kind === "w" && b.v > 0) { parts.push({ str: String(a.v + b.v), v: a.v + b.v }); k++; }
+      else parts.push({ str: a.str, v: a.v });
+    }
+    // Hepsi tek haneli (ya da "00" gibi) ise yan yana yaz: "0 9 0 0" → "0900"
+    const joined = parts.map((p) => p.str).join("");
+    if (/^\d{3,4}$/.test(joined) && parts.every((p) => p.str.length === 1 || /^0\d$/.test(p.str) || p.str === "00")) {
+      const h = +joined.slice(0, joined.length - 2), mi = +joined.slice(-2);
+      return h <= 23 && mi <= 59 ? `${pad(h)}:${pad(mi)}` : null;
+    }
+    if (parts.length === 1) {
+      const p = parts[0].str;
+      if (/^\d{3,4}$/.test(p)) { const h = +p.slice(0, -2), mi = +p.slice(-2); return h <= 23 && mi <= 59 ? `${pad(h)}:${pad(mi)}` : null; }
+      return null;
+    }
+    let i = 0, h = parts[0].v;
+    if (parts[0].v === 0 && parts[1] && parts[1].v < 10) { h = parts[1].v; i = 2; } else i = 1; // "sıfır dokuz"
+    const rest = parts.slice(i);
+    let mi;
+    if (rest.length === 1 && (rest[0].str.length === 2 || rest[0].v >= 10 || rest[0].v === 0)) mi = rest[0].v; // "00", "30", "otuz"
+    else if (rest.length === 2 && rest[0].v < 10 && rest[1].v < 10) mi = rest[0].v * 10 + rest[1].v; // "sıfır sıfır"
+    else return null;
+    return h <= 23 && mi <= 59 ? `${pad(h)}:${pad(mi)}` : null;
+  }
+  // Ses tanımanın saatleri yazdığı farklı şekilleri "09:00" biçimine getirir
   function spokenClock(s) {
+    s = s.replace(/(?:^|\s)ila(?=\s)/g, " ile")
+      .replace(/(\d)'?(?:y?la|y?le)(?=\s)/g, "$1 ile"); // "09:00'la 12:00"
     const ws = s.split(" ");
     const out = [];
+    const ctx = (w) => /^(saat|ile|ve|-|–|kadar|arası\S*|arrası\S*)$/.test(w || "");
     for (let i = 0; i < ws.length; i++) {
-      // ardışık sayı kelimelerini topla (ek yalnız son kelimede olabilir)
-      const run = []; let j = i, sfx = "";
-      while (j < ws.length) { const t = numTok(ws[j]); if (!t) break; run.push(t.w); j++; if (t.sfx) { sfx = t.sfx; break; } }
-      const v = clockOf(run);
-      if (run.length >= 2 && v) { out.push(v + (sfx ? "'" + sfx : "")); i = j - 1; continue; }
+      const run = []; let j = i;
+      while (j < ws.length) { const t = numTok(ws[j]); if (!t) break; run.push(t); j++; if (t.sfx) break; }
+      if (run.length) {
+        const sfx = run[run.length - 1].sfx;
+        const hasWord = run.some((t) => t.kind !== "d");
+        // tek sayı ("1200") ancak saat bağlamında; yıl gibi sayılara dokunma
+        const ok = run.length >= 2 ? (hasWord || ctx(ws[i - 1]) || ctx(ws[j]) || !!sfx) : (ctx(ws[i - 1]) || ctx(ws[j]) || !!sfx) && /^\d{3,4}$/.test(run[0].str);
+        const v = ok && clockOf(run);
+        if (v) { out.push(v + (sfx ? "'" + sfx : "")); i = j - 1; continue; }
+      }
       out.push(ws[i]);
     }
     return out.join(" ");
-  }
-  function clockOf(run) {
-    // sayılara çevir: "on iki" → 12, "otuz beş" → 35, "sıfır" → 0
-    const vals = [];
-    for (let k = 0; k < run.length; k++) {
-      const w = run[k];
-      if (TENS[w] !== undefined) { const nx = run[k + 1]; if (nx && DIG[nx] > 0) { vals.push(TENS[w] + DIG[nx]); k++; } else vals.push(TENS[w]); }
-      else vals.push(DIG[w]);
-    }
-    let h, rest;
-    if (vals[0] === 0 && vals.length >= 2 && vals[1] < 10) { h = vals[1]; rest = vals.slice(2); } // "sıfır dokuz"
-    else { h = vals[0]; rest = vals.slice(1); }
-    let mi;
-    if (rest.length === 2 && rest[0] < 10 && rest[1] < 10) mi = rest[0] * 10 + rest[1]; // "sıfır sıfır", "üç sıfır"
-    else if (rest.length === 1 && (rest[0] >= 10 || rest[0] === 0)) mi = rest[0]; // "dokuz otuz"; "üç beş" saat değil
-    else return null;
-    if (h > 23 || mi > 59) return null;
-    return `${pad(h)}:${pad(mi)}`;
   }
   function digitsForTimes(s) {
     s = spokenClock(s);
