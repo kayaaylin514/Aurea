@@ -187,7 +187,11 @@ function renderHome() {
 let activeTag = null;
 const lower = (s) => s.toLocaleLowerCase("tr");
 // Hazır etiketler (Sweet, Soup…) seçili dilde gösterilir; kayıtlı adı değişmez.
-const tagLabel = (tag) => { const k = "tag." + tag; const v = t(k); return v === k ? tag : v; };
+// Fav'ın görünen adı değiştirilebilir ("Favoriler"); içeride hep "Fav" kalır, ♥ düğmesi ona bağlı
+const FAV_LABEL_KEY = "aurea.favLabel";
+let favLabel = "";
+try { favLabel = localStorage.getItem(FAV_LABEL_KEY) || ""; } catch {}
+const tagLabel = (tag) => { if (tag === "Fav" && favLabel) return favLabel; const k = "tag." + tag; const v = t(k); return v === k ? tag : v; };
 // Yazılan ad, etiketin kayıtlı adıyla ya da görünen adıyla eşleşiyor mu?
 const sameTag = (tag, name) => lower(tag) === lower(name) || lower(tagLabel(tag)) === lower(name);
 // "Sos için:" gibi kısa, iki noktayla biten satırlar alt başlık olarak gösterilir.
@@ -211,8 +215,15 @@ function allTags() {
   const pos = (tag) => { const i = tagOrder.indexOf(tag); return i < 0 ? Infinity : i; };
   return [...counts].sort((a, b) => pos(a[0]) - pos(b[0]) || tagLabel(a[0]).localeCompare(tagLabel(b[0]), "tr"));
 }
+// Fav da sıralanabilir; sırası belirlenmediyse en üstte durur
+function orderedTags() {
+  const list = [[FAV, recipes.filter(isFav).length], ...allTags()];
+  const pos = (tag) => { const i = tagOrder.indexOf(tag); return i < 0 ? (tag === FAV ? -1 : Infinity) : i; };
+  if (!tagOrder.includes(FAV)) return list;
+  return list.sort((a, b) => pos(a[0]) - pos(b[0]));
+}
 function moveTag(tag, dir) {
-  const list = allTags().map(([x]) => x);
+  const list = orderedTags().map(([x]) => x);
   const i = list.indexOf(tag), j = i + dir;
   if (i < 0 || j < 0 || j >= list.length) return;
   [list[i], list[j]] = [list[j], list[i]];
@@ -231,21 +242,21 @@ function renderTagList() {
   editBtn.setAttribute("aria-label", t(editingTags ? "r.doneEditing" : "r.editTags"));
   $("#tag-list").classList.toggle("editing", editingTags);
   if (editingTags) {
-    $("#tag-list").innerHTML = tags.length
-      ? `<p class="tag-hint">${t("r.editHint")}</p>` + tags.map(([tag, n], i) => `<div class="tag-row editing">
+    const all = orderedTags();
+    $("#tag-list").innerHTML = `<p class="tag-hint">${t("r.editHint")}</p>` + all.map(([tag, n], i) => `<div class="tag-row editing">
           <button class="tag-move" data-move="-1" data-tag-move="${esc(tag)}" aria-label="${esc(t("r.moveUp"))}" ${i === 0 ? "disabled" : ""}>▲</button>
-          <button class="tag-move" data-move="1" data-tag-move="${esc(tag)}" aria-label="${esc(t("r.moveDown"))}" ${i === tags.length - 1 ? "disabled" : ""}>▼</button>
+          <button class="tag-move" data-move="1" data-tag-move="${esc(tag)}" aria-label="${esc(t("r.moveDown"))}" ${i === all.length - 1 ? "disabled" : ""}>▼</button>
           <input class="tag-edit" value="${esc(tagLabel(tag))}" data-old="${esc(tag)}" aria-label="${esc(tagLabel(tag))}" />
-          <button class="tag-x" data-del-tag="${esc(tag)}" data-count="${n}" aria-label="${removeLabel}">✕</button>
-        </div>`).join("")
-      : `<p class="tag-hint">${t("r.tagHint")}</p>`;
+          ${tag === FAV ? `<span class="tag-x tag-x-keep" title="${esc(t("r.favKeep"))}" aria-label="${esc(t("r.favKeep"))}">♥</span>` : `<button class="tag-x" data-del-tag="${esc(tag)}" data-count="${n}" aria-label="${removeLabel}">✕</button>`}
+        </div>`).join("");
     return;
   }
   if (activeTag && activeTag !== FAV && !tags.some(([t]) => t === activeTag)) activeTag = null;
   $("#tag-list").innerHTML = `
     <button class="tag-item ${activeTag ? "" : "on"}" data-tag="">${t("r.all")} <span>${recipes.length}</span></button>
-    <button class="tag-item ${activeTag === FAV ? "on" : ""}" data-tag="${FAV}">${FAV} <span>${recipes.filter(isFav).length}</span></button>
-    ${tags.map(([tag, n]) => `<div class="tag-row">
+    ${orderedTags().map(([tag, n]) => tag === FAV
+      ? `<button class="tag-item ${activeTag === FAV ? "on" : ""}" data-tag="${FAV}">${esc(tagLabel(FAV))} <span>${n}</span></button>`
+      : `<div class="tag-row">
       <button class="tag-item ${tag === activeTag ? "on" : ""}" data-tag="${esc(tag)}">${esc(tagLabel(tag))} <span>${n}</span></button>
       ${n === 0 ? `<button class="tag-x" data-del-tag="${esc(tag)}" aria-label="${removeLabel}">✕</button>` : ""}
     </div>`).join("")}
@@ -263,6 +274,11 @@ function deleteTag(tag) {
 // Etiketin adını her yerde değiştirir. Yeni ad başka bir etiketle aynıysa ikisi birleşir.
 function renameTag(oldName, raw) {
   const name = raw.trim();
+  if (oldName === FAV) {
+    favLabel = name && name !== "Fav" ? name : "";
+    try { favLabel ? localStorage.setItem(FAV_LABEL_KEY, favLabel) : localStorage.removeItem(FAV_LABEL_KEY); } catch {}
+    return renderRecipes();
+  }
   if (name && name !== oldName && name !== tagLabel(oldName)) {
     const target = [FAV, ...allTags().map(([x]) => x)].find((x) => x !== oldName && sameTag(x, name)) || name;
     recipes.forEach((r) => {

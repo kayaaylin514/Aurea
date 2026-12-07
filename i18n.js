@@ -47,7 +47,7 @@ window.I18N = (() => {
       "r.rating": "Puan", "r.starAria": "{n} yıldız",
       "r.addFav": "Favorilere ekle", "r.removeFav": "Favorilerden çıkar",
       "r.editTags": "Etiketleri düzenle", "r.doneEditing": "Bitti",
-      "r.editHint": "▲▼ ile sırala, adını değiştirmek için yaz, silmek için ✕'e dokun.",
+      "r.editHint": "▲▼ ile sırala, adını değiştirmek için yaz, silmek için ✕'e dokun.", "r.favKeep": "Fav silinemez; tariflerdeki ♥ düğmesi bu etikete bağlı. Adını değiştirebilirsin.",
       "r.moveUp": "Yukarı taşı", "r.moveDown": "Aşağı taşı",
       // Hazır gelen etiketlerin görünen adları (kayıtlı ad değişmez)
       "tag.Sweet": "Tatlı",
@@ -158,7 +158,7 @@ window.I18N = (() => {
       "r.rating": "Rating", "r.starAria": "{n} stars",
       "r.addFav": "Add to favorites", "r.removeFav": "Remove from favorites",
       "r.editTags": "Edit tags", "r.doneEditing": "Done",
-      "r.editHint": "Reorder with ▲▼, type to rename, tap ✕ to delete.",
+      "r.editHint": "Reorder with ▲▼, type to rename, tap ✕ to delete.", "r.favKeep": "Fav can't be deleted; the ♥ button on recipes uses it. You can rename it.",
       "r.moveUp": "Move up", "r.moveDown": "Move down",
       "tag.Sweet": "Sweet",
       "tag.Dessert": "Dessert",

@@ -515,3 +515,5 @@ body { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 /* Kart görseli kutuyu tam doldursun ki fotoğraf konumu (object-position) kartta da uygulansın */
 .card-art { position: relative; }
 .card-art img { position: absolute; inset: 0; }
+
+.tag-x-keep { display: inline-grid; place-items: center; color: var(--accent); cursor: help; opacity: .8; }
