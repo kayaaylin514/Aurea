@@ -652,16 +652,21 @@
     if (!food) { pending = { kind: "askMeal", meal: meal.key, date }; return { reply: T("ai.r.whatToAdd") }; }
     return saveMeal(date, meal.key, cap(food));
   }
+  // "2 yumurta, 1 dilim ekmek ve 1 avokado" → ["2 yumurta", "1 dilim ekmek", "1 avokado"] ("1,5 dilim" bölünmez)
+  const splitFoods = (food) => food.split(/\s*[;,](?!\d)\s*|\s+(?:ve|ile|bir de|and|with|plus)\s+/)
+    .map((x) => x.replace(/^[\s,.;:•-]+|[\s,.;:-]+$/g, "").trim()).filter(Boolean);
   function saveMeal(date, key, food) {
-    G.AureaDiet.add(dateKey(date), key, food);
+    const items = splitFoods(food);
+    if (!items.length) return { reply: T("ai.r.whatToAdd") };
+    G.AureaDiet.add(dateKey(date), key, items.map((x) => "• " + cap(x)).join("\n")); // tabloda madde madde
     const when = whenText(date);
-    return { reply: cap(T("ai.r.mealAdded", { when, meal: T("ai.m." + key), food: N(food) })) };
+    return { reply: cap(T("ai.r.mealAdded", { when, meal: T("ai.m." + key), food: joinList(items.map(N)) })) };
   }
   function readMeals(s, only) {
     const date = takeDate(s).date || today0();
     const day = G.AureaDiet.get(dateKey(date));
     const keys = only ? [only] : G.AureaDiet.meals;
-    const items = keys.filter((k) => (day[k] || "").trim()).map((k) => T("meal." + k) + ": " + N(day[k].trim().replace(/\n+/g, ", ")));
+    const items = keys.filter((k) => (day[k] || "").trim()).map((k) => T("meal." + k) + ": " + joinList(day[k].split("\n").map((x) => x.replace(/^\s*[•\-*]\s*/, "").trim()).filter(Boolean).map((x) => N(x.charAt(0).toLocaleLowerCase(en() ? "en" : "tr") + x.slice(1)))));
     const when = whenText(date);
     if (!items.length) return { reply: cap(T("ai.r.mealNone", { when })) };
     return { reply: cap(when) + " — " + items.join(". ") + "." };
