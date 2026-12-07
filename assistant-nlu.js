@@ -1067,17 +1067,34 @@
   // Ayrıntı: "bir sade ya da sebzeli omlet iki sınırsız zeytin üç bol sebze" → sırayla sayılanlar ayrı madde
   const ENUM_W = [null, ["bir", "birinci", "1"], ["iki", "ikinci", "2"], ["üç", "üçüncü", "3"], ["dört", "dördüncü", "4"], ["beş", "beşinci", "5"], ["altı", "altıncı", "6"], ["yedi", "yedinci", "7"], ["sekiz", "sekizinci", "8"], ["dokuz", "dokuzuncu", "9"], ["on", "onuncu", "10"]];
   function enumItems(s, startAt) {
+    // "virgül" dersen madde ayırır
+    s = s.replace(/(?:^|\s)(virgül|comma)(?=$|\s)/g, " , ");
     // "1.5" ve "1,5" bölünmesin: sadece sayı arasında olmayan noktalama ayırır
-    const ws = s.replace(/(?<!\d)[.,;]|[.,;](?!\d)/g, " ").split(/\s+/).filter(Boolean);
+    let ws = s.replace(/(?<!\d)[.,;]|[.,;](?!\d)/g, " ¦ ").split(/\s+/).filter(Boolean);
+    // Ses tanıma madde numarasını miktarla birleştiriyor: "bir dört yemek kaşığı" → "1.04", "üç bir tutam" → "3.01"
+    ws = ws.flatMap((w) => { const m = w.match(/^(\d+)[.,](0\d*)$/); return m ? [m[1], String(+m[2])] : [w]; });
     const isN = (w, n) => n < ENUM_W.length && ENUM_W[n].includes(w.replace(/[.)]$/, ""));
+    const hasLater = (i, n) => ws.slice(i + 1).some((w) => isN(w, n) || (w.match(/^(\d+)[.,]\d+$/) || [])[1] === String(n));
+    // Tam kısmı sıradaki numara olan ondalık ("2.5" 2. maddedeyken) ve sonra da numara geliyorsa: numara + miktar
+    // inList: numaralandırma başladıysa ("1 …" söylendi) sıradaki numarayla başlayan ondalık her zaman ayrılır
+    const splitDec = (w, n, i, inList) => { const m = w.match(/^(\d+)[.,](\d+)$/); return m && m[1] === String(n) && (inList || hasLater(i, n + 1)) ? [m[1], m[2]] : null; };
+    { const sd = splitDec(ws[0] || "", 1, 0) || (startAt > 1 ? splitDec(ws[0] || "", startAt, 0) : null); if (sd) ws.splice(0, 1, ...sd); }
+    // Numarasız ama virgülle ayrılmışsa: virgüller madde ayırır
+    if (!ws.some((w, i) => i === 0 && (isN(w, 1) || isN(w, startAt))) && ws.includes("¦")) {
+      return ws.join(" ").split("¦").map((x) => x.trim()).filter(Boolean);
+    }
+    ws = ws.filter((w) => w !== "¦");
     // "bir/1" ile başlıyorsa ancak arkadan "iki/2" de geliyorsa numaralı sayılır ("1 dilim ekmek" tek madde)
     let n = 0;
-    if (isN(ws[0] || "", 1) && ws.slice(1).some((w) => isN(w, 2))) n = 1;
+    if (isN(ws[0] || "", 1) && hasLater(0, 2)) n = 1;
     else if (startAt > 1 && isN(ws[0] || "", startAt)) n = startAt;
     if (!n) return [s.trim()].filter(Boolean); // numarasız: tek madde
     const out = []; let cur = [];
-    for (const w of ws) {
+    for (let i = 0; i < ws.length; i++) {
+      const w = ws[i];
       if (isN(w, n)) { if (cur.length) out.push(cur.join(" ")); cur = []; n++; continue; }
+      const sd = cur.length ? splitDec(w, n, i, true) : null;
+      if (sd) { out.push(cur.join(" ")); cur = [sd[1]]; n++; continue; }
       if (/^(madde|maddesi)$/.test(w) && !cur.length) continue;
       cur.push(w);
     }
@@ -1131,11 +1148,15 @@
           p.stage = "more";
           return optKeep(p, cap(T("ai.r.oSaved", { meal: T("meal." + p.meal).toLocaleLowerCase(en() ? "en" : "tr"), name: N(p.name), times: p.times ? T("ai.r.oSavedTimes", { n: p.times }) : T("ai.r.oSavedFree"), n: p.items.length })) + " " + T("ai.r.oAskMore"));
         }
+        // Sonuna "bu kadar" eklendiyse: maddeleri yaz ve bitir
+        const endM = s.match(/\s+(?:tamam\s+)?(bu kadar|bitti|hepsi bu|that's it|done)$/);
+        if (endM) s = s.slice(0, endM.index).trim();
         const got = enumItems(s, p.items.length + 1).map((x) => x.charAt(0).toLocaleLowerCase("tr") + x.slice(1));
         // "bir avokado" + sonra "iki domates": demek ki ilk cümledeki "bir" de numaraydı
         if (p.items.length === 1 && /^(iki|ikinci|2)\s/.test(s) && /^(bir|birinci|1)\s+\S/.test(p.items[0])) p.items[0] = p.items[0].replace(/^(bir|birinci|1)\s+/, "");
         p.items.push(...got);
         G.AureaDiet.optSet(p.meal, p.id, { detail: p.items.map((x) => "- " + x).join("\n") });
+        if (endM) return optStep(p, "bu kadar");
         return optKeep(p, T("ai.r.oItems", { n: got.length }) + " " + T("ai.r.oAskMoreDetail"));
       }
       case "more": {
