@@ -13,7 +13,7 @@
     ["rarm", "Right Arm"], ["larm", "Left Arm"], ["rthigh", "Right Thigh"], ["lthigh", "Left Thigh"],
     ["rcalf", "Right Calf"], ["lcalf", "Left Calf"]];
 
-  // İki ayrı sayfa: Habit Tracker ve Weight Loss (aynı veri, aynı ay seçimi)
+  // İki ayrı sayfa: Habit Tracker ve Kilo Takip (aynı veri, aynı ay seçimi)
   const hRoot = document.getElementById("habits-root");
   const wRoot = document.getElementById("weight-root");
   const roots = [hRoot, wRoot];
@@ -569,6 +569,15 @@
       if (!valid(date)) return;
       const [y, m] = parts(date);
       Y = y; M = m; mode = "month"; render();
+    },
+    // Bir ayın kilo özeti (Kilo Takip sayfasındaki kutularla aynı hesap)
+    monthSummary(y, m) {
+      const mo = db.months[key(y, m)];
+      const ws = (mo && mo.weights) || {};
+      const entries = Object.keys(ws).map(Number).sort((a, b) => a - b).map((d) => num(ws[d])).filter((v) => v != null);
+      if (!entries.length) return null;
+      const start = entries[0], current = entries[entries.length - 1];
+      return { start, current, change: entries.length > 1 ? r2(current - start) : null, toGoal: toGoal(current), count: entries.length };
     },
     weights(from, to) {
       const out = [];

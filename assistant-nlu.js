@@ -493,6 +493,23 @@
       return { reply: T("ai.r.mStart") };
     }
 
+    // Köpekler: "Blacky'yi sev", "Efe'yi okşa", "hepsini sev"
+    if (G.AureaPets && /(sev|okşa|okşar|öp|kucakla|sarıl|mama ver|love|pet|cuddle|hug|kiss)/.test(s)) {
+      const PET_RE = [["Blacky", /(blacky|blacki|blaki|bleki|blekki|blakı|blak|black)/], ["Efe", /(?:^|\s)efe\S*/], ["Cesur", /(?:^|\s)cesur\S*/], ["Luna", /(?:^|\s)luna\S*/]];
+      let who = PET_RE.filter(([, re]) => re.test(s)).map(([n]) => n);
+      if (!who.length && /(hepsini|hepsi|köpekleri|köpeklerimi|kuçu|all of them|the dogs|my dogs|everyone)/.test(s)) who = G.AureaPets.names();
+      if (who.length) {
+        who.forEach((n, i) => setTimeout(() => G.AureaPets.love(n), i * 350));
+        // ünlü uyumu: "Luna da", "Efe de"
+        const lastV = (who[who.length - 1].toLocaleLowerCase("tr").replace(/y$/, "i").match(/[aeıioöuü](?=[^aeıioöuü]*$)/) || ["e"])[0];
+        const opts = T(who.length > 1 ? "ai.r.petsLoved" : "ai.r.petLoved", { name: joinList(who), da: /[aıou]/.test(lastV) ? "da" : "de" }).split("|");
+        return { reply: opts[Math.floor(Math.random() * opts.length)] };
+      }
+    }
+
+    // Aylık kilo özeti: "aylık kilo özetini söyler misin", "geçen ayın kilo özeti"
+    if (/(özet|summary|recap|overview)/.test(s) && /(kilo|weight|tartı)/.test(s)) return weightSummary(s);
+
     // Dil değiştirme: "İngilizce konuş", "speak Turkish"
     const toEn = /(ingilizce|i̇ngilizce|inglizce|english|ingilis)/.test(s) && /(konuş|konus|geç|gec|devam|dinle|anla|speak|talk|switch|change|use|let's)/.test(s);
     const toTr = /(türkçe|turkce|turkish|türkiş)/.test(s) && /(konuş|konus|geç|gec|devam|dinle|anla|speak|talk|switch|change|use|let's)/.test(s);
@@ -544,7 +561,7 @@
     if (kgM && !kgQuestion) {
       const kg = +kgM[1].replace(",", ".");
       if (kg >= 30 && kg <= 300) {
-        const d = takeDate(s).date || today0();
+        const d = pastDate(takeDate(s).date, s) || today0();
         if (G.AureaWellness.setWeight(dateKey(d), kg)) {
           return { reply: cap(T("ai.r.weightSaved", { when: whenText(d), kg: num(kg), left: leftText(kg, G.AureaWellness.target) })) };
         }
@@ -611,7 +628,7 @@
     const habitUndo = /(işareti(ni)? kaldır|işaretini sil|işaretleme|geri al|unmark|uncheck|undo)/.test(s);
     if (habitVerb || habitUndo) {
       const d = takeDate(s);
-      const date = d.date || today0();
+      const date = pastDate(d.date, s) || today0();
       const habits = G.AureaWellness.habits(dateKey(date)) || [];
       const h = (habitAliases(f).length || /alışkanlık|habit|işaretle|mark/.test(s)) ? findHabit(d.rest, habits) : null;
       if (h) {
@@ -706,6 +723,33 @@
     useList(list);
     return { reply: T("ai.r.listAdded", { list: listName(list), items: joinList(items.map(N)) }) };
   }
+  // Kilo, öğün, alışkanlık, ölçü geçmişe aittir: yılı söylenmemiş ve bir haftadan ileri bir tarih
+  // ("1 aralık" → takvim için gelecek yıl) geçen yıla çekilir
+  function pastDate(d, s) {
+    if (!d || /(?:^|\s)\d{4}(?=$|\s|')/.test(s)) return d;
+    if ((d - today0()) / 864e5 > 7) { const x = new Date(d); x.setFullYear(x.getFullYear() - 1); return x; }
+    return d;
+  }
+
+  // ---------- aylık kilo özeti ----------
+  function weightSummary(s) {
+    let y = today0().getFullYear(), m = today0().getMonth();
+    if (/(geçen ay|önceki ay|last month|previous month)/.test(s)) { m--; if (m < 0) { m = 11; y--; } }
+    else {
+      const mi = (en() ? MONTHS_EN : MONTHS_TR).findIndex((x) => new RegExp(`(?:^|\\s)${x}`).test(s));
+      if (mi >= 0) { m = mi; if (m > today0().getMonth()) y--; }
+    }
+    const monthName = new Date(y, m, 1).toLocaleDateString(en() ? "en-GB" : "tr-TR", { month: "long" });
+    const sum = G.AureaWellness.monthSummary(y, m);
+    if (!sum) return { reply: T("ai.r.wsNone", { month: monthName }) };
+    const kg = (v) => num(v);
+    let changeLine;
+    if (sum.change == null || sum.change === 0) changeLine = T("ai.r.wsNoChange");
+    else changeLine = T(sum.change < 0 ? "ai.r.wsLost" : "ai.r.wsGained", { diff: kg(Math.abs(sum.change)) });
+    const goalLine = sum.toGoal === 0 ? T("ai.r.goalReached") : sum.toGoal < 0 ? T("ai.r.left", { left: kg(Math.abs(sum.toGoal)) }) : T("ai.r.wsAbove", { left: kg(sum.toGoal) });
+    return { reply: T("ai.r.wsSummary", { month: monthName, start: kg(sum.start), current: kg(sum.current), goal: goalLine, change: changeLine }) };
+  }
+
   // ---------- aylık vücut ölçüleri (adım adım) ----------
   const M_UNIT = { weight: "kg", fat: "%", fatkg: "kg", musclepct: "%", muscle: "kg" }; // diğerleri cm
   const mUnit = (k) => M_UNIT[k] || "cm";
@@ -753,7 +797,7 @@
       return keep(p.step < 0 ? T("ai.r.mAskDate") : measureAsk(p.step));
     }
     if (p.step === -1) {
-      let d = takeDate(s).date;
+      let d = pastDate(takeDate(s).date, s);
       if (!d && /^(\d{1,2})$/.test(s)) d = new Date(today0().getFullYear(), today0().getMonth(), +s); // sadece gün: "7"
       if (!d && /^(evet|tamam|olur|bugün|şimdi|yes|ok|okay|today|now)$/.test(s)) d = today0();
       if (!d) return keep(T("ai.r.mDateAgain"));
@@ -784,7 +828,7 @@
   // Fiil olmadan söylenenlerden ne istendiğini tahmin eder (diğer kurallar anlamazsa devreye girer)
   function shortForm(s) {
     const d = takeDate(s);
-    const date = d.date || today0();
+    const date = pastDate(d.date, s) || today0();
     const rest = d.rest.replace(/[?!.,]+$/g, "").replace(/(?:^|\s)(mü|mu|mı|mi|oldu|oldum|olmuş|kiloyum|kiloydum|kilo|kg|kilogram|işte|şu an|şimdi|tartıldım|tartı|i'm|i am|now|today)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
     const fr = fold(rest);
     if (!rest) {
@@ -848,7 +892,7 @@
   const MEAL_WORDS = /(?:^|\s)(kahvaltı\S*|kahvalti\S*|ara öğün\S*|ara ogun\S*|atıştırmalık\S*|öğle yemeğ\S*|öğlen yemeğ\S*|öğle\S*|öğlen\S*|ikindi\S*|akşam yemeğ\S*|akşam\S*|gece\S*|sabah\S*|öğün\S*|(?:for |at |with )?(?:my )?(?:breakfast|lunch|dinner|supper|snack)|this morning|tonight|this evening)(?=$|\s)/g;
   function addMeal(s, meal) {
     const d = takeDate(s);
-    const date = d.date || today0();
+    const date = pastDate(d.date, s) || today0();
     const food = d.rest.replace(MEAL_WORDS, " ")
       .replace(/(?:^|\s)(yedim|yemiştim|yedik|içtim|içmiştim|tükettim|atıştırdım|diyet\S*|beslenme\S*|kısmına|tablosuna|sayfasına|kaydet|ekle|yaz|not et|olarak|için|i|ate|had|have|eaten|drank|add|log|to|my|diet|in|on|the|please|lütfen)(?=$|\s)/g, " ")
       .replace(/\s+/g, " ").replace(/^[\s,.;:-]+|[\s,.;:-]+$/g, "").trim();
@@ -866,7 +910,7 @@
     return { reply: cap(T("ai.r.mealAdded", { when, meal: T("ai.m." + key), food: joinList(items.map(N)) })) };
   }
   function readMeals(s, only) {
-    const date = takeDate(s).date || today0();
+    const date = pastDate(takeDate(s).date, s) || today0();
     const day = G.AureaDiet.get(dateKey(date));
     const keys = only ? [only] : G.AureaDiet.meals;
     const low = (x) => x.charAt(0).toLocaleLowerCase(en() ? "en" : "tr") + x.slice(1);
@@ -929,7 +973,7 @@
     return { reply: T("ai.r.clearConfirm", { list: listName(list), n: items.length }) };
   }
   function habitsLeft(s) {
-    const date = takeDate(s).date || today0();
+    const date = pastDate(takeDate(s).date, s) || today0();
     const hs = G.AureaWellness.habits(dateKey(date)) || [];
     const left = hs.filter((h) => !h.done).map((h) => NE(h.name));
     if (!left.length) return { reply: T("ai.r.habitAllDone") };

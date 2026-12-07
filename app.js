@@ -159,6 +159,11 @@ document.querySelectorAll(".pet").forEach((b) => {
     b._t = setTimeout(() => b.classList.remove("show"), 2000);
   });
 });
+// Sesli asistan: "Blacky'yi sev" → o köpeğin kalbi çıkar
+window.AureaPets = {
+  names: () => [...document.querySelectorAll(".pet")].map((b) => b.getAttribute("aria-label")),
+  love(name) { const b = [...document.querySelectorAll(".pet")].find((x) => x.getAttribute("aria-label") === name); if (b) b.click(); return !!b; },
+};
 
 function go(view) {
   if (viewFromHash() === view && location.hash) show(view);
