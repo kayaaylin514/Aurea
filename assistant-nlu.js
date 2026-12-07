@@ -52,6 +52,31 @@
     const hit = tw.filter((w) => q.some((x) => wordMatch(x, w))).length;
     return hit / tw.length;
   }
+  // Sesli yazıya dökülen yabancı adlar için gevşek eşleme: "wallington" ≈ "wellington", "çikın" ≈ "chicken"
+  const phon = (w) => fold(lower(w).replace(/c(?=[eiy])/g, "s")).replace(/^wr/, "r").replace(/z/g, "s").replace(/ea/g, "e").replace(/ph/g, "f").replace(/sh/g, "s").replace(/ch/g, "c").replace(/th/g, "t").replace(/ck/g, "k")
+    .replace(/oo/g, "u").replace(/[wq]/g, (c) => (c === "w" ? "v" : "k")).replace(/x/g, "ks").replace(/y/g, "i").replace(/(.)\1+/g, "$1");
+  function lev(a, b) {
+    const d = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      let prev = d[0]; d[0] = i;
+      for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
+    }
+    return d[b.length];
+  }
+  function fuzzyWord(a, b) {
+    if (wordMatch(a, b)) return true;
+    const x = phon(a), y = phon(b);
+    if (x === y) return true;
+    if (Math.min(x.length, y.length) < 3) return false;
+    if (Math.min(x.length, y.length) === 3) return lev(x, y) <= 1 && x[0] === y[0];
+    const L = Math.max(x.length, y.length);
+    return lev(x, y) <= Math.floor(L / (L >= 7 ? 3 : 4));
+  }
+  function fuzzyScore(query, target) {
+    const q = words(query), tw = words(target);
+    if (!tw.length || !q.length) return 0;
+    return tw.filter((w) => q.some((x) => fuzzyWord(x, w))).length / tw.length;
+  }
   function best(query, items, key = (x) => x.text) {
     let top = null, s = 0;
     items.forEach((it) => { const v = score(query, key(it)); if (v > s) { s = v; top = it; } });
@@ -65,6 +90,7 @@
     let s = lower(text).replace(/^(hey |ok |hi )?(aurea|aureya|orea|oreya)[,.!]?\s*/, "");
     s = s.replace(/(\d+)\s*(?:virgül|nokta|point)\s*(\d+)/g, "$1,$2");
     s = s.replace(/(\d+) (\d{2}) (?=kilo|kg)/g, "$1,$2 "); // "113 40 kilo"
+    s = s.replace(/(^|\s)(?:ten|10|on) ?(?:k|key|kay|kei|ke|kı)(?=$|\s|'|s(?:\s|$))/g, "$110k"); // "ten key" → 10k
     if (!en()) s = spokenDate(s.replace(/aralığ/g, "aralık"));
     return s;
   }
@@ -700,7 +726,11 @@
 
     // Alışkanlık işaretleme
     const habitVerb = /(işaretle|işaretler misin|içtim|yaptım|aldım|kullandım|sürdüm|fırçaladım|yedim|uydum|uyguladım|geçirdim|attım|tamamladım|bitti|tamam|mark|did|done|took|drank|brushed|finished|check|stuck to|followed)/.test(s);
-    const habitUndo = /(işareti(ni)? kaldır|işaretini sil|işaretleme|geri al|unmark|uncheck|undo)/.test(s);
+    const UNDO_W = /(?:^|\s)\S*(kaldır|sil|çıkar|iptal et|remove|clear)\S*(?=$|\s)/g;
+    const habitNamed = () => habitAliases(f).length > 0 || (G.AureaWellness.habits(dateKey(today0())) || []).some((h) => score(s.replace(UNDO_W, " "), h.name) >= 0.99);
+    const habitUndo = /(işareti(ni)? kaldır|işaretini sil|işaretleme|tik\S* kaldır|tiki\S* sil|işaretli olmasın|işaretli değil|işaretsiz yap|geri al|unmark|uncheck|undo|not done)/.test(s)
+      // "dieti kaldır", "10k step'i sil": kısa cümlede bir alışkanlık adı geçiyorsa
+      || (new RegExp(UNDO_W.source).test(s) && s.split(" ").length <= 5 && !/(takvim|randevu|etkinlik|toplantı|salon|liste|alınacak|yapılacak|tarif|calendar|event|list|recipe)/.test(s) && habitNamed());
     if (habitVerb || habitUndo) {
       const d = takeDate(s);
       const date = pastDate(d.date, s) || today0();
@@ -928,7 +958,7 @@
     }
     const words = rest.split(" ").length;
     // Alışkanlık: "workout", "omega 3", "d vitamini", "dün nane" → işaretle · "workout yapmadım" → işareti kaldır
-    if (words <= 5) {
+    if (words <= 5 && !/(kilo|kg|kiloyum)/.test(s)) {
       const undo = /(yapmadım|yapamadım|içmedim|almadım|değil|yok|didn't|did not|not done|skip)/.test(rest);
       const q = rest.replace(/(?:^|\s)(yapmadım|yapamadım|içmedim|almadım|değil|yok|didn't|did not|not done|skip|tamam|ok|okay)(?=$|\s)/g, " ").trim();
       const habits = G.AureaWellness.habits(dateKey(date)) || [];
@@ -1614,9 +1644,9 @@
     if (!qw.length) return null;
     let top = null, topSc = 0, all = [];
     for (const r of list) {
-      const fwd = score(q, r.name);
+      const fwd = Math.max(score(q, r.name), fuzzyScore(q, r.name) * 0.95);
       const nw = words(r.name);
-      const rev = qw.filter((x) => nw.some((t) => wordMatch(x, t))).length / qw.length;
+      const rev = qw.filter((x) => nw.some((t) => fuzzyWord(x, t))).length / qw.length;
       const sc = strict ? Math.min(fwd, rev) : Math.max(fwd * 0.9 + rev * 0.1, rev >= 0.99 ? 0.6 : 0);
       all.push([r, sc]);
       if (sc > topSc) { topSc = sc; top = r; }
@@ -1632,6 +1662,8 @@
     if (!list.length) return null;
     // Diyet/liste/takvim cümleleri tarif sorusu sayılmasın ("1,5 porsiyon balık yedim", "malzemeleri alınacaklara ekle")
     if (/(yedim|yemiştim|içtim|yedik|kahvaltı|ara öğün|akşam yemeğ|öğle yemeğ|diyet|kilo|alınacak|yapılacak|takvim|(?:^|\s)(ekle|add|ate|had)(?=$|\s))/.test(s)) return null;
+    // "sütü sil", "mark 10k steps" → tarif değil
+    if (!/(tarif|recipe)/.test(s) && (/(?:^|\s)\S*(sil|kaldır|çıkar|remove|delete)\S*(?=$|\s)/.test(s) || (/(işaretle|mark|check)/.test(s) && habitAliases(fold(s)).length))) return null;
     let ing = R_ING.test(s); const steps = R_STEPS.test(s), step1 = R_STEP1.test(s), serv = R_SERV.test(s), time = R_TIME.test(s) && !/saat kaç/.test(s), notes = R_NOTES.test(s);
     const closeR = /(tarifi kapat|tarifi kapa|kartı kapat|close the recipe)/.test(s);
     let ask = ing || steps || step1 || serv || time || notes;
