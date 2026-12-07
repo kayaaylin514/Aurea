@@ -451,6 +451,11 @@
       const p = pending; pending = null;
       if (p.kind === "measure") return measureStep(p, s);
       if (p.kind === "recipeNew") return recipeStep(p, s);
+      if (p.kind === "optNew") return optStep(p, s);
+      if (p.kind === "confirmOptClear") {
+        if (YES.test(lower(s))) { const n = G.AureaDiet.clearOptions(); return { reply: T("ai.r.oCleared", { n }) }; }
+        if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
+      }
       if (p.kind === "confirmClear") {
         if (YES.test(lower(s))) {
           const L = G.AureaLists[p.list];
@@ -566,6 +571,17 @@
     if (/(\saç|açar mısın|aç$|göster|git|götür|open|show|go to)/.test(s) && !/(ekle|add|ne var|neler var|what's on)/.test(s)) {
       const p = PAGES.find(([, re]) => re.test(f));
       if (p) { G.location.hash = p[0]; return { reply: T("ai.r.opened", { page: T(p[0] === "home" ? "nav.home" : "nav." + p[0]) }) }; }
+    }
+
+    // Haftalık seçenekler: "haftalık seçenekleri temizle" / "haftalık seçeneklere ekle"
+    if (G.AureaDiet && G.AureaDiet.optNew && /(haftalık seçenek|seçenekler kısm|seçenekleri|seçeneklere|seçenek ekle|yeni seçenek|weekly options?|options)/.test(s)) {
+      if (/(temizle|boşalt|boşlat|hepsini sil|(?:^|\s)sil(?:$|\s)|clear|empty|delete|remove all)/.test(s)) {
+        const n = G.AureaDiet.optCount();
+        if (!n) return { reply: T("ai.r.oEmpty") };
+        pending = { kind: "confirmOptClear" };
+        return { reply: T("ai.r.oClearConfirm", { n }) };
+      }
+      if (/(ekle|ekleme|yeni|gir|add|new)/.test(s) && !/(menü|menu)/.test(s)) return optStart(s);
     }
 
     // Diyet: "bugün kahvaltıda 2 yumurta ve 1 dilim ekmek yedim" → Diyet sayfasında o günün kahvaltısına
@@ -1047,6 +1063,92 @@
     pending = { kind: "confirmMealClear", date, meal: only };
     return { reply: cap(T("ai.r.mealClearConfirm", { when, meal: T(only ? "ai.mc." + only : "ai.mc.all"), n })) };
   }
+  // ---------- haftalık seçenek ekleme (adım adım) ----------
+  // Ayrıntı: "bir sade ya da sebzeli omlet iki sınırsız zeytin üç bol sebze" → sırayla sayılanlar ayrı madde
+  const ENUM_W = [null, ["bir", "birinci", "1"], ["iki", "ikinci", "2"], ["üç", "üçüncü", "3"], ["dört", "dördüncü", "4"], ["beş", "beşinci", "5"], ["altı", "altıncı", "6"], ["yedi", "yedinci", "7"], ["sekiz", "sekizinci", "8"], ["dokuz", "dokuzuncu", "9"], ["on", "onuncu", "10"]];
+  function enumItems(s, startAt) {
+    // "1.5" ve "1,5" bölünmesin: sadece sayı arasında olmayan noktalama ayırır
+    const ws = s.replace(/(?<!\d)[.,;]|[.,;](?!\d)/g, " ").split(/\s+/).filter(Boolean);
+    const isN = (w, n) => n < ENUM_W.length && ENUM_W[n].includes(w.replace(/[.)]$/, ""));
+    // "bir/1" ile başlıyorsa ancak arkadan "iki/2" de geliyorsa numaralı sayılır ("1 dilim ekmek" tek madde)
+    let n = 0;
+    if (isN(ws[0] || "", 1) && ws.slice(1).some((w) => isN(w, 2))) n = 1;
+    else if (startAt > 1 && isN(ws[0] || "", startAt)) n = startAt;
+    if (!n) return [s.trim()].filter(Boolean); // numarasız: tek madde
+    const out = []; let cur = [];
+    for (const w of ws) {
+      if (isN(w, n)) { if (cur.length) out.push(cur.join(" ")); cur = []; n++; continue; }
+      if (/^(madde|maddesi)$/.test(w) && !cur.length) continue;
+      cur.push(w);
+    }
+    if (cur.length) out.push(cur.join(" "));
+    return out.map((x) => x.trim()).filter(Boolean);
+  }
+  const optKeep = (p, reply) => { pending = p; return { reply, hold: true }; };
+  function optStart(s) {
+    G.AureaDiet.optStart();
+    const p = { kind: "optNew", stage: "meal", meal: null, id: null, items: [] };
+    const m = whichMeal(s);
+    if (m.key) { p.meal = m.key; p.stage = "name"; p.id = G.AureaDiet.optNew(m.key); return optKeep(p, T("ai.r.oMealSet", { meal: T("meal." + m.key) }) + " " + T("ai.r.oAskName")); }
+    return optKeep(p, T("ai.r.oAskMeal"));
+  }
+  function optTimes(s) {
+    if (/^(serbest|sınırsız|limitsiz|yok|geç|istediğim kadar|her gün|no limit|unlimited|free|skip)$/.test(s)) return "free";
+    const x = s.replace(/(?:^|\s)(haftada|kez|kere|defa|sefer|gün|günlük|tane|times?|a week|per week|olsun)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
+    const v = x && x.split(" ").length <= 3 ? spokenNumber(x) : null;
+    return v && v >= 1 && v <= 21 && Number.isInteger(v) ? v : null;
+  }
+  function optStep(p, s) {
+    if (/^(iptal|iptal et|vazgeç|vazgeçtim|cancel)$/.test(s)) {
+      if (p.id) G.AureaDiet.optRemove(p.meal, p.id);
+      G.AureaDiet.optEnd();
+      return { reply: T("ai.r.oCancelled") };
+    }
+    switch (p.stage) {
+      case "meal": {
+        const m = whichMeal(s);
+        const key = m.key || (/^ara$/.test(s) ? "ara1" : null);
+        if (!key) return optKeep(p, T("ai.r.oMealAgain"));
+        p.meal = key; p.stage = "name"; p.id = G.AureaDiet.optNew(key);
+        return optKeep(p, T("ai.r.oMealSet", { meal: T("meal." + key) }) + " " + T("ai.r.oAskName"));
+      }
+      case "name": {
+        const x = cap(s.replace(/(?:^|\s)(seçeneğin adı|seçenek adı|adı|ismi|olsun)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim());
+        if (!x) return optKeep(p, T("ai.r.oAskName"));
+        p.name = x; G.AureaDiet.optSet(p.meal, p.id, { name: x }); p.stage = "times";
+        return optKeep(p, T("ai.r.oAskTimes"));
+      }
+      case "times": {
+        const v = optTimes(s);
+        if (!v) return optKeep(p, T("ai.r.oTimesAgain"));
+        G.AureaDiet.optSet(p.meal, p.id, { times: v === "free" ? null : v });
+        p.times = v === "free" ? null : v; p.stage = "detail";
+        return optKeep(p, (v === "free" ? T("ai.r.oFree") : T("ai.r.oTimes", { n: v })) + " " + T("ai.r.oAskDetail"));
+      }
+      case "detail": {
+        if (/^(tamam )?(bu kadar|bitti|başka yok|yok|hepsi bu|that's it|done|no|none)$/.test(s)) {
+          G.AureaDiet.optSet(p.meal, p.id, { detail: p.items.map((x) => "- " + x).join("\n") });
+          p.stage = "more";
+          return optKeep(p, cap(T("ai.r.oSaved", { meal: T("meal." + p.meal).toLocaleLowerCase(en() ? "en" : "tr"), name: N(p.name), times: p.times ? T("ai.r.oSavedTimes", { n: p.times }) : T("ai.r.oSavedFree"), n: p.items.length })) + " " + T("ai.r.oAskMore"));
+        }
+        const got = enumItems(s, p.items.length + 1).map((x) => x.charAt(0).toLocaleLowerCase("tr") + x.slice(1));
+        // "bir avokado" + sonra "iki domates": demek ki ilk cümledeki "bir" de numaraydı
+        if (p.items.length === 1 && /^(iki|ikinci|2)\s/.test(s) && /^(bir|birinci|1)\s+\S/.test(p.items[0])) p.items[0] = p.items[0].replace(/^(bir|birinci|1)\s+/, "");
+        p.items.push(...got);
+        G.AureaDiet.optSet(p.meal, p.id, { detail: p.items.map((x) => "- " + x).join("\n") });
+        return optKeep(p, T("ai.r.oItems", { n: got.length }) + " " + T("ai.r.oAskMoreDetail"));
+      }
+      case "more": {
+        const m = whichMeal(s);
+        if (m.key) { p.meal = m.key; p.id = G.AureaDiet.optNew(m.key); p.items = []; p.stage = "name"; return optKeep(p, T("ai.r.oMealSet", { meal: T("meal." + m.key) }) + " " + T("ai.r.oAskName")); }
+        if (YES.test(s)) { p.stage = "meal"; p.id = null; p.items = []; return optKeep(p, T("ai.r.oAskMeal")); }
+        G.AureaDiet.optEnd();
+        return { reply: T("ai.r.oDone") };
+      }
+    }
+    return optKeep(p, T("ai.r.oAskMeal"));
+  }
+
   // ---------- yeni tarif (adım adım) ----------
   const RN_DONE = /^(tamam )?(bu kadar|bitti|başka yok|yok|hepsi bu|bitirdim|bu kadar yeterli|that's it|that's all|done|no more|nothing else|none|no)$/;
   const RN_CANCEL = /^(tarifi )?(iptal|iptal et|vazgeç|vazgeçtim|kaydetme|cancel)$/;
@@ -1610,7 +1712,7 @@
 
   G.AureaNLU = { handle: handleAny, reset: () => { pending = null; listCtx = null; },
     // Adım adım ölçü girerken asistan kendiliğinden uykuya geçmesin
-    inSession: () => !!(pending && (pending.kind === "measure" || pending.kind === "recipeNew")),
+    inSession: () => !!(pending && (pending.kind === "measure" || pending.kind === "recipeNew" || pending.kind === "optNew")),
     // Dinleme temposu: ölçüler kısa cevap; tarif malzeme/adım/notları uzun cümle (araya duraklama girebilir)
-    pace: () => (!pending ? null : pending.kind === "measure" ? "short" : pending.kind === "recipeNew" && ["ing", "steps", "notes"].includes(pending.stage) ? "long" : null), setLang: (l) => { LANG = l === "en" || l === "tr" ? l : null; }, lang, _test: { takeDate, takeTime, cleanTitle, score, dateKey } };
+    pace: () => (!pending ? null : pending.kind === "measure" ? "short" : pending.kind === "recipeNew" && ["ing", "steps", "notes"].includes(pending.stage) ? "long" : pending.kind === "optNew" && ["name", "detail"].includes(pending.stage) ? "long" : null), setLang: (l) => { LANG = l === "en" || l === "tr" ? l : null; }, lang, _test: { takeDate, takeTime, cleanTitle, score, dateKey } };
 })();

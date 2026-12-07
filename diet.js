@@ -437,8 +437,54 @@
     return (w.days || {})[i] || null;
   };
   const weekOf = (dateKey) => { const [y, m, d] = dateKey.split("-").map(Number); return db.weeks[keyOf(mondayOf(new Date(y, m - 1, d)))]; };
+  // Asistan için: ekranda gösterilen haftanın seçenekleri (Diyet sayfasında başka hafta açıksa o hafta)
+  const optFind = (meal, id) => ((getWeek(true).options || {})[meal] || []).find((o) => o.id === id);
+  function showOpts() {
+    const el = root.querySelector(".d-opts");
+    if (el) el.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
   window.AureaDiet = {
     meals: MEALS,
+    optCount: () => MEALS.reduce((a, k) => a + ((getWeek().options || {})[k] || []).filter((o) => o.name || o.detail).length, 0),
+    // Bütün haftalık seçenekleri ve günlere işaretlenen seçimleri siler
+    clearOptions() {
+      const w = getWeek(true), n = this.optCount();
+      w.options = {};
+      Object.values(w.days || {}).forEach((d) => { if (d) delete d.picks; });
+      save(); render();
+      return n;
+    },
+    optStart() {
+      if (location.hash !== "#diet") location.hash = "diet";
+      editingOpts = true; render();
+      setTimeout(showOpts, 60);
+    },
+    optNew(meal) {
+      const w = getWeek(true);
+      w.options = w.options || {};
+      const o = { id: uid(), name: "", detail: "", times: null };
+      (w.options[meal] = w.options[meal] || []).push(o);
+      save(); render();
+      return o.id;
+    },
+    optSet(meal, id, patch) {
+      const o = optFind(meal, id); if (!o) return false;
+      Object.assign(o, patch); save(); render();
+      const el = root.querySelector(`[data-opt="${id}"]`);
+      if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      return true;
+    },
+    optRemove(meal, id) {
+      const w = getWeek(true);
+      if (w.options && w.options[meal]) w.options[meal] = w.options[meal].filter((o) => o.id !== id);
+      save(); render();
+    },
+    optEnd() {
+      editingOpts = false;
+      const w = getWeek(true);
+      MEALS.forEach((k) => { if (w.options && w.options[k]) w.options[k] = w.options[k].filter((o) => o.name.trim() || (o.detail || "").trim()); });
+      save(); render();
+    },
     // O haftanın seçenekleri, kaçar kez yendikleriyle
     options(dateKey) {
       const w = weekOf(dateKey);
