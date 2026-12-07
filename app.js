@@ -374,7 +374,13 @@ function openDetail(id, viaAssistant) {
   if (detail.open) detail.close();
   openId = id;
   detail.innerHTML = `
-    <button class="close-x" data-close aria-label="${t("close")}">✕</button>
+    <div class="detail-bar">
+      <div class="detail-tools">
+        <button type="button" class="bubble-btn" data-edit aria-label="${t("edit")}" title="${t("edit")}">✎</button>
+        <button type="button" class="bubble-btn del" data-delete aria-label="${t("delete")}" title="${t("delete")}">✕</button>
+      </div>
+      <button type="button" class="close-x" data-close aria-label="${t("close")}">✕</button>
+    </div>
     ${photoSrc(r) ? `<img class="detail-photo" src="${esc(photoSrc(r))}" alt="${esc(r.name)}"${posStyle(r)} />` : ""}
     <div class="detail-head ${photoSrc(r) ? "has-photo" : ""}">
       ${photoSrc(r) ? "" : `<div class="detail-emoji">${esc(r.emoji || "🍽️")}</div>`}
@@ -400,10 +406,6 @@ function openDetail(id, viaAssistant) {
       <h4>${t("r.steps")}</h4>
       <ol class="steps">${r.steps.map((s) => isSubhead(s) ? `<li class="sub">${esc(s.slice(0, -1))}</li>` : `<li>${esc(s)}</li>`).join("")}</ol>
       ${r.notes ? `<h4>${t("r.notes")}</h4><div class="notes">${esc(r.notes)}</div>` : ""}
-      <div class="detail-actions">
-        <button class="btn-danger" data-delete>${t("delete")}</button>
-        <button class="btn-primary" data-edit>${t("edit")}</button>
-      </div>
     </div>`;
   detail.querySelectorAll(".ingredients input").forEach((cb) =>
     cb.addEventListener("change", () => cb.parentElement.classList.toggle("done", cb.checked))
@@ -438,7 +440,10 @@ function openDetail(id, viaAssistant) {
       saveRecipes(); renderRecipes(); detail.close();
     } else {
       del.dataset.confirm = "1";
+      del.classList.add("confirm");
       del.textContent = t("r.confirmDelete");
+      clearTimeout(del._t);
+      del._t = setTimeout(() => { delete del.dataset.confirm; del.classList.remove("confirm"); del.textContent = "✕"; }, 4000); // basmazsan geri döner
     }
   };
   // Asistan açtıysa kart asistanı engellemesin (modal değil); elle açılınca eskisi gibi
