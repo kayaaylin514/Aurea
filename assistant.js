@@ -21,8 +21,10 @@
   try { cfg = JSON.parse(localStorage.getItem(CKEY)) || {}; } catch {}
   // Kısa süre dinleme modu otomatik açılmıştı; onu bir kereliğine geri kapat
   if (cfg.listenV === 2) { cfg.listen = false; delete cfg.listenV; try { localStorage.setItem(CKEY, JSON.stringify(cfg)); } catch {} }
-  const RATES = ["1", "1.2", "1.4", "1.6"];
-  const rate = () => Number(RATES.includes(String(cfg.rate)) ? cfg.rate : "1.2"); // varsayılan: hızlı
+  const RATES = ["1", "1.1", "1.2", "1.4", "1.6"];
+  const rate = () => Number(RATES.includes(String(cfg.rate)) ? cfg.rate : "1.1"); // varsayılan: biraz hızlı
+  // Varsayılan 1.2 biraz fazla hızlı geldi: bir kereliğine 1.1'e çek
+  if (!cfg.rateV) { if (!cfg.rate || String(cfg.rate) === "1.2") cfg.rate = "1.1"; cfg.rateV = 1; try { localStorage.setItem(CKEY, JSON.stringify(cfg)); } catch {} }
   const saveCfg = () => { try { localStorage.setItem(CKEY, JSON.stringify(cfg)); } catch {} };
   const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = (s) => String(s).toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "")
