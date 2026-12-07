@@ -65,7 +65,7 @@
     let s = lower(text).replace(/^(hey |ok |hi )?(aurea|aureya|orea|oreya)[,.!]?\s*/, "");
     s = s.replace(/(\d+)\s*(?:virgül|nokta|point)\s*(\d+)/g, "$1,$2");
     s = s.replace(/(\d+) (\d{2}) (?=kilo|kg)/g, "$1,$2 "); // "113 40 kilo"
-    if (!en()) s = spokenDate(s);
+    if (!en()) s = spokenDate(s.replace(/aralığ/g, "aralık"));
     return s;
   }
 
@@ -485,6 +485,27 @@
         }
         if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
       }
+      if (p.kind === "confirmDayClear") {
+        if (YES.test(lower(s)) || /^(hepsini|hepsi|tümünü|evet hepsini)/.test(lower(s))) {
+          p.ids.forEach((id) => G.AureaCal.removeEvent(id));
+          return { reply: cap(T("ai.r.dayCleared", { when: whenText(p.date) })) };
+        }
+        if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
+      }
+      if (p.kind === "pickEvDel") {
+        const t = lower(s);
+        if (NO.test(t) || /^(iptal|vazgeç|vazgeçtim|hiçbiri|cancel|none)/.test(t)) return { reply: T("ai.r.cancelled") };
+        const evs = G.AureaCal.eventsBetween(p.key, p.key).filter((e) => p.ids.includes(e.id));
+        if (/^(hepsini|hepsi|tümünü|hepsini sil|all|all of them)$/.test(t)) {
+          evs.forEach((e) => G.AureaCal.removeEvent(e.id));
+          return { reply: cap(T("ai.r.dayCleared", { when: whenText(p.date) })) };
+        }
+        const q = t.replace(/(?:^|\s)(sil|silebilirsin|onu|olanı|olan|etkinliği|etkinlik|randevusu|randevu|delete|the|one)(?=$|\s)/g, " ").replace(/'\S*/g, " ").trim();
+        const ev = best(q, evs, (e) => e.title);
+        if (ev) { G.AureaCal.removeEvent(ev.id); return { reply: T("ai.r.evDeleted", { title: N(ev.title) }) }; }
+        pending = p;
+        return { reply: T("ai.r.evWhichAgain", { items: joinList(evs.map(evText)) }) };
+      }
       if (p.kind === "confirmDel") {
         if (YES.test(lower(s))) { G.AureaCal.removeEvent(p.id); return { reply: T("ai.r.deleted") }; }
         if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
@@ -709,8 +730,12 @@
       for (const L of order) { const r = checkItem(L, s, true); if (r) return r; }
     }
 
+    // Takvim: "10 aralığı boşalt", "yarınki her şeyi sil" → o günü temizle (onay sorar)
+    if (G.AureaCal && /(boşalt|bosalt|boşlat|temizle|hepsini sil|tümünü sil|her şeyi sil|herşeyi sil|bütün etkinlikleri sil|tüm etkinlikleri sil|etkinlikleri sil|günü sil|clear|empty)/.test(s) && takeDate(s).date && !/(liste|alınacak|yapılacak|diyet|öğün|kahvaltı|yemeğ|list)/.test(s)) {
+      return clearDay(s);
+    }
     // Takvim: silme
-    if (/(sil|iptal et|kaldır|delete|cancel|remove)/.test(s) && /(takvim|randevu|etkinlik|toplantı|calendar|appointment|event|meeting|bugün|yarın|today|tomorrow|ki |kini|kını|ı sil|i sil|u sil|ü sil)/.test(s)) {
+    if (/(sil|iptal et|kaldır|delete|cancel|remove)/.test(s) && (/(takvim|randevu|etkinlik|toplantı|calendar|appointment|event|meeting|bugün|yarın|today|tomorrow|ki |kini|kını|ı sil|i sil|u sil|ü sil)/.test(s) || takeDate(s).date)) {
       return removeEvent(s);
     }
 
@@ -1823,12 +1848,29 @@
     const q = d.rest.replace(/(?:^|\s)(sil|silebilir misin|siler misin|iptal et|iptal|kaldır|takvimden|takvimdeki|takvim|randevusunu|randevumu|randevu|etkinliği|delete|cancel|remove|from|my|the|calendar|appointment|event)(?=$|\s)/g, " ").replace(/'\S*/g, " ");
     const from = d.date || today0(), to = d.date || addDays(today0(), 60);
     const evs = G.AureaCal.eventsBetween(dateKey(from), dateKey(to));
-    let ev = best(q, evs, (e) => e.title);
+    const qq = q.replace(/(?:^|\s)(bir|bi|o|şu|bu|gündeki|günkü|ki|kini|olan|olanı|tane|a|an|one)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
+    let ev = qq ? best(qq, evs, (e) => e.title) : null;
     if (!ev && d.date && evs.length === 1) ev = evs[0];
+    // "10 aralıktaki bir etkinliği sil" → hangisi? diye sorar
+    if (!ev && d.date && evs.length > 1) {
+      pending = { kind: "pickEvDel", key: dateKey(d.date), date: d.date, ids: evs.map((e) => e.id) };
+      return { reply: cap(T("ai.r.evWhich", { when: whenText(d.date), items: joinList(evs.map(evText)) })) };
+    }
+    if (!ev && d.date) return { reply: cap(T("ai.r.evNone", { when: whenText(d.date) })) };
     if (!ev) return { reply: T("ai.r.evNotFound") };
     pending = { kind: "confirmDel", id: ev.id };
     const [y, m, dd] = ev.date.split("-").map(Number);
     return { reply: cap(T("ai.r.evConfirmDel", { when: whenText(new Date(y, m - 1, dd)), title: evText(ev) })) };
+  }
+  // Bir günün tüm kayıtlarını siler (her yıl tekrarlayanlar hariç); önce onay ister
+  function clearDay(s) {
+    const d = takeDate(s); const k = dateKey(d.date);
+    const all = G.AureaCal.eventsBetween(k, k);
+    const evs = all.filter((e) => !e.yearly);
+    if (!evs.length) return { reply: cap(T(all.length ? "ai.r.dayOnlyYearly" : "ai.r.evNone", { when: whenText(d.date) })) };
+    pending = { kind: "confirmDayClear", date: d.date, ids: evs.map((e) => e.id) };
+    return { reply: cap(T("ai.r.dayClearAsk", { when: whenText(d.date), n: evs.length, items: joinList(evs.map(evText)) }))
+      + (all.length > evs.length ? " " + T("ai.r.dayKeepsYearly") : "") };
   }
   function cleanIdea(s) {
     return s.replace(/(eklenebilecekler|eklenebileceklere|eklenebilecekler sayfasına|fikirlere|fikir olarak|ideas|to my ideas|to ideas)\S*/g, " ")
