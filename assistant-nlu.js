@@ -518,9 +518,13 @@
       const meal = whichMeal(s);
       const eat = /(yedim|yemiştim|yedik|içtim|içmiştim|tükettim|atıştırdım|(?:^|\s)(ate|had|eaten|drank)(?=$|\s))/.test(s);
       const toDiet = /(diyet|diet|beslenme)/.test(s) && /(ekle|yaz|kaydet|not et|add|log|write|save)/.test(s);
-      const ask = /(ne yedim|neler yedim|ne yemişim|ne var|neler var|ne yiyeceğim|ne yiyorum|what did i eat|what did i have|what's for|what is for|what am i eating)/.test(s);
+      const ask = /(ne yedim|neler yedim|ne yemişim|neler yemişim|ne yemiştim|neler yemiştim|ne var|neler var|ne vardı|neler vardı|neydi|nelerdi|ne yiyeceğim|ne yiyorum|what did i eat|what did i have|what's for|what is for|what was|what am i eating)/.test(s);
       if (meal.key && (eat || (toDiet && meal.strong)) && !ask) return addMeal(s, meal);
-      if (ask && (meal.strong || /(diyet|diet|öğün|meal|yedim|yemişim|eat|ate)/.test(s))) return readMeals(s, meal.strong ? meal.key : null);
+      if (ask && (meal.strong || /(diyet|diet|öğün|meal|yedim|yemişim|yemiştim|eat|ate|had)/.test(s))) {
+        // "bu sabah ne yedim" → kahvaltı; "bugün ne yedim" → bütün öğünler
+        const ateQ = /(yedim|yemişim|yemiştim|eat|ate|had)/.test(s);
+        return readMeals(s, meal.strong || (ateQ && meal.key) ? meal.key : null);
+      }
     }
 
     // Kilo
@@ -615,6 +619,12 @@
         const r = checkItem("todo", s, true);
         if (r) return r;
       }
+    }
+
+    // "faturayı ödedim ve annemi aradım", "domatesleri aldım" → listelerde varsa işaretle
+    if (/\S(dım|dim|dum|düm|tım|tim|tum|tüm|dık|dik|tık|tik)(?=$|\s)|(?:^|\s)(bought|got|did|done|finished|called|paid)(?=$|\s)/.test(s) && !/(yedim|içtim|kiloydum|ekle|add)/.test(s)) {
+      const order = /(aldım|aldık|bought|got)/.test(s) ? ["shop", "todo"] : ["todo", "shop"];
+      for (const L of order) { const r = checkItem(L, s, true); if (r) return r; }
     }
 
     // Takvim: silme
@@ -721,7 +731,7 @@
     }
     // Öğün adıyla başlayan liste: "kahvaltı: 2 yumurta, peynir"
     const meal = whichMeal(s);
-    if (meal.strong && /^(kahvaltı\S*|ara öğün\S*|öğle\S*|öğlen\S*|akşam yemeğ\S*|breakfast|lunch|dinner|snack)\s*:?\s+\S/.test(rest)) return addMeal(s, meal);
+    if (meal.strong && !/(ne|neler|neydi|nelerdi|vardı|mi|mı|mu|mü)(?=$|\s)/.test(rest) && /^(kahvaltı\S*|ara öğün\S*|öğle\S*|öğlen\S*|akşam yemeğ\S*|breakfast|lunch|dinner|snack)\s*:?\s+\S/.test(rest)) return addMeal(s, meal);
     // Tek kelimelik sorular
     if (/^(saat|time)$/.test(fr)) return { reply: T("ai.r.time", { time: now().toLocaleTimeString(en() ? "en-GB" : "tr-TR", { hour: "2-digit", minute: "2-digit" }) }) };
     if (/^(kilom|weight|my weight|hedef|hedefim|goal)$/.test(fr)) return weightQuery(s);
@@ -774,10 +784,15 @@
     const date = takeDate(s).date || today0();
     const day = G.AureaDiet.get(dateKey(date));
     const keys = only ? [only] : G.AureaDiet.meals;
-    const items = keys.filter((k) => (day[k] || "").trim()).map((k) => T("meal." + k) + ": " + joinList(day[k].split("\n").map((x) => x.replace(/^\s*[•\-*]\s*/, "").trim()).filter(Boolean).map((x) => N(x.charAt(0).toLocaleLowerCase(en() ? "en" : "tr") + x.slice(1)))));
+    const low = (x) => x.charAt(0).toLocaleLowerCase(en() ? "en" : "tr") + x.slice(1);
+    const parts = keys.filter((k) => (day[k] || "").trim()).map((k) => T("ai.r.mealPart", {
+      meal: T("ai.ml." + k),
+      items: joinList(day[k].split("\n").map((x) => x.replace(/^\s*[•\-*]\s*/, "").trim()).filter(Boolean).map((x) => N(low(x)))),
+    }));
     const when = whenText(date);
-    if (!items.length) return { reply: cap(T("ai.r.mealNone", { when })) };
-    return { reply: cap(when) + " — " + items.join(". ") + "." };
+    if (!parts.length) return { reply: cap(only ? T("ai.r.mealNoneOne", { when, meal: T("ai.ml." + only) }) : T("ai.r.mealNone", { when })) };
+    // "Bugün kahvaltıda 2 yumurta ve peynir; akşam yemeğinde tavuk yedin."
+    return { reply: cap(T("ai.r.mealRead", { when, parts: parts.join("; ") })) };
   }
 
   function readList(list) {
@@ -800,13 +815,20 @@
     useList(list);
     return { reply: T("ai.r.itemRemoved", { item: N(it.text), list: listName(list) }) };
   }
+  // "domatesleri, yumurtaları vb. aldım" → listede bulunan her birini işaretler
   function checkItem(list, s, quiet) {
     const items = G.AureaLists[list].items();
-    const it = best(itemQuery(s), items);
-    if (!it) return quiet ? null : { reply: T("ai.r.itemNotFound", { list: listName(list) }) };
-    G.AureaLists[list].setDone(it.id, true);
+    const q = itemQuery(s).replace(/(?:^|\s)(vb|vs|falan|filan|gibi|şeyleri|şeyler|hepsini|etc)\.?(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
+    const found = [];
+    const take = (part) => { const it = best(part, items.filter((x) => !found.includes(x))); if (it) found.push(it); return it; };
+    // önce virgül/"ve" ile ayrılmış parçalar, sonra tek tek kelimeler ("domates yumurta")
+    splitItems(q).forEach((part) => take(part));
+    q.split(" ").forEach((w) => w.length > 2 && take(w)); // virgülsüz sayılanlar da ("domates yumurta")
+    if (!found.length) { const it = best(q, items); if (it) found.push(it); }
+    if (!found.length) return quiet ? null : { reply: T("ai.r.itemNotFound", { list: listName(list) }) };
+    found.forEach((it) => G.AureaLists[list].setDone(it.id, true));
     useList(list);
-    return { reply: T("ai.r.itemDone", { item: N(it.text) }) };
+    return { reply: T("ai.r.itemDone", { item: joinList(found.map((it) => N(it.text))) }) };
   }
   // Sadece işaretlileri sil (takvimden gelen görevler takvimde kalır)
   function clearDone(list) {
