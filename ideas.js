@@ -10,16 +10,6 @@
 
   // İlk açılışta: YAPILACAKLAR.md'de bekleyen maddeler
   const SEED = () => [
-    { id: uid(), title: "Sesli asistan Aurea", items: [
-      it("Aurea açıkken \"Aurea\" deyince uyansın ve dinlemeye başlasın; \"kapan\" deyince kapansın"),
-      it("Sohbet edebilsin (yapay zekâ; anahtar Supabase'de gizli saklanır)"),
-      it("Görev verebileyim: takvime etkinlik, yapılacaklara/alınacaklara madde, alışkanlık işaretleme, kilo kaydetme"),
-      it("Soru sorabileyim (ör. \"bu hafta ne kadar verdim?\")"),
-      it("Cevapları sesli okusun"),
-      it("Ayarlarda \"Dinleme modu: açık/kapalı\" düğmesi (pil için)"),
-      it("Mac uygulamasında küçültülmüşken de dinleyebilsin"),
-      it("iPhone/iPad: \"Hey Siri, Aurea\" kestirmesi → Aurea açılıp direkt dinlesin"),
-    ] },
     { id: uid(), title: "Senkron (Supabase)", items: [
       it("Publishable key'i gönder"),
       it("SQL kodunu çalıştır (Bölüm 2)"),
@@ -122,17 +112,5 @@
   window.addEventListener("resize", fitAll);
   if (document.fonts) document.fonts.ready.then(fitAll);
   window.renderIdeas = () => { render(); };
-  // Sesli asistan için
-  window.AureaIdeas = {
-    sections: () => db.sections.map((s) => ({ id: s.id, title: s.title, items: s.items.map((i) => ({ id: i.id, text: i.text, done: !!i.done })) })),
-    add(text, sectionTitle) {
-      const q = String(sectionTitle || "").trim().toLocaleLowerCase("tr");
-      let s = q ? db.sections.find((x) => x.title.toLocaleLowerCase("tr") === q) : null;
-      if (!s && q) { s = { id: uid(), title: String(sectionTitle).trim(), items: [] }; db.sections.push(s); }
-      if (!s) s = db.sections[0] || (db.sections[0] = { id: uid(), title: "Notlar", items: [] });
-      s.items.push(it(String(text).trim())); save(); render();
-      return s.title;
-    },
-  };
   render();
 })();

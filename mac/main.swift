@@ -10,7 +10,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     var window: NSWindow!
     var webView: WKWebView!
     var popups: [NSWindow] = []
-    var napGuard: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ note: Notification) {
         buildMenu()
@@ -30,35 +29,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         window.contentView = webView
         window.makeKeyAndOrderFront(nil)
 
-        // Sesli asistan küçültülmüşken de dinleyebilsin diye uygulama "uykuya" (App Nap) alınmaz.
-        napGuard = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep],
-                                                        reason: "Aurea sesli asistan dinleme modu")
-
-        webView.load(URLRequest(url: pendingURL ?? siteURL))
-        pendingURL = nil
+        webView.load(URLRequest(url: siteURL))
         NSApp.activate(ignoringOtherApps: true)
-    }
-
-    // aurea://listen → Aurea açılır ve asistan direkt dinlemeye başlar (Siri kestirmesi için).
-    var pendingURL: URL?
-    func application(_ application: NSApplication, open urls: [URL]) {
-        guard let u = urls.first, u.scheme == "aurea" else { return }
-        let target = URL(string: siteURL.absoluteString + (u.host == "listen" ? "#listen" : ""))!
-        if let wv = webView {
-            wv.load(URLRequest(url: target))
-            window.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
-        } else {
-            pendingURL = target
-        }
-    }
-
-    // Mikrofon: sadece Aurea sitesi için izin ver (sesli asistan).
-    @available(macOS 12.0, *)
-    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
-                 initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
-                 decisionHandler: @escaping (WKPermissionDecision) -> Void) {
-        decisionHandler(origin.host == siteHost && type == .microphone ? .grant : .deny)
     }
 
     func makeWebView(_ config: WKWebViewConfiguration) -> WKWebView {
