@@ -439,6 +439,19 @@
       return true;
     },
     get: (dateKey) => ({ ...(dayRef(dateKey, false) || {}) }),
+    // Bir öğünü (ya da meal yoksa bütün öğünleri) boşaltır; seçenek işaretini de kaldırır
+    clear(dateKey, meal) {
+      const day = dayRef(dateKey, false);
+      if (!day) return 0;
+      let n = 0;
+      (meal ? [meal] : MEALS).forEach((k) => {
+        n += (day[k] || "").split("\n").filter((x) => x.trim()).length;
+        delete day[k];
+        if (day.picks) delete day.picks[k];
+      });
+      save(); render();
+      return n;
+    },
     // Hücrede yazı varsa silmez, alt satıra ekler
     add(dateKey, meal, text) {
       if (!MEALS.includes(meal)) return false;

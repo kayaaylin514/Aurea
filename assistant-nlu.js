@@ -459,6 +459,13 @@
         }
         if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
       }
+      if (p.kind === "confirmMealClear") {
+        if (YES.test(lower(s))) {
+          G.AureaDiet.clear(dateKey(p.date), p.meal);
+          return { reply: cap(T("ai.r.mealCleared", { when: whenText(p.date), meal: T(p.meal ? "ai.mo." + p.meal : "ai.mo.all") })) };
+        }
+        if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
+      }
       if (p.kind === "confirmDel") {
         if (YES.test(lower(s))) { G.AureaCal.removeEvent(p.id); return { reply: T("ai.r.deleted") }; }
         if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
@@ -547,6 +554,8 @@
       const eat = /(yedim|yemiştim|yedik|içtim|içmiştim|tükettim|atıştırdım|(?:^|\s)(ate|had|eaten|drank)(?=$|\s))/.test(s);
       const toDiet = /(diyet|diet|beslenme)/.test(s) && /(ekle|yaz|kaydet|not et|add|log|write|save)/.test(s);
       const ask = /(ne yedim|neler yedim|ne yemişim|neler yemişim|ne yemiştim|neler yemiştim|ne var|neler var|ne vardı|neler vardı|neydi|nelerdi|ne yiyeceğim|ne yiyorum|what did i eat|what did i have|what's for|what is for|what was|what am i eating)/.test(s);
+      // "bugün akşam yemeğini boşalt", "dünkü kahvaltıyı sil", "bugünkü diyet tablosunu temizle"
+      if (/(boşalt|temizle|(?:^|\s)sil(?:\s|$)|silin|silebilir|clear|empty|delete|erase|wipe)/.test(s) && (meal.strong || /(diyet|diet|öğün|meal|yediklerim|tablo)/.test(s))) return askMealClear(s, meal.strong ? meal.key : null);
       if (G.AureaDiet.options && DETAIL_RE.test(s)) { const r = optionDetail(s, meal.key); if (r) return r; }
       // Haftalık seçenekler: "akşam neler yiyebilirim", "balık hakkım kaldı mı"
       if (G.AureaDiet.options && /(yiyebilir|yiyebilece|seçenek|hakkım|hakkı kaldı|kaç (kez|kere|defa) daha|can i (eat|have)|options|how many more)/.test(s)) return optionsQuery(s, meal.key);
@@ -922,7 +931,7 @@
     return { reply: cap(T("ai.r.mealAdded", { when, meal: T("ai.m." + key), food: joinList(items.map(N)) })) + extra };
   }
   // Söylenen yemeğin hangi seçenek olduğunu bulur (ad ya da ayrıntıdaki yiyeceklerle)
-  const OPT_STOP = new Set(["adet", "dilim", "tam", "tahilli", "bugdayli", "ekmek", "ekmegi", "yk", "tk", "bardak", "su", "cay", "yarim", "bol", "sinirsiz", "porsiyon", "tane", "kase", "kupa", "biraz", "az"]);
+  const OPT_STOP = new Set(["adet", "dilim", "tam", "tahilli", "bugdayli", "ekmek", "ekmegi", "yk", "tk", "bardak", "su", "cay", "yarim", "bol", "sinirsiz", "porsiyon", "tane", "kase", "kupa", "biraz", "az", "salata", "salatasi", "salatalar", "sebze", "sebzeler", "sebzeli"]);
   function matchOption(text, opts) {
     const q = words(text).filter((w) => !/^\d/.test(w) && w.length > 1 && !OPT_STOP.has(w));
     if (!q.length || !opts.length) return null;
@@ -932,7 +941,7 @@
       const nw = words(o.name), tw = words(o.name + " " + (o.detail || ""));
       const revName = q.filter((x) => nw.some((t) => wordMatch(x, t))).length / q.length;
       const rev = q.filter((x) => tw.some((t) => wordMatch(x, t))).length / q.length;
-      const sc = Math.max(byName, revName, rev * 0.9);
+      const sc = Math.max(byName, revName, q.length >= 2 ? rev * 0.9 : 0);
       if (sc > topScore) { topScore = sc; top = o; }
     }
     return topScore >= 0.5 ? top : null;
@@ -984,6 +993,16 @@
     return { reply: parts.join(" ") };
   }
 
+  function askMealClear(s, only) {
+    const date = pastDate(takeDate(s).date, s) || today0();
+    const day = G.AureaDiet.get(dateKey(date));
+    const keys = only ? [only] : G.AureaDiet.meals;
+    const n = keys.reduce((a, k) => a + (day[k] || "").split("\n").filter((x) => x.trim()).length, 0);
+    const when = whenText(date);
+    if (!n) return { reply: cap(only ? T("ai.r.mealNoneOne", { when, meal: T("ai.ml." + only) }) : T("ai.r.mealNone", { when })) };
+    pending = { kind: "confirmMealClear", date, meal: only };
+    return { reply: cap(T("ai.r.mealClearConfirm", { when, meal: T(only ? "ai.mc." + only : "ai.mc.all"), n })) };
+  }
   function readMeals(s, only) {
     const date = pastDate(takeDate(s).date, s) || today0();
     const day = G.AureaDiet.get(dateKey(date));
