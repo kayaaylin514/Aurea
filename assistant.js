@@ -44,6 +44,8 @@
     const st = speaking ? "speaking" : m;
     btn.dataset.state = st;
     micBtn.classList.toggle("on", m === "command" && !speaking);
+    micBtn.classList.toggle("talking", speaking); // konuşurken mikrofon "durdur" düğmesi olur
+    micBtn.setAttribute("aria-label", t(speaking ? "ai.stopTalk" : "ai.mic"));
     statusEl.textContent = t("ai.st." + st);
   }
 
@@ -60,6 +62,8 @@
     if (!setForm.hidden) {
       setForm.elements.listen.checked = !!cfg.listen;
       setForm.elements.listen.disabled = !SR;
+      setForm.elements.barge.checked = cfg.barge !== false;
+      setForm.elements.barge.disabled = !SR;
       setForm.elements.lang.value = cfg.lang || "";
       setForm.elements.rate.value = String(rate());
       fillVoices(true);
@@ -91,6 +95,7 @@
   setForm.addEventListener("submit", (e) => {
     e.preventDefault();
     cfg.listen = !!setForm.elements.listen.checked;
+    cfg.barge = !!setForm.elements.barge.checked;
     setLang(setForm.elements.lang.value);
     cfg.voiceTr = setForm.elements.voiceTr.value; cfg.voiceEn = setForm.elements.voiceEn.value; cfg.rate = setForm.elements.rate.value; saveCfg();
     if (mode !== "off" && !busy) startRec();
@@ -163,18 +168,30 @@
       const v = pickVoice(lang) || pickVoice(aLang()); if (v) u.voice = v;
       u.rate = rate();
       let done = false;
-      const finish = () => { if (done) return; done = true; resolve(); };
+      const finish = () => { if (done) return; done = true; if (cutNow === finish) cutNow = null; resolve(); };
+      cutNow = finish;
       u.onend = finish; u.onerror = finish;
       setTimeout(finish, (2500 + text.length * 90) / rate()); // bazı tarayıcılarda onend gelmeyebilir
       speechSynthesis.speak(u);
     });
   }
-  async function speak(text) {
+  // Konuşmayı kesmek: mikrofona basınca ya da konuşurken "dur" deyince
+  let cutNow = null, cut = false;
+  function stopSpeaking() {
+    if (!speaking) return;
+    cut = true;
+    try { speechSynthesis.cancel(); } catch {}
+    if (cutNow) cutNow();
+  }
+  async function speak(text, hearStop) {
     if (!canSpeak || !text) return;
     speechSynthesis.cancel();
+    cut = false;
     speaking = true; setMode(mode);
-    for (const seg of segments(text, aLang())) await speakOne(seg.text, seg.lang);
-    speaking = false; setMode(mode);
+    if (hearStop) bargeStart();
+    for (const seg of segments(text, aLang())) { if (cut) break; await speakOne(seg.text, seg.lang); }
+    if (hearStop) bargeEnd();
+    speaking = false; cut = false; setMode(mode);
   }
 
   // Kısa ses: uyanınca yükselen, uyuyunca alçalan iki nota
@@ -204,7 +221,19 @@
     return i < 0 ? null : parts.slice(i + 1).join(" ").replace(/^[,.!?\s]+/, "").trim();
   }
 
-  let rec = null, recOn = false, busy = false, followTimer = null, restartTimer = null;
+  let rec = null, recOn = false, busy = false, followTimer = null, restartTimer = null, barge = false;
+  // Asistan konuşurken sadece "dur" gibi kesme sözlerini dinler (kendi sesini komut sanmasın diye başka hiçbir şeye bakmaz)
+  const CUT = /(?:^|\s)(dur|durdur|dursun|sus|yeter|tamam dur|stop|enough|be quiet|shut up)(?=$|\s)/;
+  function bargeStart() {
+    if (!SR || cfg.barge === false) return;
+    barge = true;
+    try { if (!rec || rec.lang !== recLang()) rec = makeRec(); if (!recOn) { rec.start(); recOn = true; } } catch { recOn = false; }
+  }
+  function bargeEnd() {
+    if (!barge) return;
+    barge = false;
+    pauseRecOnly(); // duyulanlar (kendi sesi) sonraki komuta karışmasın
+  }
   let utterBuf = "", utterTimer = null;
   function flushUtter() {
     clearTimeout(utterTimer);
@@ -224,6 +253,7 @@
         const res = e.results[i];
         const txt = res[0].transcript.trim();
         if (!txt) continue;
+        if (barge) { if (CUT.test(norm(txt))) stopSpeaking(); continue; }
         if (mode === "wake") {
           const rest = afterWake(txt);
           if (rest === null) continue;
@@ -255,6 +285,9 @@
       if ((mode === "wake" || mode === "command") && !busy) {
         clearTimeout(restartTimer);
         restartTimer = setTimeout(startRec, 120);
+      } else if (barge && speaking) {
+        clearTimeout(restartTimer);
+        restartTimer = setTimeout(() => { if (barge && speaking && !recOn) { try { rec.start(); recOn = true; } catch {} } }, 120);
       }
     };
     return r;
@@ -299,6 +332,7 @@
   }
 
   micBtn.addEventListener("click", () => {
+    if (speaking) { stopSpeaking(); return; } // konuşuyorsa sadece sustur, dinlemeye devam eder
     if (mode === "command") return sleep(false);
     sticky = true;
     startCommand();
@@ -324,7 +358,7 @@
     }
     catch (err) { console.error(err); reply = t("ai.error"); }
     addMsg("assistant", reply);
-    if (spoken) await speak(reply);
+    if (spoken) await speak(reply, true);
     busy = false;
     if (end) { sleep(false); setTimeout(closePanel, 600); return; }
     if ((spoken || sticky) && SR) { setMode("command"); startRec(); armFollowTimer(); } // cevaptan sonra "Aurea" demeden devam edebilirsin
