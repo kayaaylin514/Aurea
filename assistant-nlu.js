@@ -1452,6 +1452,39 @@
   const ORD_N = { ilk: 1, birinci: 1, ikinci: 2, "üçüncü": 3, "dördüncü": 4, "beşinci": 5, "altıncı": 6, yedinci: 7, sekizinci: 8, dokuzuncu: 9, onuncu: 10, first: 1, second: 2, third: 3, fourth: 4, fifth: 5 };
   const rnKeep = (p, reply) => { pending = p; return { reply, hold: true }; };
   const rnTitle = (x) => x.split(" ").map((w) => (w ? w.charAt(0).toLocaleUpperCase(en() ? "en" : "tr") + w.slice(1) : w)).join(" ");
+  // Malzemelerde yazıyla söylenen sayılar rakam olur: "iki su bardağı un" → "2 su bardağı un", "bir buçuk" → "1,5", "yarım" → "1/2", "iki üç diş" → "2-3 diş"
+  const ING_U = { "sıfır": 0, bir: 1, iki: 2, "üç": 3, "dört": 4, "beş": 5, "altı": 6, yedi: 7, sekiz: 8, dokuz: 9 };
+  const ING_T = { on: 10, yirmi: 20, otuz: 30, "kırk": 40, elli: 50, "altmış": 60, "yetmiş": 70, seksen: 80, doksan: 90 };
+  function ingDigits(x) {
+    if (en()) return x;
+    const toks = x.split(/(\s+)/);
+    const out = []; let nums = [], cur = null;
+    const flushNum = () => { if (cur) nums.push(cur); cur = null; };
+    const flush = () => {
+      flushNum();
+      if (nums.length) out.push(nums.map((c) => String(c.n) + (c.half ? ",5" : "")).join("-"));
+      nums = [];
+    };
+    for (let i = 0; i < toks.length; i++) {
+      const raw = toks[i];
+      if (/^\s+$/.test(raw)) { if (!nums.length && !cur) out.push(raw); continue; }
+      const w = lower(raw);
+      const next = lower(toks[i + 2] || "");
+      const isNum = (ING_U[w] !== undefined || ING_T[w] !== undefined || w === "yüz") && !(w === "bir" && /^(miktar|kaç|az|parça|şey|de|da)$/.test(next));
+      if (isNum) {
+        if (!cur) cur = { n: 0, h: false, t: false, u: false };
+        if (w === "yüz") { if (cur.h || cur.t || (cur.u && cur.n > 9)) { flushNum(); cur = { n: 0, h: false, t: false, u: false }; } cur.n = (cur.n || 1) * 100; cur.h = true; cur.u = false; }
+        else if (ING_T[w] !== undefined) { if (cur.t || cur.u) { flushNum(); cur = { n: 0, h: false, t: false, u: false }; } cur.n += ING_T[w]; cur.t = true; }
+        else { if (cur.u) { flushNum(); cur = { n: 0, h: false, t: false, u: false }; } cur.n += ING_U[w]; cur.u = true; }
+        continue;
+      }
+      if (w === "buçuk" && cur) { cur.half = true; continue; }
+      if (nums.length || cur) { flush(); out.push(" "); }
+      if (w === "yarım") out.push("1/2"); else if (w === "çeyrek") out.push("1/4"); else out.push(raw);
+    }
+    flush();
+    return out.join("").replace(/\s+/g, " ").trim();
+  }
   const rnClean = (x) => cap(x.replace(/^[\s,.:;-]+|[\s,;:-]+$/g, "").replace(/\s+/g, " ").trim());
   function recipeStart(s) {
     const name = s.replace(/(?:^|\s)(yeni|bir|tarif\S*|ekle\S*|oluştur\S*|yaz|gir|add|a|new|recipe|create|lütfen|please|adı|adında|isimli)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
@@ -1534,7 +1567,7 @@
     if (isCmd && /(malzemelere|malzeme listesine|malzemeler kısmına|malzemeye|to (the )?ingredients)/.test(s)) {
       const x = strip(/(malzemelere|malzeme listesine|malzemeler kısmına|malzemeye|(?:to )?(?:the )?ingredients)/g);
       if (!x) return null;
-      const xs = (multi(x) || [x]).map(rnClean);
+      const xs = (multi(x) || [x]).map((y) => rnClean(ingDigits(y)));
       d.ingredients.push(...xs);
       return T("ai.r.rnIngAdded", { item: joinList(xs) });
     }
@@ -1642,7 +1675,7 @@
       }
       case "ing": {
         if (RN_DONE.test(s)) { p.stage = "steps"; return rnKeep(p, T("ai.r.rnIngDone", { n: d.ingredients.length }) + " " + rnAsk(p)); }
-        (multi(s) || [s]).forEach((x) => d.ingredients.push(rnClean(x)));
+        (multi(s) || [s]).forEach((x) => d.ingredients.push(rnClean(ingDigits(x))));
         return rnKeep(p, T("ai.r.ok") + " " + rnAsk(p));
       }
       case "steps": {
