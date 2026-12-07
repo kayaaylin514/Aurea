@@ -549,6 +549,27 @@
       monthAt(y, m).weights[d] = r2(v);
       save(); render(); return true;
     },
+    // Aylık vücut ölçüleri (ölçünün ayı tarihten bulunur)
+    measureKeys: MEASURES.map(([k]) => k),
+    setMeasureDate(date) {
+      if (!valid(date)) return false;
+      const [y, m] = parts(date);
+      monthAt(y, m).measureDate = date;
+      save(); render(); return true;
+    },
+    setMeasure(date, k, value) {
+      const v = num(value);
+      if (!valid(date) || v == null || !MEASURES.some(([x]) => x === k)) return false;
+      const [y, m] = parts(date);
+      monthAt(y, m).measures[k] = r2(v);
+      save(); render(); return true;
+    },
+    // Kilo sayfasında o ayı göster
+    show(date) {
+      if (!valid(date)) return;
+      const [y, m] = parts(date);
+      Y = y; M = m; mode = "month"; render();
+    },
     weights(from, to) {
       const out = [];
       Object.keys(db.months).sort().forEach((k) => {

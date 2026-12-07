@@ -449,6 +449,7 @@
     // Önce bekleyen soru
     if (pending) {
       const p = pending; pending = null;
+      if (p.kind === "measure") return measureStep(p, s);
       if (p.kind === "confirmClear") {
         if (YES.test(lower(s))) {
           const L = G.AureaLists[p.list];
@@ -480,6 +481,16 @@
         return addItems(p.list, s);
       }
       // anlaşılmadıysa normal komut gibi devam et
+    }
+
+    // Aylık vücut ölçüleri: "aylık vücut ölçülerini gireceğiz" → tarih, sonra her ölçü tek tek sorulur
+    if (G.AureaWellness && G.AureaWellness.setMeasure &&
+      (/(vücut ölçü|ölçülerimi|ölçüleri|ölçülerini|ölçü|ölçüm|body measurement|measurements)/.test(s) &&
+        /(gir|kaydet|ekle|başla|yapalım|alalım|alacağ|yapacağ|yaz|enter|log|record|start|let's|take|add)/.test(s)
+      || /^(aylık )?(vücut )?ölçüler(im)?$|^(monthly )?(body )?measurements$/.test(s))) {
+      G.location.hash = "weight";
+      pending = { kind: "measure", step: -1 };
+      return { reply: T("ai.r.mStart") };
     }
 
     // Dil değiştirme: "İngilizce konuş", "speak Turkish"
@@ -695,6 +706,80 @@
     useList(list);
     return { reply: T("ai.r.listAdded", { list: listName(list), items: joinList(items.map(N)) }) };
   }
+  // ---------- aylık vücut ölçüleri (adım adım) ----------
+  const M_UNIT = { weight: "kg", fat: "%", fatkg: "kg", musclepct: "%", muscle: "kg" }; // diğerleri cm
+  const mUnit = (k) => M_UNIT[k] || "cm";
+  // Sayıyı yazıyla da anlar: "doksan sekiz buçuk", "yüz on üç virgül üç", "32,5 santim"
+  function spokenNumber(s) {
+    const t = s.replace(/(?:^|\s)(kg|kilo\S*|kilogram|cm|santim\S*|santimetre\S*|yüzde|percent|%|oranı|oran|olarak|tane|civarı|civarında|yaklaşık|about|around)(?=$|\s)/g, " ").replace(/%/g, " ").replace(/\s+/g, " ").trim();
+    let m = t.match(/(\d+(?:[.,]\d+)?)(\s+buçuk)?/);
+    if (m) return +m[1].replace(",", ".") + (m[2] ? 0.5 : 0);
+    const U = { "sıfır": 0, bir: 1, iki: 2, "üç": 3, "dört": 4, "beş": 5, "altı": 6, yedi: 7, sekiz: 8, dokuz: 9 };
+    const TN = { on: 10, yirmi: 20, otuz: 30, "kırk": 40, elli: 50, "altmış": 60, "yetmiş": 70, seksen: 80, doksan: 90 };
+    const intOf = (ws) => {
+      let n = 0, any = false;
+      for (const w of ws) {
+        if (w === "yüz") { n = (n || 1) * 100; any = true; }
+        else if (TN[w] !== undefined) { n += TN[w]; any = true; }
+        else if (U[w] !== undefined) { n += U[w]; any = true; }
+        else return null;
+      }
+      return any ? n : null;
+    };
+    const [a, b] = t.split(/\s+(?:virgül|nokta)\s+/);
+    const half = /\s*buçuk$/.test(a);
+    const whole = intOf(a.replace(/\s*buçuk$/, "").split(" ").filter(Boolean));
+    if (whole == null) return null;
+    if (b) { const dec = b.split(" ").map((w) => U[w]).filter((x) => x !== undefined).join(""); if (dec) return +(whole + "." + dec); }
+    return whole + (half ? 0.5 : 0);
+  }
+  function measureAsk(step, prefix) {
+    const k = G.AureaWellness.measureKeys[step];
+    return (prefix ? prefix + " " : "") + T("ai.q." + k);
+  }
+  function measureFinish(p, end) {
+    const when = p.date ? (en() ? whenText(p.date) : cap(whenText(p.date))) : "";
+    return { reply: cap(p.saved ? T("ai.r.mDone", { when, n: p.saved }) : T("ai.r.mNone")), end: !!end };
+  }
+  function measureStep(p, s) {
+    const keys = G.AureaWellness.measureKeys;
+    const keep = (q) => { pending = p; return { reply: q, hold: true }; };
+    // bitir / kapan
+    if (/^(kapan|kapat|görüşürüz|teşekkürler|teşekkür ederim|sağ ol|close|bye|goodbye|thanks|thank you)$/.test(s)) return measureFinish(p, true);
+    if (/^(bitir|bitti|bitirelim|tamam bu kadar|bu kadar|yeter|dur|iptal|vazgeç|vazgeçtim|stop|finish|done|that's all|cancel|enough)$/.test(s)) return measureFinish(p);
+    // bir önceki soruya dön
+    if (/^(geri|geri dön|önceki|bir önceki|back|go back|previous)$/.test(s)) {
+      p.step = Math.max(-1, p.step - 1);
+      return keep(p.step < 0 ? T("ai.r.mAskDate") : measureAsk(p.step));
+    }
+    if (p.step === -1) {
+      let d = takeDate(s).date;
+      if (!d && /^(\d{1,2})$/.test(s)) d = new Date(today0().getFullYear(), today0().getMonth(), +s); // sadece gün: "7"
+      if (!d && /^(evet|tamam|olur|bugün|şimdi|yes|ok|okay|today|now)$/.test(s)) d = today0();
+      if (!d) return keep(T("ai.r.mDateAgain"));
+      p.date = d; p.step = 0; p.saved = 0;
+      G.AureaWellness.setMeasureDate(dateKey(d));
+      G.AureaWellness.show(dateKey(d));
+      return keep(measureAsk(0, cap(T("ai.r.mDateSet", { when: whenText(d) }))));
+    }
+    const k = keys[p.step];
+    let prefix;
+    if (/^(geç|geçelim|atla|pas|pas geç|bilmiyorum|yok|boş|ölçmedim|sonraki|skip|next|pass|don't know|none|no)$/.test(s)) prefix = T("ai.r.mSkipped");
+    else {
+      const v = spokenNumber(s);
+      const max = mUnit(k) === "%" ? 100 : mUnit(k) === "kg" ? 400 : 300;
+      if (v == null || v <= 0 || v > max) return keep(T("ai.r.mAgain", { q: T("ai.q." + k) }));
+      G.AureaWellness.setMeasure(dateKey(p.date), k, v);
+      p.saved++;
+      // Türkçede yüzde işareti başta: "%45,2"; İngilizcede sonda: "45.2%"
+      const val = mUnit(k) === "%" ? (en() ? num(v) + "%" : "%" + num(v)) : num(v) + " " + mUnit(k);
+      prefix = T("ai.r.mSaved", { label: T("ai.ml2." + k), value: val });
+    }
+    p.step++;
+    if (p.step >= keys.length) return { reply: prefix + " " + measureFinish(p).reply };
+    return keep(measureAsk(p.step, prefix));
+  }
+
   // ---------- kısa söyleyişler ----------
   // Fiil olmadan söylenenlerden ne istendiğini tahmin eder (diğer kurallar anlamazsa devreye girer)
   function shortForm(s) {
@@ -949,5 +1034,7 @@
     return r2.unknown ? r : r2;
   }
 
-  G.AureaNLU = { handle: handleAny, reset: () => { pending = null; listCtx = null; }, setLang: (l) => { LANG = l === "en" || l === "tr" ? l : null; }, lang, _test: { takeDate, takeTime, cleanTitle, score, dateKey } };
+  G.AureaNLU = { handle: handleAny, reset: () => { pending = null; listCtx = null; },
+    // Adım adım ölçü girerken asistan kendiliğinden uykuya geçmesin
+    inSession: () => !!(pending && pending.kind === "measure"), setLang: (l) => { LANG = l === "en" || l === "tr" ? l : null; }, lang, _test: { takeDate, takeTime, cleanTitle, score, dateKey } };
 })();

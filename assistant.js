@@ -272,7 +272,7 @@
   let sticky = false;
   function armFollowTimer() {
     clearTimeout(followTimer);
-    if (sticky) return;
+    if (sticky || AureaNLU.inSession()) return; // ölçü girerken ölçmeye vakit tanı
     followTimer = setTimeout(() => { if (mode === "command" && !busy) sleep(false); }, 12000);
   }
   function wakeUp() { setMode("command"); chime(true); openPanel(); armFollowTimer(); }
@@ -297,7 +297,7 @@
 
   function handleUtterance(text) {
     clearTimeout(followTimer);
-    if (isStop(text)) return sleep(true);
+    if (isStop(text) && !AureaNLU.inSession()) return sleep(true);
     run(text, true);
   }
 
@@ -334,7 +334,7 @@
     const text = input.value.trim();
     if (!text) return;
     input.value = "";
-    if (isStop(text)) { addMsg("user", text); return sleep(true); }
+    if (isStop(text) && !AureaNLU.inSession()) { addMsg("user", text); return sleep(true); }
     run(text, false);
   });
 
