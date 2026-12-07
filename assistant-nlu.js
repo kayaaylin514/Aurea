@@ -559,6 +559,10 @@
       if (G.AureaDiet.options && DETAIL_RE.test(s)) { const r = optionDetail(s, meal.key); if (r) return r; }
       // Haftalık seçenekler: "akşam neler yiyebilirim", "balık hakkım kaldı mı"
       if (G.AureaDiet.options && /(yiyebilir|yiyebilece|seçenek|hakkım|hakkı kaldı|kaç (kez|kere|defa) daha|can i (eat|have)|options|how many more)/.test(s)) return optionsQuery(s, meal.key);
+      // "akşam yemeğine ekle patates ve balık", "16 aralık kahvaltıya yumurta ekle" → o güne (tarih yoksa bugüne)
+      const toMeal = /(kahvaltıya|kahvaltiya|ara öğüne|ara ogune|öğle yemeğine|öğlen yemeğine|öğle öğününe|akşam yemeğine|aksam yemegine|akşam öğününe|(?:to|for|in) (?:my |the )?(?:breakfast|lunch|dinner|supper|snack))/.test(s)
+        && /(ekle|yaz|kaydet|not et|koy|add|log|put|write)/.test(s) && !/(alınacak|yapılacak|liste|takvim|randevu|shopping|to.?do|calendar|appointment)/.test(s);
+      if (meal.key && toMeal && !ask) return addMeal(s, meal, true);
       if (meal.key && (eat || (toDiet && meal.strong)) && !ask) return addMeal(s, meal);
       if (ask && (meal.strong || /(diyet|diet|öğün|meal|yedim|yemişim|yemiştim|eat|ate|had)/.test(s))) {
         // "bu sabah ne yedim" → kahvaltı; "bugün ne yedim" → bütün öğünler
@@ -902,11 +906,11 @@
     return { key: null, strong: false };
   }
   const MEAL_WORDS = /(?:^|\s)(kahvaltı\S*|kahvalti\S*|ara öğün\S*|ara ogun\S*|atıştırmalık\S*|öğle yemeğ\S*|öğlen yemeğ\S*|öğle\S*|öğlen\S*|ikindi\S*|akşam yemeğ\S*|akşam\S*|gece\S*|sabah\S*|öğün\S*|(?:for |at |with )?(?:my )?(?:breakfast|lunch|dinner|supper|snack)|this morning|tonight|this evening)(?=$|\s)/g;
-  function addMeal(s, meal) {
+  function addMeal(s, meal, plan) {
     const d = takeDate(s);
-    const date = pastDate(d.date, s) || today0();
+    const date = (plan ? d.date : pastDate(d.date, s)) || today0();
     const food = d.rest.replace(MEAL_WORDS, " ")
-      .replace(/(?:^|\s)(yedim|yemiştim|yedik|içtim|içmiştim|tükettim|atıştırdım|diyet\S*|beslenme\S*|kısmına|tablosuna|sayfasına|kaydet|ekle|yaz|not et|olarak|için|i|ate|had|have|eaten|drank|add|log|to|my|diet|in|on|the|please|lütfen)(?=$|\s)/g, " ")
+      .replace(/(?:^|\s)(yedim|yemiştim|yedik|içtim|içmiştim|tükettim|atıştırdım|diyet\S*|beslenme\S*|kısmına|tablosuna|sayfasına|haftalık|plan\S*|koy|put|write|kaydet|ekle|yaz|not et|olarak|için|i|ate|had|have|eaten|drank|add|log|to|my|diet|in|on|the|please|lütfen)(?=$|\s)/g, " ")
       .replace(/\s+/g, " ").replace(/^[\s,.;:-]+|[\s,.;:-]+$/g, "").trim();
     if (!food) { pending = { kind: "askMeal", meal: meal.key, date }; return { reply: T("ai.r.whatToAdd") }; }
     return saveMeal(date, meal.key, cap(food));
