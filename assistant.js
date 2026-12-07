@@ -275,16 +275,18 @@
     if (busy) return;
     busy = true; pauseRec();
     addMsg("user", text);
-    let reply;
+    let reply, end = false;
     try {
       const r = AureaNLU.handle(text);
       reply = r.reply || I18N.tl(aLang(), "ai.r.unknown");
       if (r.lang) setLang(r.lang); // "İngilizce konuş"
+      end = !!r.end; // "teşekkürler" → cevap ver ve kapan
     }
     catch (err) { console.error(err); reply = t("ai.error"); }
     addMsg("assistant", reply);
     if (spoken) await speak(reply);
     busy = false;
+    if (end) { sleep(false); setTimeout(closePanel, 600); return; }
     if (spoken && SR) { setMode("command"); startRec(); armFollowTimer(); } // cevaptan sonra "Aurea" demeden devam edebilirsin
     else if (cfg.listen && SR) startWake();
     else setMode("off");

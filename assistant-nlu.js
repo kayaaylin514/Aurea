@@ -151,7 +151,50 @@
   // Yazıyla söylenen saatleri rakama çevirir: "üçten beşe" → "3'ten 5'e", "saat dörtte" → "saat 4'te"
   const NUMW = "on bir|on iki|dörd|dört|bir|iki|üç|beş|altı|yedi|sekiz|dokuz|on";
   const numW = (w) => (w === "dörd" ? 4 : NUM_TR[w]);
+  const DIG = { "sıfır": 0, bir: 1, iki: 2, "üç": 3, "dört": 4, "dörd": 4, "beş": 5, "altı": 6, yedi: 7, sekiz: 8, dokuz: 9 };
+  const TENS = { on: 10, yirmi: 20, otuz: 30, "kırk": 40, elli: 50 };
+  const CLOCK_SFX = /^(.*?)(?:'?(dan|den|tan|ten|da|de|ta|te|ya|ye|a|e))?$/;
+  const numTok = (w) => {
+    if (DIG[w] !== undefined || TENS[w] !== undefined) return { w, sfx: "" };
+    for (const k of [...Object.keys(DIG), ...Object.keys(TENS)]) {
+      if (w.startsWith(k)) { const rest = w.slice(k.length); if (/^(dan|den|tan|ten|da|de|ta|te|ya|ye|a|e|n|ndan|nden|na|ne|nda|nde)$/.test(rest)) return { w: k, sfx: rest.replace(/^n/, "") }; }
+    }
+    return null;
+  };
+  // Saat gibi okunan sayı dizilerini rakama çevirir ("sıfır dokuz sıfır sıfır" → "09:00")
+  function spokenClock(s) {
+    const ws = s.split(" ");
+    const out = [];
+    for (let i = 0; i < ws.length; i++) {
+      // ardışık sayı kelimelerini topla (ek yalnız son kelimede olabilir)
+      const run = []; let j = i, sfx = "";
+      while (j < ws.length) { const t = numTok(ws[j]); if (!t) break; run.push(t.w); j++; if (t.sfx) { sfx = t.sfx; break; } }
+      const v = clockOf(run);
+      if (run.length >= 2 && v) { out.push(v + (sfx ? "'" + sfx : "")); i = j - 1; continue; }
+      out.push(ws[i]);
+    }
+    return out.join(" ");
+  }
+  function clockOf(run) {
+    // sayılara çevir: "on iki" → 12, "otuz beş" → 35, "sıfır" → 0
+    const vals = [];
+    for (let k = 0; k < run.length; k++) {
+      const w = run[k];
+      if (TENS[w] !== undefined) { const nx = run[k + 1]; if (nx && DIG[nx] > 0) { vals.push(TENS[w] + DIG[nx]); k++; } else vals.push(TENS[w]); }
+      else vals.push(DIG[w]);
+    }
+    let h, rest;
+    if (vals[0] === 0 && vals.length >= 2 && vals[1] < 10) { h = vals[1]; rest = vals.slice(2); } // "sıfır dokuz"
+    else { h = vals[0]; rest = vals.slice(1); }
+    let mi;
+    if (rest.length === 2 && rest[0] < 10 && rest[1] < 10) mi = rest[0] * 10 + rest[1]; // "sıfır sıfır", "üç sıfır"
+    else if (rest.length === 1 && (rest[0] >= 10 || rest[0] === 0)) mi = rest[0]; // "dokuz otuz"; "üç beş" saat değil
+    else return null;
+    if (h > 23 || mi > 59) return null;
+    return `${pad(h)}:${pad(mi)}`;
+  }
   function digitsForTimes(s) {
+    s = spokenClock(s);
     const sfx = "ten|tan|den|dan|te|ta|de|da|e|a|ye|ya";
     return s
       .replace(new RegExp(`(^|\\s)(${NUMW})(ten|tan|den|dan)\\s+(?:saat\\s+)?(${NUMW})(e|a|ye|ya)(?=$|\\s)`, "g"), (_, b, w1, s1, w2, s2) => `${b}${numW(w1)}'${s1} ${numW(w2)}'${s2}`)
@@ -229,7 +272,7 @@
     // Aralık: "3'ten 5'e kadar", "3 buçuktan 5'e", "15:00-16:00", "saat 3 ile saat 5 arası", "14.00 ile 15.30 arasında"
     const AT = "(?:saat\\s*)?(\\d{1,2})(?:[:.](\\d{2}))?(?:\\s*(buçu[kğ]))?";
     m = rest.match(new RegExp(`(?:^|\\s)${AT}'?(?:den|dan|ten|tan)\\s+${AT}(?:'?(?:e|a|ye|ya))?(?:\\s+kadar)?(?=$|\\s)`))
-      || rest.match(new RegExp(`(?:^|\\s)${AT}\\s*(?:-|–|ile|ve)\\s*${AT}(?:'?(?:e|a|ye|ya))?(?:\\s+(?:arası\\S*|kadar))?(?=$|\\s)`));
+      || rest.match(new RegExp(`(?:^|\\s)${AT}\\s*(?:-|–|ile|ve)\\s*${AT}(?:'?(?:e|a|ye|ya))?(?:\\s+(?:arr?as[ıi]\\S*|kadar))?(?=$|\\s)`));
     if (m) {
       const r = range(m[1], m[2], m[3], m[4], m[5], m[6], part, part, m);
       if (r) return r;
@@ -387,7 +430,12 @@
 
     // Selamlaşma, yardım, saat
     if (/^(merhaba|selam|selamlar|günaydın|iyi akşamlar|iyi geceler|hey|hello|hi|good morning|good evening)\b/.test(s) && f.split(" ").length <= 3) return { reply: T("ai.r.hello") };
-    if (/(teşekkür|tesekkur|sağ ol|sag ol|sağol|eyvallah|thank|thanks)/.test(s)) return { reply: T("ai.r.thanks") };
+    const THANKS = /(?:^|\s)(çok |cok )?(teşekkürler|teşekkür ederim|teşekkür ediyorum|teşekkür|tesekkurler|tesekkur ederim|sağ ol(?:un)?|sag ol(?:un)?|sağol(?:un)?|eyvallah|mersi|thank you(?: so much| very much)?|thanks(?: a lot)?|cheers)(?=$|\s|[,.!])/g;
+    if (THANKS.test(s)) {
+      const restCmd = s.replace(THANKS, " ").replace(/^[\s,.!]+|[\s,.!]+$/g, "").replace(/(?:^|\s)(aurea|çok|cok|ve|and|so much)(?=$|\s)/g, " ").trim();
+      if (restCmd.split(" ").filter(Boolean).length < 2) return { reply: T("ai.r.thanks"), end: true };
+      return handle(restCmd);
+    }
     if (/(nasılsın|naber|ne haber|how are you)/.test(s)) return { reply: T("ai.r.howAreYou") };
     if (/(neler yapabilirsin|ne yapabilirsin|ne işe yarıyorsun|yardım|komutlar|what can you do|help)/.test(s)) return { reply: T("ai.r.help") };
     if (/(saat kaç|saati söyle|what time is it|what's the time)/.test(s)) {
@@ -635,12 +683,13 @@
 
   // Anlaşılmazsa öbür dilde de dener: Türkçe konuşurken İngilizce bir cümle yazınca da çalışır
   // Cümle hangi dilde? Belirgin değilse null
-  const EN_HINT = /(?:^|\s)(the|to|my|on|what|what's|whats|is|are|add|please|list|tomorrow|today|yesterday|i|i'm|me|do|did|have|how|much|which|left|open|mark|at|from|until|between|and|for|remind|need|buy|weigh)(?=$|\s)/g;
+  const EN_HINT = /(?:^|\s)(the|to|my|on|what|what's|whats|is|are|add|please|list|tomorrow|today|yesterday|i|i'm|me|do|did|have|how|much|which|left|open|mark|at|from|until|between|and|for|remind|need|buy|weigh|thank|thanks|you)(?=$|\s)/g;
   const TR_HINT = /(?:^|\s)(ve|bir|bu|ne|neler|var|yarın|bugün|dün|ekle|sil|aç|saat|kaç|için|listesine|takvime|kadar|arası|işaretle|lazım|konuş)(?=$|\s)/g;
   function guessLang(text) {
     const s = String(text).toLowerCase();
     if (/[çğıöşü]/.test(s)) return "tr";
     const e = (s.match(EN_HINT) || []).length, t = (s.match(TR_HINT) || []).length;
+    if (/^(thanks|thank you|cheers)\b/.test(s)) return "en";
     return e >= 2 && e > t ? "en" : t > e ? "tr" : null;
   }
   function handleAny(text) {
