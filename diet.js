@@ -220,5 +220,29 @@
   }
 
   window.renderDiet = render;
+  // Sesli asistan için: bir günün öğününe yazı ekler / okur (tarih "YYYY-AA-GG")
+  const dayRef = (dateKey, create) => {
+    const [y, m, d] = dateKey.split("-").map(Number);
+    const date = new Date(y, m - 1, d);
+    const wk = keyOf(mondayOf(date)), i = (date.getDay() + 6) % 7;
+    if (create && !db.weeks[wk]) db.weeks[wk] = { days: {}, notes: "", files: [] };
+    const w = db.weeks[wk];
+    if (!w) return null;
+    if (create) w.days[i] = w.days[i] || {};
+    return (w.days || {})[i] || null;
+  };
+  window.AureaDiet = {
+    meals: MEALS,
+    get: (dateKey) => ({ ...(dayRef(dateKey, false) || {}) }),
+    // Hücrede yazı varsa silmez, alt satıra ekler
+    add(dateKey, meal, text) {
+      if (!MEALS.includes(meal)) return false;
+      const day = dayRef(dateKey, true);
+      const cur = (day[meal] || "").trim();
+      day[meal] = cur ? cur + "\n" + text : text;
+      save(); render();
+      return true;
+    },
+  };
   if (location.hash === "#diet") render();
 })();

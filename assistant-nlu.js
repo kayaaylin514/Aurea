@@ -455,6 +455,10 @@
         if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
         return addEvent({ ...p.ev, title: cap(s) });
       }
+      if (p.kind === "askMeal") {
+        if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
+        return saveMeal(p.date, p.meal, cap(s));
+      }
       if (p.kind === "askItems") {
         if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
         return addItems(p.list, s);
@@ -491,6 +495,16 @@
     if (/(\saç|açar mısın|aç$|göster|git|götür|open|show|go to)/.test(s) && !/(ekle|add|ne var|neler var|what's on)/.test(s)) {
       const p = PAGES.find(([, re]) => re.test(f));
       if (p) { G.location.hash = p[0]; return { reply: T("ai.r.opened", { page: T(p[0] === "home" ? "nav.home" : "nav." + p[0]) }) }; }
+    }
+
+    // Diyet: "bugün kahvaltıda 2 yumurta ve 1 dilim ekmek yedim" → Diyet sayfasında o günün kahvaltısına
+    if (G.AureaDiet) {
+      const meal = whichMeal(s);
+      const eat = /(yedim|yemiştim|yedik|içtim|içmiştim|tükettim|atıştırdım|(?:^|\s)(ate|had|eaten|drank)(?=$|\s))/.test(s);
+      const toDiet = /(diyet|diet|beslenme)/.test(s) && /(ekle|yaz|kaydet|not et|add|log|write|save)/.test(s);
+      const ask = /(ne yedim|neler yedim|ne yemişim|ne var|neler var|ne yiyeceğim|ne yiyorum|what did i eat|what did i have|what's for|what is for|what am i eating)/.test(s);
+      if (meal.key && (eat || (toDiet && meal.strong)) && !ask) return addMeal(s, meal);
+      if (ask && (meal.strong || /(diyet|diet|öğün|meal|yedim|yemişim|eat|ate)/.test(s))) return readMeals(s, meal.strong ? meal.key : null);
     }
 
     // Kilo
@@ -532,7 +546,7 @@
     if (/(hangi alışkanlık|alışkanlıklar(ım)?da ne|alışkanlıklarım|neleri yapmadım|ne kaldı|alışkanlık(lar)? (durum|ne)|which habits|habits left|my habits)/.test(s)) return habitsLeft(s);
 
     // Alışkanlık işaretleme
-    const habitVerb = /(işaretle|işaretler misin|içtim|yaptım|aldım|kullandım|sürdüm|fırçaladım|yedim|attım|tamamladım|bitti|tamam|mark|did|done|took|drank|brushed|finished|check)/.test(s);
+    const habitVerb = /(işaretle|işaretler misin|içtim|yaptım|aldım|kullandım|sürdüm|fırçaladım|yedim|uydum|uyguladım|geçirdim|attım|tamamladım|bitti|tamam|mark|did|done|took|drank|brushed|finished|check|stuck to|followed)/.test(s);
     const habitUndo = /(işareti(ni)? kaldır|işaretini sil|işaretleme|geri al|unmark|uncheck|undo)/.test(s);
     if (habitVerb || habitUndo) {
       const d = takeDate(s);
@@ -615,6 +629,44 @@
     G.AureaLists[list].add(items);
     return { reply: T("ai.r.listAdded", { list: listName(list), items: joinList(items.map(N)) }) };
   }
+  // ---------- diyet ----------
+  // Öğün: güçlü ("kahvaltı", "akşam yemeği") ya da zayıf ("sabah", "akşam") ipucu
+  function whichMeal(s) {
+    const R = [
+      [/(kahvaltı|kahvalti|breakfast)/, "kahvalti", true],
+      [/(ara öğün|ara ogun|atıştırma|öğle yemeğ|öğlen yemeğ|öğle\S*|öğlen\S*|ikindi|snack|lunch)/, "ara1", true],
+      [/(akşam yemeğ|aksam yemeğ|dinner|supper)/, "aksam", true],
+      [/(?:^|\s)(sabah\S*|this morning)(?=$|\s)/, "kahvalti", false],
+      [/(?:^|\s)(akşam\S*|gece\S*|tonight|this evening)(?=$|\s)/, "aksam", false],
+    ];
+    for (const [re, key, strong] of R) if (re.test(s)) return { key, strong };
+    return { key: null, strong: false };
+  }
+  const MEAL_WORDS = /(?:^|\s)(kahvaltı\S*|kahvalti\S*|ara öğün\S*|ara ogun\S*|atıştırmalık\S*|öğle yemeğ\S*|öğlen yemeğ\S*|öğle\S*|öğlen\S*|ikindi\S*|akşam yemeğ\S*|akşam\S*|gece\S*|sabah\S*|öğün\S*|(?:for |at |with )?(?:my )?(?:breakfast|lunch|dinner|supper|snack)|this morning|tonight|this evening)(?=$|\s)/g;
+  function addMeal(s, meal) {
+    const d = takeDate(s);
+    const date = d.date || today0();
+    const food = d.rest.replace(MEAL_WORDS, " ")
+      .replace(/(?:^|\s)(yedim|yemiştim|yedik|içtim|içmiştim|tükettim|atıştırdım|diyet\S*|beslenme\S*|kısmına|tablosuna|sayfasına|kaydet|ekle|yaz|not et|olarak|için|i|ate|had|have|eaten|drank|add|log|to|my|diet|in|on|the|please|lütfen)(?=$|\s)/g, " ")
+      .replace(/\s+/g, " ").replace(/^[\s,.;:-]+|[\s,.;:-]+$/g, "").trim();
+    if (!food) { pending = { kind: "askMeal", meal: meal.key, date }; return { reply: T("ai.r.whatToAdd") }; }
+    return saveMeal(date, meal.key, cap(food));
+  }
+  function saveMeal(date, key, food) {
+    G.AureaDiet.add(dateKey(date), key, food);
+    const when = whenText(date);
+    return { reply: cap(T("ai.r.mealAdded", { when, meal: T("ai.m." + key), food: N(food) })) };
+  }
+  function readMeals(s, only) {
+    const date = takeDate(s).date || today0();
+    const day = G.AureaDiet.get(dateKey(date));
+    const keys = only ? [only] : G.AureaDiet.meals;
+    const items = keys.filter((k) => (day[k] || "").trim()).map((k) => T("meal." + k) + ": " + N(day[k].trim().replace(/\n+/g, ", ")));
+    const when = whenText(date);
+    if (!items.length) return { reply: cap(T("ai.r.mealNone", { when })) };
+    return { reply: cap(when) + " — " + items.join(". ") + "." };
+  }
+
   function readList(list) {
     const items = G.AureaLists[list].items();
     if (!items.length) return { reply: T("ai.r.listEmpty", { list: listName(list) }) };
