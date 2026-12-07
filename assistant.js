@@ -47,6 +47,8 @@
     micBtn.classList.toggle("talking", speaking); // konuşurken mikrofon "durdur" düğmesi olur
     micBtn.setAttribute("aria-label", t(speaking ? "ai.stopTalk" : "ai.mic"));
     statusEl.textContent = t("ai.st." + st);
+    if (needTap && st === "wake") statusEl.textContent = t("ai.st.tap");
+    btn.classList.toggle("need-tap", needTap && st === "wake");
   }
 
   // ---------- panel ----------
@@ -227,17 +229,25 @@
   }
 
   // ---------- dinleme (STT) ----------
-  const WAKE = /\b(aurea|aureya|aurya|aurae|avrea|aorea|orea|oreya|aureia|auria|oria|aria)\b/;
+  const WAKE = /\b(aurea|aureya|aurya|aurae|avrea|aorea|orea|oreya|aureia|auria|oria|aria|aurea's|aurela|aureal|auréa|orya|oriya|ariya|aureea|auraya|avreya|awrea|aurora)\b/;
+  // Ses tanıma "Aurea"yı farklı yazabilir: bir harf farkla benzeyenleri de uyandırma kelimesi say
+  function lev(a, b) {
+    const d = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t0 = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t0; } }
+    return d[b.length];
+  }
+  const isWake = (w) => { const n = norm(w).replace(/[^a-z]/g, ""); return WAKE.test(norm(w)) || (n.length >= 4 && n.length <= 7 && /^[aeo]/.test(n) && n !== "area" && lev(n, "aurea") <= 1); }; // "oraya" gibi günlük sözler uyandırmasın
   const STOP = ["kapan", "kapat", "kapan aurea", "aurea kapan", "kapanabilirsin", "gorusuruz", "tamam bu kadar", "bu kadar", "sus", "uyu", "yeter",
     "close", "stop", "goodbye", "bye", "that s all", "thats all", "go to sleep", "sleep"];
   const isStop = (txt) => STOP.includes(norm(txt).replace(WAKE, "").trim());
   // Uyandırma kelimesinden sonrasını döndürür (yoksa null)
   function afterWake(txt) {
     const parts = txt.split(/\s+/);
-    const i = parts.findIndex((w) => WAKE.test(norm(w)));
+    const i = parts.findIndex(isWake);
     return i < 0 ? null : parts.slice(i + 1).join(" ").replace(/^[,.!?\s]+/, "").trim();
   }
 
+  let needTap = false, lastTap = 0;
   let rec = null, recOn = false, busy = false, followTimer = null, restartTimer = null, barge = false, sleepAfter = false;
   // Asistan konuşurken sadece "dur" gibi kesme sözlerini dinler (kendi sesini komut sanmasın diye başka hiçbir şeye bakmaz)
   const CUT = /(?:^|\s)(dur|durdur|dursun|sus|yeter|tamam dur|stop|enough|be quiet|shut up)(?=$|\s)/;
@@ -294,14 +304,19 @@
         }
       }
     };
+    r.onstart = () => { if (needTap) { needTap = false; setMode(mode); } };
     r.onerror = (e) => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-        recOn = false; setMode("off");
+        recOn = false;
+        // Dokunmadan başlatılamadı (sayfa yeni açıldı, tarayıcı izin istemiyor): dinleme modu kapanmasın, ilk dokunuşta başlasın
+        if (Date.now() - lastTap > 2000 && (mode === "wake" || mode === "command")) { needTap = true; setMode(mode); return; }
+        setMode("off");
         addMsg("assistant", t("ai.micDenied"));
       }
     };
     r.onend = () => {
       recOn = false;
+      if (needTap) return; // dokunuş bekleniyor: boşuna tekrar deneme
       // Tarayıcı ara ara dinlemeyi kendisi durdurur; istediğimiz sürece yeniden başlat
       if ((mode === "wake" || mode === "command") && !busy) {
         clearTimeout(restartTimer);
@@ -421,7 +436,8 @@
     startWake();
   }
   // Tarayıcı izin isterse dinleme ilk dokunuşta başlar
-  document.addEventListener("pointerdown", () => { if ((mode === "wake" || mode === "command") && !recOn && !busy) startRec(); }, { once: true });
+  document.addEventListener("pointerdown", () => { lastTap = Date.now(); if ((mode === "wake" || mode === "command") && !recOn && !busy) startRec(); }, true);
+  document.addEventListener("keydown", () => { lastTap = Date.now(); }, true);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && (mode === "wake" || mode === "command") && !recOn && !busy) startRec();
   });

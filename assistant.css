@@ -81,3 +81,5 @@
   .ai-panel { left: 10px; right: 10px; width: auto; top: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 90px); }
 }
 @media (prefers-reduced-motion: reduce) { .ai-btn::after, .ai-mic.on::after, .ai-dots i { animation: none !important; } }
+/* Dinleme modu açık ama tarayıcı ilk dokunuşu bekliyor */
+.ai-btn.need-tap::after { animation: none; border-style: dashed; opacity: .6; }
