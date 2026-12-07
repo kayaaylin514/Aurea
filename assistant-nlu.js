@@ -445,6 +445,15 @@
     // Önce bekleyen soru
     if (pending) {
       const p = pending; pending = null;
+      if (p.kind === "confirmClear") {
+        if (YES.test(lower(s))) {
+          const L = G.AureaLists[p.list];
+          const items = L.items().filter((i) => !i.fromCalendar);
+          items.forEach((i) => L.remove(i.id));
+          return { reply: T("ai.r.clearedAll", { list: listName(p.list), n: items.length }) };
+        }
+        if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
+      }
       if (p.kind === "confirmDel") {
         if (YES.test(lower(s))) { G.AureaCal.removeEvent(p.id); return { reply: T("ai.r.deleted") }; }
         if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
@@ -537,15 +546,23 @@
     }
 
     // Listeler
-    const listKey = /(alınacak|alinacak|alışveriş|alisveris|market listes|shopping|grocer)/.test(s) ? "shop"
-      : /(yapılacak|yapilacak|görev listes|to ?do|to-do)/.test(s) ? "todo" : null;
+    const listKey = /(alınacak|alinacak|alınan|alinan|alışveriş|alisveris|market listes|shopping|grocer)/.test(s) ? "shop"
+      : /(yapılacak|yapilacak|yapılan|yapilan|görev listes|to ?do|to-do)/.test(s) ? "todo" : null;
     if (listKey) {
       if (/(ne var|neler var|oku|söyle|göster|neler|listede|nedir|what's on|what is on|read|show)/.test(s) && !/(ekle|add)/.test(s)) return readList(listKey);
       // Tek başına liste adı ("alınacaklar", "yapılacaklar listesi") → oku
       if (/^(benim |my |the )?(alınacak|alinacak|yapılacak|yapilacak|alışveriş|alisveris|shopping|grocery|to ?do|to-do)\S*( listes\S*| list)?$/.test(s)) return readList(listKey);
-      if (/(sil|çıkar|kaldır|remove|delete)/.test(s)) return removeItem(listKey, s);
+      // "alınacakları temizle/sil/boşalt" → listeyi boşalt (onay sorar) · "alınanları temizle" → sadece işaretliler
+      if (/(temizle|sil|boşalt|bosalt|sıfırla|çıkar|kaldır|clear|empty|delete|remove|wipe)/.test(s)) {
+        const doneOnly = /(alınanlar|alinanlar|alınanı|yapılanlar|yapilanlar|yapılanı|tamamlanan|biten|işaretli|done|completed|bought|checked|finished)/.test(s);
+        const leftover = s.replace(/(alınacak|alinacak|alınan|alinan|yapılacak|yapilacak|yapılan|yapilan|alışveriş|alisveris|market|görev|liste|tamamlanan|biten|işaretli)\S*/g, " ")
+          .replace(/(?:^|\s)(temizle\S*|sil\S*|boşalt\S*|bosalt\S*|sıfırla\S*|çıkar\S*|kaldır\S*|hepsini|tümünü|tamamen|bütün|tüm|her şeyi|lütfen|benim|clear|empty|delete|remove|wipe|everything|all|the|my|list|shopping|grocery|to ?do|to-do|done|completed|bought|checked|finished|items?|please)(?=$|\s)/g, " ")
+          .replace(/\s+/g, " ").trim();
+        if (doneOnly && !leftover) return clearDone(listKey);
+        if (!leftover) return askClear(listKey);
+        return removeItem(listKey, s);
+      }
       if (/(aldım|alındı|yaptım|bitti|tamamladım|işaretle|done|bought|got|check off|finished)/.test(s) && !/(ekle|add)/.test(s)) return checkItem(listKey, s);
-      if (/(temizle|clear)/.test(s) && listKey === "shop") return clearBought();
       return addItems(listKey, s);
     }
 
@@ -762,11 +779,18 @@
     G.AureaLists[list].setDone(it.id, true);
     return { reply: T("ai.r.itemDone", { item: N(it.text) }) };
   }
-  function clearBought() {
-    const L = G.AureaLists.shop;
-    const done = L.items().filter((i) => i.done);
+  // Sadece işaretlileri sil (takvimden gelen görevler takvimde kalır)
+  function clearDone(list) {
+    const L = G.AureaLists[list];
+    const done = L.items().filter((i) => i.done && !i.fromCalendar);
     done.forEach((i) => L.remove(i.id));
-    return { reply: T("ai.r.cleared", { n: done.length }) };
+    return { reply: T(list === "shop" ? "ai.r.cleared" : "ai.r.clearedTodo", { n: done.length }) };
+  }
+  function askClear(list) {
+    const items = G.AureaLists[list].items().filter((i) => !i.fromCalendar);
+    if (!items.length) return { reply: T("ai.r.listEmpty", { list: listName(list) }) };
+    pending = { kind: "confirmClear", list };
+    return { reply: T("ai.r.clearConfirm", { list: listName(list), n: items.length }) };
   }
   function habitsLeft(s) {
     const date = takeDate(s).date || today0();
