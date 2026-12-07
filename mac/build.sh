@@ -32,6 +32,12 @@ cat > $OUT/Contents/Info.plist <<PLIST
   <key>LSApplicationCategoryType</key><string>public.app-category.healthcare-fitness</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSHumanReadableCopyright</key><string>© 2026 Aurea</string>
+  <key>NSMicrophoneUsageDescription</key><string>Aurea sesli asistanı seni duyabilsin diye mikrofonu kullanır.</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>Aurea, söylediklerini yazıya çevirmek için konuşma tanımayı kullanır.</string>
+  <key>CFBundleURLTypes</key><array><dict>
+    <key>CFBundleURLName</key><string>io.github.kayaaylin514.aurea</string>
+    <key>CFBundleURLSchemes</key><array><string>aurea</string></array>
+  </dict></array>
 </dict></plist>
 PLIST
 

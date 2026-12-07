@@ -74,7 +74,8 @@
   const setText = (sel, v) => { const el = $r(sel); if (el) el.textContent = v; };
 
   // Ay ilk açıldığında alışkanlık listesi bir önceki aydan kopyalanır.
-  function month() {
+  function month() { return monthAt(Y, M); }
+  function monthAt(Y, M) {
     const k = key(Y, M);
     if (!db.months[k]) {
       const earlier = Object.keys(db.months).filter((x) => x < k).sort().pop();
@@ -519,4 +520,45 @@
   }
 
   window.renderWellness = render;
+
+  // Sesli asistan için (tarih: YYYY-AA-GG)
+  const parts = (date) => { const [y, m, d] = String(date).split("-").map(Number); return [y, m - 1, d]; };
+  const valid = (date) => /^\d{4}-\d{2}-\d{2}$/.test(String(date));
+  window.AureaWellness = {
+    target: TARGET,
+    habits(date) {
+      if (!valid(date)) return null;
+      const [y, m, d] = parts(date);
+      const mo = monthAt(y, m);
+      return mo.habits.map((h) => ({ id: h.id, name: hname(h), done: isChecked(mo, h.id, d) }));
+    },
+    setHabit(date, id, done) {
+      if (!valid(date)) return false;
+      const [y, m, d] = parts(date);
+      const mo = monthAt(y, m);
+      if (!mo.habits.some((h) => h.id === id)) return false;
+      const set = new Set(mo.checks[id] || []);
+      done ? set.add(d) : set.delete(d);
+      mo.checks[id] = [...set].sort((a, b) => a - b);
+      save(); render(); return true;
+    },
+    setWeight(date, kg) {
+      const v = num(kg);
+      if (!valid(date) || v == null || v <= 0 || v > 400) return false;
+      const [y, m, d] = parts(date);
+      monthAt(y, m).weights[d] = r2(v);
+      save(); render(); return true;
+    },
+    weights(from, to) {
+      const out = [];
+      Object.keys(db.months).sort().forEach((k) => {
+        const ws = db.months[k].weights || {};
+        Object.keys(ws).map(Number).sort((a, b) => a - b).forEach((d) => {
+          const date = `${k}-${pad(d)}`, v = num(ws[d]);
+          if (v != null && (!from || date >= from) && (!to || date <= to)) out.push({ date, kg: v });
+        });
+      });
+      return out;
+    },
+  };
 })();

@@ -40,12 +40,14 @@ Durum: [ ] bekliyor · [x] yapıldı
 - [ ] Publishable key bekleniyor
 - [ ] SQL kodu çalıştırıldı mı? (Bölüm 2)
 
-## Sesli asistan "Aurea" (Supabase senkronundan sonra)
-- [ ] Aurea açıkken "Aurea" deyince uyansın, dinlemeye başlasın; "kapan" deyince kapansın
-- [ ] Sohbet edebilsin (yapay zekâ; anahtar Supabase'de gizli saklanır)
-- [ ] Görev verebilme: takvime etkinlik, yapılacaklara/alınacaklara madde ekleme, alışkanlık işaretleme, kilo kaydetme, soru sorma ("bu hafta ne kadar verdim?")
-- [ ] Cevapları sesli okusun
-- [ ] Ayarlarda "Dinleme modu: açık/kapalı" düğmesi (pil için)
-- [ ] Mac uygulamasında küçültülmüşken de dinleyebilsin
-- [ ] iPhone/iPad: "Hey Siri, Aurea" kestirmesi → Aurea açılıp direkt dinlesin
+## Sesli asistan "Aurea"
+- [x] Aurea açıkken "Aurea" deyince uyansın, dinlemeye başlasın; "kapan" deyince kapansın (assistant.js)
+- [x] Sohbet + görev verme: takvim, yapılacaklar/alınacaklar, alışkanlık, kilo, Eklenebilecekler (araçlar tarayıcıda çalışır)
+- [x] Cevapları sesli okusun
+- [x] Ayarlarda "Dinleme modu" düğmesi ve asistan şifresi
+- [x] Mac uygulaması: mikrofon izni, App Nap kapalı, aurea://listen bağlantısı
+- [x] Siri: Kestirmeler'de ...#listen adresini (Mac'te aurea://listen) açan "Aurea" kestirmesi
+- [x] Sunucu fonksiyonu: supabase/functions/aurea-assistant/index.ts (Claude Opus 5.5, düşük effort, reddedilirse yedek model)
+- [ ] Kurulum (kullanıcı): Claude API anahtarı al → Supabase'de fonksiyonu oluştur → ANTHROPIC_API_KEY ve AUREA_PASS secret'larını gir → JWT doğrulamasını kapat → Aurea'da asistan ayarlarına şifreyi yaz
+- [ ] Gerçek mikrofonla test (Chrome, Safari, Mac uygulaması, iPhone)
 - Not: Telefon kilitliyken / Aurea kapalıyken sadece "Aurea" diye uyandırmak Apple kuralı yüzünden mümkün değil

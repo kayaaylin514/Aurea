@@ -122,5 +122,17 @@
   window.addEventListener("resize", fitAll);
   if (document.fonts) document.fonts.ready.then(fitAll);
   window.renderIdeas = () => { render(); };
+  // Sesli asistan için
+  window.AureaIdeas = {
+    sections: () => db.sections.map((s) => ({ id: s.id, title: s.title, items: s.items.map((i) => ({ id: i.id, text: i.text, done: !!i.done })) })),
+    add(text, sectionTitle) {
+      const q = String(sectionTitle || "").trim().toLocaleLowerCase("tr");
+      let s = q ? db.sections.find((x) => x.title.toLocaleLowerCase("tr") === q) : null;
+      if (!s && q) { s = { id: uid(), title: String(sectionTitle).trim(), items: [] }; db.sections.push(s); }
+      if (!s) s = db.sections[0] || (db.sections[0] = { id: uid(), title: "Notlar", items: [] });
+      s.items.push(it(String(text).trim())); save(); render();
+      return s.title;
+    },
+  };
   render();
 })();

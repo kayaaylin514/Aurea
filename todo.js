@@ -79,6 +79,37 @@ function aureaList({ rootId, storeKey, prefix, daily, withCal }) {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) freshDay(); });
   setInterval(freshDay, 60 * 1000); // gece yarısı açık kalırsa da sıfırlansın
   render();
+
+  // Sesli asistan için
+  return {
+    items() {
+      freshDay();
+      const cal = withCal && window.AureaCal ? window.AureaCal.tasksOn(todayKey()) : [];
+      return [...cal.map((e) => ({ id: e.id, text: e.title, done: !!e.done, fromCalendar: true })),
+        ...db.items.map((i) => ({ id: i.id, text: i.text, done: !!i.done }))];
+    },
+    add(texts) {
+      freshDay();
+      const added = texts.map((x) => String(x).trim()).filter(Boolean).map((text) => ({ id: uid(), text, done: false }));
+      db.items.push(...added); save(); render();
+      return added.map((i) => i.id);
+    },
+    setDone(id, done) {
+      const it = db.items.find((x) => x.id === id);
+      if (it) { it.done = !!done; save(); render(); return true; }
+      const cal = withCal && window.AureaCal ? window.AureaCal.tasksOn(todayKey()).find((e) => e.id === id) : null;
+      if (cal) { if (!!cal.done !== !!done) window.AureaCal.toggle(id); return true; }
+      return false;
+    },
+    remove(id) {
+      const n = db.items.length;
+      db.items = db.items.filter((x) => x.id !== id);
+      if (db.items.length === n) return false;
+      save(); render(); return true;
+    },
+  };
 }
-aureaList({ rootId: "todo-root", storeKey: "aurea.todo", prefix: "todo", daily: true, withCal: true });
-aureaList({ rootId: "shop-root", storeKey: "aurea.shopping", prefix: "shop", daily: false, withCal: false });
+window.AureaLists = {
+  todo: aureaList({ rootId: "todo-root", storeKey: "aurea.todo", prefix: "todo", daily: true, withCal: true }),
+  shop: aureaList({ rootId: "shop-root", storeKey: "aurea.shopping", prefix: "shop", daily: false, withCal: false }),
+};
