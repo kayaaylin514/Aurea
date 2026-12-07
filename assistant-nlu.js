@@ -141,24 +141,73 @@
     if (h >= 1 && h <= 6) return h + 12;
     return h;
   }
+  // Yazıyla söylenen saatleri rakama çevirir: "üçten beşe" → "3'ten 5'e", "saat dörtte" → "saat 4'te"
+  const NUMW = "on bir|on iki|dörd|dört|bir|iki|üç|beş|altı|yedi|sekiz|dokuz|on";
+  const numW = (w) => (w === "dörd" ? 4 : NUM_TR[w]);
+  function digitsForTimes(s) {
+    const sfx = "ten|tan|den|dan|te|ta|de|da|e|a|ye|ya";
+    return s
+      .replace(new RegExp(`(^|\\s)(${NUMW})(ten|tan|den|dan)\\s+(?:saat\\s+)?(${NUMW})(e|a|ye|ya)(?=$|\\s)`, "g"), (_, b, w1, s1, w2, s2) => `${b}${numW(w1)}'${s1} ${numW(w2)}'${s2}`)
+      .replace(new RegExp(`(^|\\s)saat\\s+(${NUMW})(${sfx})?(?=$|\\s)`, "g"), (_, b, w, x) => `${b}saat ${numW(w)}${x ? "'" + x : ""}`)
+      .replace(new RegExp(`(^|\\s)(${NUMW})\\s+(?=buçu)`, "g"), (_, b, w) => `${b}${numW(w)} `)
+      .replace(new RegExp(`(^|\\s)(${NUMW})\\s+ile\\s+(?:saat\\s+)?(${NUMW})(?=\\s+arası)`, "g"), (_, b, w1, w2) => `${b}${numW(w1)} ile ${numW(w2)}`)
+      // ses tanıma eki ayrı yazarsa: "3 ten 5 e kadar" → "3'ten 5'e kadar"
+      .replace(/(\d)\s+(ten|tan|den|dan|te|ta|de|da|ye|ya)(?=$|\s)/g, "$1'$2")
+      .replace(/(\d)\s+(e|a)(?=\s+kadar)/g, "$1'$2");
+  }
+  // Süre: "2 saat", "1,5 saatlik", "yarım saat", "45 dakika", "iki saat sürecek", "for 2 hours"
+  function takeDuration(s) {
+    const m = en()
+      ? s.match(/(?:^|\s)(?:for\s+)?(\d+(?:[.,]\d+)?|an?|one|two|three|half an?)\s*(hours?|hrs?|minutes?|mins?)(?=$|\s)/)
+      : s.match(new RegExp(`${B}(\\d+(?:[.,]\\d+)?|yarım|bir|iki|üç|dört|beş)( buçuk)?\\s*(saat|dakika|dk)${WCH}(?:\\s+(?:sürecek|sürer|sürüyor|boyunca))?${E}`));
+    if (!m) return null;
+    const W = { a: 1, an: 1, one: 1, two: 2, three: 3, "half a": 0.5, "half an": 0.5, yarım: 0.5, bir: 1, iki: 2, üç: 3, dört: 4, beş: 5 };
+    let n = W[m[1]] ?? +String(m[1]).replace(",", ".");
+    const unit = en() ? m[2] : m[3];
+    if (!en() && m[2]) n += 0.5;
+    const min = /^(saat|hour|hr)/.test(unit) ? Math.round(n * 60) : Math.round(n);
+    if (!min || min > 24 * 60) return null;
+    return { min, rest: (s.slice(0, m.index) + " " + s.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim() };
+  }
+  const addMin = (hhmm, min) => { const [h, mi] = hhmm.split(":").map(Number); const t = Math.min(h * 60 + mi + min, 23 * 60 + 59); return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`; };
+
   function takeTime(s) {
-    let part = null, rest = s;
+    const r = takeTimeCore(s);
+    if (!r.time) return r;
+    let rest = r.rest.replace(/(?:^|\s)(itibaren|from then|starting)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
+    if (!r.end) {
+      const d = takeDuration(rest);
+      if (d) return { time: r.time, end: addMin(r.time, d.min), rest: d.rest };
+    }
+    return { ...r, rest };
+  }
+
+  function takeTimeCore(s) {
+    let part = null, rest = en() ? s : digitsForTimes(s);
     const partRules = en()
       ? [[/(?:^|\s)(?:in the )?morning(?=$|\s)/, "am"], [/(?:^|\s)(?:in the )?(?:afternoon|evening)(?=$|\s)|(?:^|\s)tonight(?=$|\s)/, "pm"], [/(?:^|\s)at noon(?=$|\s)/, "noon12"]]
-      : [[new RegExp(`${B}(sabah${WCH})${E}`), "am"], [new RegExp(`${B}(öğleden sonra|akşam${WCH}|gece${WCH})${E}`), "pm"], [new RegExp(`${B}(öğle${WCH}|öğlen${WCH})${E}`), "noon"]];
+      : [[new RegExp(`${B}(sabah${WCH})${E}`), "am"], [new RegExp(`${B}(öğleden sonra|akşam${WCH}|gece${WCH})${E}`), "pm"], [new RegExp(`${B}(öğle(?!\\s*yeme)${WCH}|öğlen${WCH})${E}`), "noon"]];
     for (const [re, p] of partRules) {
       const m = rest.match(re);
       if (m) { part = p; rest = (rest.slice(0, m.index) + " " + rest.slice(m.index + m[0].length)).trim(); break; }
     }
     const fmt = (h, mi) => `${pad(h)}:${pad(mi)}`;
     const cut = (m) => (rest.slice(0, m.index) + " " + rest.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim();
+    const range = (h1r, m1, half1, h2r, m2, half2, p1, p2, m) => {
+      const mi1 = m1 ? +m1 : half1 ? 30 : 0, mi2 = m2 ? +m2 : half2 ? 30 : 0;
+      const h1 = hourFix(+h1r, p1, !!m1 || !!half1);
+      let h2 = hourFix(+h2r, p2, !!m2 || !!half2);
+      if (h2 * 60 + mi2 <= h1 * 60 + mi1 && h2 + 12 <= 23) h2 += 12;
+      if (h1 > 23 || h2 > 23 || mi1 > 59 || mi2 > 59) return null;
+      return { time: fmt(h1, mi1), end: fmt(h2, mi2), rest: cut(m) };
+    };
     let m;
     if (en()) {
-      m = rest.match(/(?:^|\s)(?:from )?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:to|until|-)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?=$|\s)/);
+      m = rest.match(/(?:^|\s)(?:from |between )?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:to|until|till|and|-)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?=$|\s)/);
       if (m) {
         const p2 = m[6] || m[3] || part;
-        const h1 = hourFix(+m[1], m[3] || p2, !!m[2]), h2 = hourFix(+m[4], p2, !!m[5]);
-        return { time: fmt(h1, +(m[2] || 0)), end: fmt(h2, +(m[5] || 0)), rest: cut(m) };
+        const r = range(m[1], m[2], false, m[4], m[5], false, m[3] || p2, p2, m);
+        if (r) return r;
       }
       m = rest.match(/(?:^|\s)at (\d{1,2})(?::(\d{2}))?\s*(am|pm|o'?clock)?(?=$|\s)/) || rest.match(/(?:^|\s)(\d{1,2}):(\d{2})\s*(am|pm)?(?=$|\s)/) || rest.match(/(?:^|\s)(\d{1,2})\s*(am|pm)(?=$|\s)/);
       if (m) {
@@ -170,26 +219,21 @@
       if (part === "noon12") return { time: "12:00", end: "", rest };
       return { time: "", end: "", rest: s };
     }
-    // Aralık: "3'ten 5'e kadar", "15:00-16:00", "saat 3 ile 5 arası"
-    m = rest.match(/(?:^|\s)(?:saat\s*)?(\d{1,2})(?:[:.](\d{2}))?(?:'?(?:den|dan|ten|tan))\s*(?:saat\s*)?(\d{1,2})(?:[:.](\d{2}))?(?:'?(?:e|a|ye|ya))?\s*(?:kadar)?(?=$|\s)/)
-      || rest.match(/(?:^|\s)(?:saat\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*(?:-|–|ile)\s*(\d{1,2})(?:[:.](\d{2}))?(?:\s*arası\S*)?(?=$|\s)/);
+    // Aralık: "3'ten 5'e kadar", "3 buçuktan 5'e", "15:00-16:00", "saat 3 ile saat 5 arası", "14.00 ile 15.30 arasında"
+    const AT = "(?:saat\\s*)?(\\d{1,2})(?:[:.](\\d{2}))?(?:\\s*(buçu[kğ]))?";
+    m = rest.match(new RegExp(`(?:^|\\s)${AT}'?(?:den|dan|ten|tan)\\s+${AT}(?:'?(?:e|a|ye|ya))?(?:\\s+kadar)?(?=$|\\s)`))
+      || rest.match(new RegExp(`(?:^|\\s)${AT}\\s*(?:-|–|ile|ve)\\s*${AT}(?:'?(?:e|a|ye|ya))?(?:\\s+(?:arası\\S*|kadar))?(?=$|\\s)`));
     if (m) {
-      const h1 = hourFix(+m[1], part, !!m[2]);
-      let h2 = hourFix(+m[3], part, !!m[4]);
-      if (h2 < h1 && h2 + 12 <= 23) h2 += 12;
-      if (h1 <= 23 && h2 <= 23) return { time: fmt(h1, +(m[2] || 0)), end: fmt(h2, +(m[4] || 0)), rest: cut(m) };
+      const r = range(m[1], m[2], m[3], m[4], m[5], m[6], part, part, m);
+      if (r) return r;
     }
-    // "saat üçte", "saat on bir buçukta"
-    const words = Object.keys(NUM_TR).join("|");
-    m = rest.match(new RegExp(`${B}saat (${words})${WCH}( buçuk${WCH})?${E}`));
-    if (m) { const h = hourFix(NUM_TR[m[1]], part, !!m[2]); return { time: fmt(h, m[2] ? 30 : 0), end: "", rest: cut(m) }; }
     // "saat 3", "saat 15:30", "3 buçukta", "15.30'da", "3'te"
-    m = rest.match(/(?:^|\s)saat\s*(\d{1,2})(?:[:.](\d{2}))?('?\S*)?(\s+buçuk\S*)?(?=$|\s)/)
+    m = rest.match(/(?:^|\s)saat\s*(\d{1,2})(?:[:.](\d{2}))?('?\S*)?(\s+buçu\S*)?(?=$|\s)/)
       || rest.match(/(?:^|\s)(\d{1,2})[:.](\d{2})('?\S*)?()(?=$|\s)/)
-      || rest.match(/(?:^|\s)(\d{1,2})()(\s+buçuk\S*)()(?=$|\s)/)
+      || rest.match(/(?:^|\s)(\d{1,2})()(\s+buçu\S*)()(?=$|\s)/)
       || rest.match(/(?:^|\s)(\d{1,2})()('(?:te|ta|de|da|e|a|ye|ya)|'?(?:te|ta|de|da))()(?=$|\s)/);
     if (m) {
-      const half = /buçuk/.test((m[3] || "") + (m[4] || ""));
+      const half = /buçu/.test((m[3] || "") + (m[4] || ""));
       const mi = m[2] ? +m[2] : half ? 30 : 0;
       const h = hourFix(+m[1], part, !!m[2] || half);
       if (h <= 23 && mi <= 59) return { time: fmt(h, mi), end: "", rest: cut(m) };
