@@ -19,6 +19,9 @@
 
   let cfg = {};
   try { cfg = JSON.parse(localStorage.getItem(CKEY)) || {}; } catch {}
+  // "Aurea" deyince uyanma varsayılan olarak açık (ayarlardan kapatılabilir)
+  // (bir kerelik: daha önce kapalı kaydedilmişse de açılır; sonra kapatılırsa kapalı kalır)
+  if (cfg.listenV !== 2) { cfg.listen = true; cfg.listenV = 2; try { localStorage.setItem(CKEY, JSON.stringify(cfg)); } catch {} }
   const saveCfg = () => { try { localStorage.setItem(CKEY, JSON.stringify(cfg)); } catch {} };
   const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = (s) => String(s).toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "")
@@ -183,7 +186,7 @@
   }
 
   // ---------- dinleme (STT) ----------
-  const WAKE = /\b(aurea|aureya|aurya|aurae|avrea|aorea|orea|oreya|aureia|auria|oria|aria)\b/;
+  const WAKE = /\b(aurea|aureya|aurya|aurae|avrea|aorea|orea|oreya|aureia|auria|oria|aria|aura|avria|auraya|oryea|aurealar)\b/;
   const STOP = ["kapan", "kapat", "kapan aurea", "aurea kapan", "kapanabilirsin", "gorusuruz", "tamam bu kadar", "bu kadar", "sus", "uyu", "yeter",
     "close", "stop", "goodbye", "bye", "that s all", "thats all", "go to sleep", "sleep"];
   const isStop = (txt) => STOP.includes(norm(txt).replace(WAKE, "").trim());
