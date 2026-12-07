@@ -1058,7 +1058,8 @@
   function recipeStart(s) {
     const name = s.replace(/(?:^|\s)(yeni|bir|tarif\S*|ekle\S*|oluştur\S*|yaz|gir|add|a|new|recipe|create|lütfen|please|adı|adında|isimli)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim();
     const p = { kind: "recipeNew", stage: "name", d: { name: "", time: null, servings: null, count: null, ingredients: [], steps: [], notes: [] } };
-    if (name) { p.d.name = rnTitle(rnClean(name)); p.stage = "time"; return rnKeep(p, T("ai.r.rnName", { name: N(p.d.name) }) + " " + T("ai.r.rnAskTime")); }
+    if (G.AureaRecipes.draftOpen) p.form = G.AureaRecipes.draftOpen(); // tarif formu açılır, bilgiler gözünün önünde yazılır
+    if (name) { p.d.name = rnTitle(rnClean(name)); p.stage = "time"; rnSync(p); return rnKeep(p, T("ai.r.rnName", { name: N(p.d.name) }) + " " + T("ai.r.rnAskTime")); }
     return rnKeep(p, T("ai.r.rnStart"));
   }
   function rnDuration(s) {
@@ -1142,9 +1143,15 @@
     if (v == null) return null;
     return /^\d+([.,]\d+)?$/.test(rest) || !/\d/.test(rest) ? v : null;
   }
+  const rnSync = (p) => { if (p.form && G.AureaRecipes.draftSet) G.AureaRecipes.draftSet(p.d, p.stage); };
   function recipeStep(p, s) {
+    const r = recipeStep0(p, s);
+    if (pending === p) rnSync(p);
+    return r;
+  }
+  function recipeStep0(p, s) {
     const d = p.d;
-    if (RN_CANCEL.test(s)) return { reply: T("ai.r.rnCancelled") };
+    if (RN_CANCEL.test(s)) { if (p.form) G.AureaRecipes.draftClose(); return { reply: T("ai.r.rnCancelled") }; }
     // Ekleme/düzeltme komutları (malzemeler sorulmaya başladıktan sonra her yerde)
     if (p.stage !== "name") {
       const e = rnEdit(p, s);
@@ -1202,9 +1209,15 @@
       }
       case "confirm": {
         if (YES.test(s) || /^(bitti|tamam|kaydet|hepsi bu|evet bitti|done|save)$/.test(s)) {
-          const id = G.AureaRecipes.add({ name: d.name, time: d.time, servings: d.servings, ingredients: d.ingredients, steps: d.steps, notes: d.notes.join("\n") });
-          G.AureaRecipes.open(id);
-          recipeCtx = { id, step: -1, at: Date.now() };
+          if (p.form && G.AureaRecipes.draftIsOpen()) {
+            // Formdan kaydet (formda elle değiştirdiklerin de kaydedilir); kayıttan sonra kart açılır
+            rnSync(p);
+            G.AureaRecipes.draftSave().then((id) => { recipeCtx = { id, step: -1, at: Date.now() }; });
+          } else {
+            const id = G.AureaRecipes.add({ name: d.name, time: d.time, servings: d.servings, ingredients: d.ingredients, steps: d.steps, notes: d.notes.join("\n") });
+            G.AureaRecipes.open(id);
+            recipeCtx = { id, step: -1, at: Date.now() };
+          }
           return { reply: T("ai.r.rnSaved", { name: N(d.name), ing: d.ingredients.length, steps: d.steps.length }) };
         }
         if (NO.test(s)) return rnKeep(p, T("ai.r.rnWhatToAdd"));

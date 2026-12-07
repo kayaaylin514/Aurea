@@ -443,7 +443,34 @@ window.AureaRecipes = {
   open(id) { if (location.hash !== "#recipes") location.hash = "recipes"; openDetail(id, true); return !!openId; },
   current: () => (detail.open ? openId : null),
   close() { if (detail.open) detail.close(); },
-  // Asistanla adım adım yazılan tarifi kaydeder
+  // Asistanla yeni tarif: form gözünün önünde açılır ve söylediklerin canlı yazılır
+  draftOpen() {
+    if (location.hash !== "#recipes") location.hash = "recipes";
+    if (detail.open) detail.close();
+    openForm(null, true);
+    return formDialog.open;
+  },
+  draftIsOpen: () => formDialog.open && !editingId,
+  draftSet(d, stage) {
+    if (!formDialog.open) return;
+    const el = form.elements;
+    el.name.value = d.name || "";
+    el.time.value = d.time || "";
+    el.servings.value = d.servings || "";
+    el.ingredients.value = (d.ingredients || []).join("\n");
+    el.steps.value = (d.steps || []).join("\n");
+    el.notes.value = (d.notes || []).join("\n");
+    const f = { name: "name", time: "time", serv: "servings", count: "ingredients", ing: "ingredients", steps: "steps", notes: "notes" }[stage];
+    if (f && el[f]) {
+      if (el[f].tagName === "TEXTAREA") el[f].scrollTop = el[f].scrollHeight;
+      el[f].scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  },
+  draftSave() {
+    return new Promise((resolve) => { draftResolve = resolve; form.requestSubmit(); });
+  },
+  draftClose() { if (formDialog.open) formDialog.close(); },
+  // Asistanla adım adım yazılan tarifi kaydeder (form kapalıysa)
   add(d) {
     const r = { id: crypto.randomUUID(), name: d.name, emoji: "", tags: [], rating: 0, time: d.time || null, servings: d.servings || null,
       ingredients: d.ingredients || [], steps: d.steps || [], notes: (d.notes || "").trim(), photoPos: { x: 50, y: 50 } };
@@ -547,7 +574,7 @@ tagInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addTagsFromInput(); }
 });
 
-function openForm(r = null) {
+function openForm(r = null, viaAssistant = false) {
   editingId = r ? r.id : null;
   pendingPhoto = undefined;
   photoPos = r && r.photoPos ? { ...r.photoPos } : { x: 50, y: 50 };
@@ -568,8 +595,13 @@ function openForm(r = null) {
     form.elements.steps.value = r.steps.join("\n");
     form.elements.notes.value = r.notes || "";
   }
-  formDialog.showModal();
+  // Asistan açtıysa form asistanı engellemesin: modal değil, panelin altında
+  if (viaAssistant) { formDialog.classList.add("float"); formDialog.show(); }
+  else formDialog.showModal();
+  formDialog.scrollTop = 0;
 }
+formDialog.addEventListener("close", () => { if (!formDialog.open) formDialog.classList.remove("float"); });
+let draftResolve = null; // asistan kaydettirdiyse yeni tarifin id'si buraya
 $("#add-recipe").onclick = () => openForm();
 $("#form-cancel").onclick = () => formDialog.close();
 
@@ -606,8 +638,10 @@ form.addEventListener("submit", async (e) => {
   }
   saveBtn.disabled = false;
   renderRecipes();
+  const viaAssistant = formDialog.classList.contains("float");
   formDialog.close();
-  openDetail(data.id);
+  openDetail(data.id, viaAssistant);
+  if (draftResolve) { draftResolve(data.id); draftResolve = null; }
 });
 
 // ---------- Init ----------

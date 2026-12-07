@@ -511,3 +511,7 @@ body { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 /* Asistanın açtığı tarif kartı: panel üstünde kalsın diye modal değil */
 .sheet.float { position: fixed; inset: 0; margin: auto; z-index: 40; height: fit-content; overflow: auto;
   box-shadow: var(--shadow), 0 0 0 100vmax rgba(30, 8, 15, .45); }
+
+/* Kart görseli kutuyu tam doldursun ki fotoğraf konumu (object-position) kartta da uygulansın */
+.card-art { position: relative; }
+.card-art img { position: absolute; inset: 0; }
