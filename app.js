@@ -448,7 +448,7 @@ function openDetail(id, viaAssistant) {
 }
 detail.addEventListener("click", (e) => { if (e.target === detail) detail.close(); });
 // "close" olayı gecikmeli gelir: bu arada yeni bir kart açıldıysa ona dokunma (yoksa kart sayfanın altına düşüyordu)
-detail.addEventListener("close", () => { if (detail.open) return; detail.classList.remove("float"); openId = null; });
+detail.addEventListener("close", () => { if (detail.open) return; detail.classList.remove("float"); openId = null; window.dispatchEvent(new Event("aurea:recipe-close")); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && detail.open && detail.classList.contains("float")) detail.close(); });
 document.addEventListener("click", (e) => {
   if (detail.open && detail.classList.contains("float") && !e.target.closest("#recipe-detail, .ai-panel, #ai-btn")) detail.close();
@@ -456,7 +456,12 @@ document.addEventListener("click", (e) => {
 // Asistan için: tarifleri bul, aç, açık olanı söyle
 window.AureaRecipes = {
   list: () => recipes.map((r) => ({ id: r.id, name: r.name, ingredients: r.ingredients || [], steps: r.steps || [], time: r.time || null, servings: r.servings || null, notes: r.notes || "" })),
-  open(id) { if (location.hash !== "#recipes") location.hash = "recipes"; openDetail(id, true); return !!openId; },
+  open(id) {
+    if (location.hash !== "#recipes") location.hash = "recipes";
+    openDetail(id, true);
+    if (openId) window.dispatchEvent(new Event("aurea:recipe-open")); // asistan paneli kart için yer açar
+    return !!openId;
+  },
   current: () => (detail.open ? openId : null),
   // Bir etiketi açar (tarifler sayfasında o etiket seçilir) ve tariflerin adlarını döndürür
   showTag(tag) {

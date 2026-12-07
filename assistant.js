@@ -53,7 +53,20 @@
   function openPanel() { panel.hidden = false; btn.setAttribute("aria-expanded", "true"); scrollLog(); }
   function closePanel() { panel.hidden = true; btn.setAttribute("aria-expanded", "false"); }
   // Pencereyi elle kapatınca mikrofon da kapanır (arka planda dinlemesin)
-  const userClose = () => { closePanel(); if (mode === "command") sleep(false); };
+  const userClose = () => { hidForRecipe = false; closePanel(); if (mode === "command") sleep(false); };
+  // Asistan bir tarif kartı açınca sohbet kapanır ama dinleme/konuşma sürer; kart kapanınca sohbet geri gelir
+  let hidForRecipe = false;
+  window.addEventListener("aurea:recipe-open", () => {
+    if (!panel.hidden && (mode !== "off" || busy)) { closePanel(); hidForRecipe = true; }
+  });
+  window.addEventListener("aurea:recipe-close", () => {
+    if (!hidForRecipe) return;
+    setTimeout(() => {
+      if (window.AureaRecipes && AureaRecipes.current()) return; // başka bir tarif açıldı
+      hidForRecipe = false;
+      if (mode !== "off" || busy) openPanel();
+    }, 60);
+  });
   btn.addEventListener("click", () => (panel.hidden ? openPanel() : userClose()));
   panel.querySelector("[data-ai-close]").addEventListener("click", userClose);
   panel.querySelector("[data-ai-clear]").addEventListener("click", () => { chat.length = 0; AureaNLU.reset(); renderLog(); });
@@ -183,14 +196,18 @@
     try { speechSynthesis.cancel(); } catch {}
     if (cutNow) cutNow();
   }
+  let speakSeq = 0;
   async function speak(text, hearStop) {
     if (!canSpeak || !text) return;
+    const my = ++speakSeq; // yeni konuşma eskisini keser
     speechSynthesis.cancel();
+    if (cutNow) cutNow();
     cut = false;
     speaking = true; setMode(mode);
     if (hearStop) bargeStart();
-    for (const seg of segments(text, aLang())) { if (cut) break; await speakOne(seg.text, seg.lang); }
+    for (const seg of segments(text, aLang())) { if (cut || my !== speakSeq) break; await speakOne(seg.text, seg.lang); }
     if (hearStop) bargeEnd();
+    if (my !== speakSeq) return;
     speaking = false; cut = false; setMode(mode);
   }
 
@@ -221,7 +238,7 @@
     return i < 0 ? null : parts.slice(i + 1).join(" ").replace(/^[,.!?\s]+/, "").trim();
   }
 
-  let rec = null, recOn = false, busy = false, followTimer = null, restartTimer = null, barge = false;
+  let rec = null, recOn = false, busy = false, followTimer = null, restartTimer = null, barge = false, sleepAfter = false;
   // Asistan konuşurken sadece "dur" gibi kesme sözlerini dinler (kendi sesini komut sanmasın diye başka hiçbir şeye bakmaz)
   const CUT = /(?:^|\s)(dur|durdur|dursun|sus|yeter|tamam dur|stop|enough|be quiet|shut up)(?=$|\s)/;
   function bargeStart() {
@@ -253,7 +270,11 @@
         const res = e.results[i];
         const txt = res[0].transcript.trim();
         if (!txt) continue;
-        if (barge) { if (CUT.test(norm(txt))) stopSpeaking(); continue; }
+        if (barge) {
+          if (CUT.test(norm(txt))) stopSpeaking();
+          else if (res.isFinal && isStop(txt) && !AureaNLU.inSession()) { stopSpeaking(); sleepAfter = true; } // konuşurken "kapan"
+          continue;
+        }
         if (mode === "wake") {
           const rest = afterWake(txt);
           if (rest === null) continue;
@@ -300,7 +321,7 @@
     } catch { recOn = false; }
   }
   function pauseRec() { clearTimeout(utterTimer); utterBuf = ""; pauseRecOnly(); }
-  function pauseRecOnly() { if (rec && recOn) { try { rec.abort(); } catch {} } recOn = false; }
+  function pauseRecOnly() { clearTimeout(restartTimer); if (rec) { try { rec.abort(); } catch {} } recOn = false; }
 
   function startWake() { if (!SR) return; clearTimeout(followTimer); setMode("wake"); startRec(); }
   function startCommand() {
@@ -320,6 +341,7 @@
   function wakeUp() { setMode("command"); chime(true); openPanel(); armFollowTimer(); }
   function sleep(sayBye) {
     clearTimeout(followTimer);
+    hidForRecipe = false;
     sticky = false;
     AureaNLU.reset();
     const next = () => (cfg.listen ? startWake() : stopListening());
@@ -360,6 +382,7 @@
     addMsg("assistant", reply);
     if (spoken) await speak(reply, true);
     busy = false;
+    if (sleepAfter) { sleepAfter = false; return sleep(true); }
     if (end) { sleep(false); setTimeout(closePanel, 600); return; }
     if ((spoken || sticky) && SR) { setMode("command"); startRec(); armFollowTimer(); } // cevaptan sonra "Aurea" demeden devam edebilirsin
     else if (cfg.listen && SR) startWake();
