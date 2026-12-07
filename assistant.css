@@ -39,7 +39,10 @@
 .ai-settings { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; background: color-mix(in srgb, var(--accent-soft) 40%, var(--surface)); }
 .ai-settings[hidden] { display: none; }
 .ai-settings label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
-.ai-settings input[type="password"] { padding: 8px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; }
+.ai-settings select { -webkit-appearance: none; appearance: none; font-weight: 500;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a1f3d' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; background-size: 16px; }
+.ai-settings select { padding: 8px 32px 8px 11px; border: 1px solid var(--line); border-radius: 10px; background-color: var(--bg); color: var(--ink); font: inherit; font-size: 14px; }
 .ai-settings .ai-switch { flex-direction: row; align-items: center; gap: 8px; margin-top: 4px; }
 .ai-settings .ai-switch input { accent-color: var(--accent); width: 18px; height: 18px; }
 .ai-hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }

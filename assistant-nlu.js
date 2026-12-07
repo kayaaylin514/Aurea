@@ -11,14 +11,21 @@
   const today0 = () => { const d = G.__aureaNow ? new Date(G.__aureaNow) : new Date(); d.setHours(0, 0, 0, 0); return d; };
   const now = () => (G.__aureaNow ? new Date(G.__aureaNow) : new Date());
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-  const en = () => G.I18N && G.I18N.lang === "en";
+  // Asistanın dili uygulamanın dilinden ayrı seçilebilir (setLang)
+  let LANG = null;
+  const lang = () => LANG || (G.I18N ? G.I18N.lang : "tr");
+  const en = () => lang() === "en";
+  // Kullanıcının yazdığı adlar işaretlenir; sesli okurken her biri kendi dilinde okunur.
+  // \uE000…\uE001: dili tahmin edilir · \uE002…\uE001: hep İngilizce (alışkanlık adları)
+  const N = (x) => (x ? "\uE000" + x + "\uE001" : x);
+  const NE = N; // alışkanlık adları da: dili okurken tahmin edilir
   const lower = (s) => String(s).toLocaleLowerCase(en() ? "en" : "tr").replace(/[’`´‘]/g, "'").replace(/\s+/g, " ").trim();
   const fold = (s) => lower(s).replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ı/g, "i").replace(/ö/g, "o")
     .replace(/ş/g, "s").replace(/ü/g, "u").replace(/[âà]/g, "a").replace(/î/g, "i").replace(/û/g, "u")
     .replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
-  const cap = (s) => (s ? s.charAt(0).toLocaleUpperCase(en() ? "en" : "tr") + s.slice(1) : s);
-  const T = (k, v) => G.I18N.t(k, v);
-  const num = (v) => Number(v).toLocaleString(G.I18N ? G.I18N.locale() : "tr-TR", { maximumFractionDigits: 2 });
+  const cap = (s) => { if (!s) return s; const i = /^[\uE000\uE002]/.test(s) ? 1 : 0; return s.slice(0, i) + s.charAt(i).toLocaleUpperCase(en() ? "en" : "tr") + s.slice(i + 1); };
+  const T = (k, v) => G.I18N.tl(lang(), k, v);
+  const num = (v) => Number(v).toLocaleString(en() ? "en-GB" : "tr-TR", { maximumFractionDigits: 2 });
   const joinList = (arr) => {
     if (arr.length <= 1) return arr.join("");
     return arr.slice(0, -1).join(", ") + (en() ? " and " : " ve ") + arr[arr.length - 1];
@@ -254,7 +261,7 @@
     return (en() ? "on " : "") + d.toLocaleDateString(loc, opts);
   }
   const listName = (k) => T(k === "todo" ? "ai.todo" : "ai.shop");
-  const evText = (e) => (e.time ? `${e.time}${e.end ? "–" + e.end : ""} ${e.title}` : e.title);
+  const evText = (e) => (e.time ? `${e.time}${e.end ? "–" + e.end : ""} ${N(e.title)}` : N(e.title));
 
   // ---------- etiket tahmini ----------
   const TAG_HINTS = [
@@ -370,6 +377,14 @@
       // anlaşılmadıysa normal komut gibi devam et
     }
 
+    // Dil değiştirme: "İngilizce konuş", "speak Turkish"
+    const toEn = /(ingilizce|i̇ngilizce|inglizce|english|ingilis)/.test(s) && /(konuş|konus|geç|gec|devam|dinle|anla|speak|talk|switch|change|use|let's)/.test(s);
+    const toTr = /(türkçe|turkce|turkish|türkiş)/.test(s) && /(konuş|konus|geç|gec|devam|dinle|anla|speak|talk|switch|change|use|let's)/.test(s);
+    if (toEn || toTr) {
+      const l = toEn && !toTr ? "en" : "tr";
+      return { reply: G.I18N.tl(l, "ai.r.langSet"), lang: l };
+    }
+
     // Selamlaşma, yardım, saat
     if (/^(merhaba|selam|selamlar|günaydın|iyi akşamlar|iyi geceler|hey|hello|hi|good morning|good evening)\b/.test(s) && f.split(" ").length <= 3) return { reply: T("ai.r.hello") };
     if (/(teşekkür|tesekkur|sağ ol|sag ol|sağol|eyvallah|thank|thanks)/.test(s)) return { reply: T("ai.r.thanks") };
@@ -409,7 +424,7 @@
       const txt = cleanIdea(s);
       if (!txt) return { reply: T("ai.r.whatToAdd") };
       const sec = G.AureaIdeas.add(cap(txt));
-      return { reply: T("ai.r.ideaAdded", { text: cap(txt), section: sec }) };
+      return { reply: T("ai.r.ideaAdded", { text: N(cap(txt)), section: N(sec) }) };
     }
 
     // Listeler
@@ -436,10 +451,10 @@
       const h = (habitAliases(f).length || /alışkanlık|habit|işaretle|mark/.test(s)) ? findHabit(d.rest, habits) : null;
       if (h) {
         const done = !habitUndo;
-        if (h.done === done) return { reply: T(done ? "ai.r.habitAlready" : "ai.r.habitAlreadyOff", { habit: h.name }) };
+        if (h.done === done) return { reply: T(done ? "ai.r.habitAlready" : "ai.r.habitAlreadyOff", { habit: NE(h.name) }) };
         G.AureaWellness.setHabit(dateKey(date), h.id, done);
         const when = Math.round((date - today0()) / 864e5) === 0 ? "" : " (" + whenText(date) + ")";
-        return { reply: T(done ? "ai.r.habitDone" : "ai.r.habitUndone", { habit: h.name }) + (when ? when.replace(/^ /, " ") : "") };
+        return { reply: T(done ? "ai.r.habitDone" : "ai.r.habitUndone", { habit: NE(h.name) }) + (when ? when.replace(/^ /, " ") : "") };
       }
       // "sütü aldım" → alınacaklarda işaretle
       if (/(aldım|bought|got)/.test(s)) {
@@ -487,7 +502,7 @@
       if (m) return addItems("todo", m[1], true);
     }
 
-    return { reply: T("ai.r.unknown") };
+    return { reply: T("ai.r.unknown"), unknown: true };
   }
 
   // ---------- işlemler ----------
@@ -508,12 +523,12 @@
     const items = splitItems(txt).map((x) => (x.split(" ").length === 1 && !en() ? x.replace(/'\S*$/, "") : x));
     if (!items.length) { pending = { kind: "askItems", list }; return { reply: T("ai.r.whatToAdd") }; }
     G.AureaLists[list].add(items);
-    return { reply: T("ai.r.listAdded", { list: listName(list), items: joinList(items) }) };
+    return { reply: T("ai.r.listAdded", { list: listName(list), items: joinList(items.map(N)) }) };
   }
   function readList(list) {
     const items = G.AureaLists[list].items();
     if (!items.length) return { reply: T("ai.r.listEmpty", { list: listName(list) }) };
-    const open = items.filter((i) => !i.done).map((i) => i.text);
+    const open = items.filter((i) => !i.done).map((i) => N(i.text));
     const done = items.length - open.length;
     if (!open.length) return { reply: T("ai.r.listAllDone", { list: listName(list) }) };
     return { reply: T("ai.r.listRead", { list: listName(list), n: open.length, items: joinList(open) }) + (done ? " " + T("ai.r.listReadDone", { done }) : "") };
@@ -526,14 +541,14 @@
     const it = best(itemQuery(s), items);
     if (!it) return { reply: T("ai.r.itemNotFound", { list: listName(list) }) };
     G.AureaLists[list].remove(it.id);
-    return { reply: T("ai.r.itemRemoved", { item: it.text, list: listName(list) }) };
+    return { reply: T("ai.r.itemRemoved", { item: N(it.text), list: listName(list) }) };
   }
   function checkItem(list, s, quiet) {
     const items = G.AureaLists[list].items();
     const it = best(itemQuery(s), items);
     if (!it) return quiet ? null : { reply: T("ai.r.itemNotFound", { list: listName(list) }) };
     G.AureaLists[list].setDone(it.id, true);
-    return { reply: T("ai.r.itemDone", { item: it.text }) };
+    return { reply: T("ai.r.itemDone", { item: N(it.text) }) };
   }
   function clearBought() {
     const L = G.AureaLists.shop;
@@ -544,7 +559,7 @@
   function habitsLeft(s) {
     const date = takeDate(s).date || today0();
     const hs = G.AureaWellness.habits(dateKey(date)) || [];
-    const left = hs.filter((h) => !h.done).map((h) => h.name);
+    const left = hs.filter((h) => !h.done).map((h) => NE(h.name));
     if (!left.length) return { reply: T("ai.r.habitAllDone") };
     return { reply: T("ai.r.habitLeft", { n: left.length, items: joinList(left) }) };
   }
@@ -588,7 +603,7 @@
       }
     }
     if (isToday && G.AureaLists) {
-      const todo = G.AureaLists.todo.items().filter((i) => !i.done && !i.fromCalendar).map((i) => i.text);
+      const todo = G.AureaLists.todo.items().filter((i) => !i.done && !i.fromCalendar).map((i) => N(i.text));
       if (todo.length) reply += " " + T("ai.r.todoToo", { n: todo.length, items: joinList(todo) });
     }
     return { reply };
@@ -598,7 +613,7 @@
     const date = ev.date || today0();
     const res = G.AureaCal.addEvent({ title: ev.title, date: dateKey(date), time: ev.time || "", end: ev.end || "", tag: tag ? tag.id : "", yearly: !!ev.yearly });
     const when = whenText(date) + (ev.time ? (en() ? " at " : " ") + ev.time + (ev.end ? "–" + ev.end : "") : "");
-    return { reply: T("ai.r.evAdded", { when: en() ? when : cap(when), title: ev.title }) + (res.tag ? " " + T("ai.r.evTag", { tag: res.tag }) : "") };
+    return { reply: T("ai.r.evAdded", { when: en() ? when : cap(when), title: N(ev.title) }) + (res.tag ? " " + T("ai.r.evTag", { tag: res.tagKey ? T("tag." + res.tagKey) : N(res.tag) }) : "") };
   }
   function removeEvent(s) {
     const d = takeDate(s);
@@ -618,5 +633,33 @@
       .replace(/\s+/g, " ").trim();
   }
 
-  G.AureaNLU = { handle, reset: () => { pending = null; }, _test: { takeDate, takeTime, cleanTitle, score, dateKey } };
+  // Anlaşılmazsa öbür dilde de dener: Türkçe konuşurken İngilizce bir cümle yazınca da çalışır
+  // Cümle hangi dilde? Belirgin değilse null
+  const EN_HINT = /(?:^|\s)(the|to|my|on|what|what's|whats|is|are|add|please|list|tomorrow|today|yesterday|i|i'm|me|do|did|have|how|much|which|left|open|mark|at|from|until|between|and|for|remind|need|buy|weigh)(?=$|\s)/g;
+  const TR_HINT = /(?:^|\s)(ve|bir|bu|ne|neler|var|yarın|bugün|dün|ekle|sil|aç|saat|kaç|için|listesine|takvime|kadar|arası|işaretle|lazım|konuş)(?=$|\s)/g;
+  function guessLang(text) {
+    const s = String(text).toLowerCase();
+    if (/[çğıöşü]/.test(s)) return "tr";
+    const e = (s.match(EN_HINT) || []).length, t = (s.match(TR_HINT) || []).length;
+    return e >= 2 && e > t ? "en" : t > e ? "tr" : null;
+  }
+  function handleAny(text) {
+    // Türkçe konuşurken açıkça İngilizce bir cümle gelirse (ya da tersi) önce o dilde dene
+    const g = guessLang(text);
+    if (g && g !== lang()) {
+      const keep = LANG; LANG = g;
+      let r0;
+      try { r0 = handle(text); } finally { LANG = keep; }
+      if (!r0.unknown) return r0;
+    }
+    const r = handle(text);
+    if (!r.unknown) return r;
+    const keep = LANG;
+    LANG = en() ? "tr" : "en";
+    let r2;
+    try { r2 = handle(text); } finally { LANG = keep; }
+    return r2.unknown ? r : r2;
+  }
+
+  G.AureaNLU = { handle: handleAny, reset: () => { pending = null; }, setLang: (l) => { LANG = l === "en" || l === "tr" ? l : null; }, lang, _test: { takeDate, takeTime, cleanTitle, score, dateKey } };
 })();

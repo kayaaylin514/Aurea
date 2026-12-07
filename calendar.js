@@ -388,7 +388,7 @@
         tagId: tg ? tg.id : null, yearly: !!yearly, done: false };
       db.events.push(ev);
       save(); render();
-      return { id: ev.id, tag: tg ? tagName(tg) : "" };
+      return { id: ev.id, tag: tg ? tagName(tg) : "", tagKey: tg ? tg.key || "" : "" };
     },
     removeEvent(id) {
       const n = db.events.length;

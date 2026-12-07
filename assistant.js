@@ -23,7 +23,11 @@
   const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = (s) => String(s).toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "")
     .replace(/ı/g, "i").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
-  const recLang = () => (I18N.lang === "en" ? "en-US" : "tr-TR");
+  // Asistanın dili: ayarlardan ya da "İngilizce konuş" deyince değişir; boşsa uygulamanın dili
+  const aLang = () => cfg.lang || I18N.lang;
+  const recLang = () => (aLang() === "en" ? "en-US" : "tr-TR");
+  AureaNLU.setLang(cfg.lang);
+  const plain = (s) => String(s).replace(/[\uE000-\uE002]/g, "");
 
   // ---------- durum ----------
   // off: kapalı · wake: "Aurea" bekleniyor · command: dinliyor · speaking: konuşuyor
@@ -48,13 +52,15 @@
     if (!setForm.hidden) {
       setForm.elements.listen.checked = !!cfg.listen;
       setForm.elements.listen.disabled = !SR;
+      setForm.elements.lang.value = cfg.lang || "";
       panel.querySelector(".ai-siri-url").textContent = location.origin + location.pathname + "#listen";
     }
   });
   setForm.addEventListener("submit", (e) => {
     e.preventDefault();
     cfg.listen = !!setForm.elements.listen.checked;
-    saveCfg();
+    setLang(setForm.elements.lang.value);
+    if (mode !== "off" && !busy) startRec();
     setForm.hidden = true;
     if (cfg.listen) startWake(); else if (mode === "wake") stopListening();
   });
@@ -67,29 +73,58 @@
     scrollLog();
   }
   const scrollLog = () => { log.scrollTop = log.scrollHeight; };
-  const addMsg = (role, text) => { chat.push({ role, text }); if (chat.length > 60) chat.shift(); renderLog(); };
+  const addMsg = (role, text) => { chat.push({ role, text: plain(text) }); if (chat.length > 60) chat.shift(); renderLog(); };
 
   // ---------- konuşma (TTS) ----------
-  function pickVoice() {
-    const lang = I18N.lang === "en" ? "en" : "tr";
+  // Cevaptaki adlar (alışkanlık, liste maddesi, etkinlik) kendi dilinde okunur:
+  // Türkçe konuşurken "Spearmint Tea" İngilizce sesle, İngilizce konuşurken "Domates" Türkçe sesle.
+  const EN_WORDS = new Set(("milk egg eggs bread cheese butter water juice tea coffee chicken rice apple apples banana bananas meeting call mom dad " +
+    "gym yoga party lunch dinner breakfast brunch class dentist doctor work shopping birthday cake rent pay buy book read study walk run " +
+    "diet sugar step steps brush skincare vitamin omega workout spearmint am pm no with and the for my of to at day night date movie " +
+    "cinema concert trip flight train dog dogs cat vet haircut nails meal prep plan clean laundry email mail team").split(" "));
+  function looksEnglish(x) {
+    if (/[çğıöşüÇĞİÖŞÜ]/.test(x)) return false;
+    const ws = x.toLowerCase().match(/[a-z]+/g) || [];
+    if (!ws.length) return false;
+    const hits = ws.filter((w) => EN_WORDS.has(w) || /[wqx]|th|ee|oo|ck|ph|sh|ou|ea|ing$|tion$|y$/.test(w)).length;
+    return hits * 2 >= ws.length;
+  }
+  function segments(text, base) {
+    const out = [];
+    const re = /([\uE000\uE002])([^\uE001]*)\uE001/g;
+    let last = 0, m;
+    const push = (t, l) => { if (!t.trim()) return; const p = out[out.length - 1]; if (p && p.lang === l) p.text += t; else out.push({ text: t, lang: l }); };
+    while ((m = re.exec(text))) {
+      push(text.slice(last, m.index), base);
+      push(m[2], m[1] === "\uE002" || looksEnglish(m[2]) ? "en" : "tr");
+      last = re.lastIndex;
+    }
+    push(text.slice(last), base);
+    return out;
+  }
+  function pickVoice(lang) {
     const vs = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith(lang));
-    return vs.find((v) => /premium|enhanced|yelda/i.test(v.name)) || vs.find((v) => v.localService) || vs[0] || null;
+    return vs.find((v) => /premium|enhanced|yelda|samantha/i.test(v.name)) || vs.find((v) => v.localService) || vs[0] || null;
   }
   if (canSpeak) speechSynthesis.getVoices();
-  function speak(text) {
+  function speakOne(text, lang) {
     return new Promise((resolve) => {
-      if (!canSpeak || !text) return resolve();
-      speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = recLang();
-      const v = pickVoice(); if (v) u.voice = v;
+      u.lang = lang === "en" ? "en-US" : "tr-TR";
+      const v = pickVoice(lang) || pickVoice(aLang()); if (v) u.voice = v;
       let done = false;
-      const finish = () => { if (done) return; done = true; speaking = false; setMode(mode); resolve(); };
+      const finish = () => { if (done) return; done = true; resolve(); };
       u.onend = finish; u.onerror = finish;
       setTimeout(finish, 2500 + text.length * 90); // bazı tarayıcılarda onend gelmeyebilir
-      speaking = true; setMode(mode);
       speechSynthesis.speak(u);
     });
+  }
+  async function speak(text) {
+    if (!canSpeak || !text) return;
+    speechSynthesis.cancel();
+    speaking = true; setMode(mode);
+    for (const seg of segments(text, aLang())) await speakOne(seg.text, seg.lang);
+    speaking = false; setMode(mode);
   }
 
   // Kısa ses: uyanınca yükselen, uyuyunca alçalan iki nota
@@ -108,7 +143,7 @@
   }
 
   // ---------- dinleme (STT) ----------
-  const WAKE = /\b(aurea|aureya|aurya|aurae|avrea|aorea|orea|oreya|aureia)\b/;
+  const WAKE = /\b(aurea|aureya|aurya|aurae|avrea|aorea|orea|oreya|aureia|auria|oria|aria)\b/;
   const STOP = ["kapan", "kapat", "kapan aurea", "aurea kapan", "kapanabilirsin", "gorusuruz", "tamam bu kadar", "bu kadar", "sus", "uyu", "yeter",
     "close", "stop", "goodbye", "bye", "that s all", "thats all", "go to sleep", "sleep"];
   const isStop = (txt) => STOP.includes(norm(txt).replace(WAKE, "").trim());
@@ -186,9 +221,10 @@
     const next = () => (cfg.listen ? startWake() : stopListening());
     chime(false);
     if (!sayBye) return next();
-    addMsg("assistant", t("ai.bye"));
+    const bye = I18N.tl(aLang(), "ai.bye");
+    addMsg("assistant", bye);
     busy = true; pauseRec();
-    speak(t("ai.bye")).then(() => { busy = false; next(); setTimeout(closePanel, 600); }); // "kapan" deyince panel de kapanır
+    speak(bye).then(() => { busy = false; next(); setTimeout(closePanel, 600); }); // "kapan" deyince panel de kapanır
   }
 
   micBtn.addEventListener("click", () => (mode === "command" ? sleep(false) : startCommand()));
@@ -205,7 +241,11 @@
     busy = true; pauseRec();
     addMsg("user", text);
     let reply;
-    try { reply = AureaNLU.handle(text).reply || t("ai.r.unknown"); }
+    try {
+      const r = AureaNLU.handle(text);
+      reply = r.reply || I18N.tl(aLang(), "ai.r.unknown");
+      if (r.lang) setLang(r.lang); // "İngilizce konuş"
+    }
     catch (err) { console.error(err); reply = t("ai.error"); }
     addMsg("assistant", reply);
     if (spoken) await speak(reply);
@@ -213,6 +253,12 @@
     if (spoken && SR) { setMode("command"); startRec(); armFollowTimer(); } // cevaptan sonra "Aurea" demeden devam edebilirsin
     else if (cfg.listen && SR) startWake();
     else setMode("off");
+  }
+
+  function setLang(l) {
+    cfg.lang = l || ""; saveCfg();
+    AureaNLU.setLang(cfg.lang);
+    if (rec) { pauseRec(); rec = null; } // ses tanıma yeni dille baştan kurulur
   }
 
   form.addEventListener("submit", (e) => {
