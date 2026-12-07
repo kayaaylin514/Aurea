@@ -188,7 +188,7 @@
     if (!sayBye) return next();
     addMsg("assistant", t("ai.bye"));
     busy = true; pauseRec();
-    speak(t("ai.bye")).then(() => { busy = false; next(); });
+    speak(t("ai.bye")).then(() => { busy = false; next(); setTimeout(closePanel, 600); }); // "kapan" deyince panel de kapanır
   }
 
   micBtn.addEventListener("click", () => (mode === "command" ? sleep(false) : startCommand()));
