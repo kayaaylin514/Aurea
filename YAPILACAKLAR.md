@@ -39,3 +39,10 @@ Durum: [ ] bekliyor · [x] yapıldı
 - Project URL: https://inycpqqpolxhuhbnzggm.supabase.co
 - [ ] Publishable key bekleniyor
 - [ ] SQL kodu çalıştırıldı mı? (Bölüm 2)
+
+## Sesli asistan "Aurea" (ücretsiz, yapay zekâsız)
+- [x] "Aurea" deyince uyanır, "kapan" deyince uyur (Dinleme modu); mikrofon düğmesi; yazarak da komut
+- [x] Komutlar (assistant-nlu.js): listelere ekle/oku/işaretle/sil, takvime ekle/oku/sil (gün, saat, etiket tahmini), alışkanlık işaretle, kilo kaydet/sor, Eklenebilecekler'e not, sayfa aç, saat/tarih
+- [x] Mac uygulaması: mikrofon izni, App Nap kapalı, aurea://listen
+- [ ] Gerçek mikrofonla test (Safari, Chrome, Mac uygulaması, iPhone)
+- [ ] İleride: macOS 26 + Apple'ın cihaz içi yapay zekâsı ile ücretsiz sohbet

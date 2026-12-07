@@ -369,6 +369,33 @@
   window.AureaCal = {
     tasksOn: (k) => eventsOn(k, true).filter(isTask).map((e) => ({ ...e, color: colorOf(e) })),
     toggle: toggleTask,
+    // Sesli asistan için
+    tags: () => db.tags.map((tg) => ({ id: tg.id, key: tg.key || "", name: tagName(tg) })),
+    eventsBetween(from, to) {
+      const out = [];
+      const d = fromKey(from), end = fromKey(to);
+      for (let i = 0; d <= end && i < 400; i++, d.setDate(d.getDate() + 1)) {
+        const k = keyOf(d);
+        eventsOn(k, true).forEach((e) => out.push({ id: e.id, title: e.title, date: k, time: e.time || "", end: e.end || "",
+          note: e.note || "", tag: tagOf(e.tagId) ? tagName(tagOf(e.tagId)) : "", yearly: !!e.yearly, ...(isTask(e) ? { done: !!e.done } : {}) }));
+      }
+      return out;
+    },
+    addEvent({ title, date, time = "", end = "", note = "", tag = "", yearly = false }) {
+      const q = String(tag || "").trim().toLocaleLowerCase("tr");
+      const tg = q ? db.tags.find((x) => x.id === tag || x.key === q || tagName(x).toLocaleLowerCase("tr") === q) : null;
+      const ev = { id: uid(), title: String(title).trim(), date, time, end: time ? end : "", note: String(note || "").trim(),
+        tagId: tg ? tg.id : null, yearly: !!yearly, done: false };
+      db.events.push(ev);
+      save(); render();
+      return { id: ev.id, tag: tg ? tagName(tg) : "" };
+    },
+    removeEvent(id) {
+      const n = db.events.length;
+      db.events = db.events.filter((e) => e.id !== id);
+      if (db.events.length === n) return false;
+      save(); render(); return true;
+    },
   };
   const _render = render;
   render = function () { _render(); window.dispatchEvent(new Event("aurea:tasks")); };

@@ -1,0 +1,578 @@
+// ---------- Aurea komut çözücü (yapay zekâsız, ücretsiz) ----------
+// Söylenen cümleyi anlar ve Aurea'daki bölümlerde işi yapar:
+// listeler, takvim, alışkanlık, kilo, Eklenebilecekler, sayfa açma, saat/tarih.
+// handle(text) → { reply, end? }  (end: konuşmayı bitir)
+(function () {
+  const G = typeof window !== "undefined" ? window : globalThis;
+
+  // ---------- yardımcılar ----------
+  const pad = (n) => String(n).padStart(2, "0");
+  const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const today0 = () => { const d = G.__aureaNow ? new Date(G.__aureaNow) : new Date(); d.setHours(0, 0, 0, 0); return d; };
+  const now = () => (G.__aureaNow ? new Date(G.__aureaNow) : new Date());
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const en = () => G.I18N && G.I18N.lang === "en";
+  const lower = (s) => String(s).toLocaleLowerCase(en() ? "en" : "tr").replace(/[’`´‘]/g, "'").replace(/\s+/g, " ").trim();
+  const fold = (s) => lower(s).replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ı/g, "i").replace(/ö/g, "o")
+    .replace(/ş/g, "s").replace(/ü/g, "u").replace(/[âà]/g, "a").replace(/î/g, "i").replace(/û/g, "u")
+    .replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  const cap = (s) => (s ? s.charAt(0).toLocaleUpperCase(en() ? "en" : "tr") + s.slice(1) : s);
+  const T = (k, v) => G.I18N.t(k, v);
+  const num = (v) => Number(v).toLocaleString(G.I18N ? G.I18N.locale() : "tr-TR", { maximumFractionDigits: 2 });
+  const joinList = (arr) => {
+    if (arr.length <= 1) return arr.join("");
+    return arr.slice(0, -1).join(", ") + (en() ? " and " : " ve ") + arr[arr.length - 1];
+  };
+  // Kelime sınırı (Türkçe harflerle çalışır)
+  const B = "(?:^|\\s)";
+  const E = "(?=$|\\s|[,.!?;:])";
+  const WCH = "[a-zçğıöşüâîû0-9']*"; // ekler: 'te, -ya, -ki ...
+
+  // ---------- kelime eşleme (eklere dayanıklı) ----------
+  function wordMatch(a, b) {
+    const m = Math.min(a.length, b.length);
+    if (m < 2) return false;
+    if (m <= 3) return a.slice(0, m) === b.slice(0, m) && Math.abs(a.length - b.length) <= 3;
+    const k = Math.min(m - 1, 5);
+    return a.slice(0, k) === b.slice(0, k);
+  }
+  const FILLER = new Set(["ve", "ile", "bir", "the", "a", "an", "to", "of", "my", "i", "bu", "su", "o", "da", "de", "mi", "mu"]);
+  const words = (s) => fold(s).split(" ").filter((w) => w && !FILLER.has(w));
+  // Hedefin kelimelerinin ne kadarı sorguda geçiyor (0–1)
+  function score(query, target) {
+    const q = words(query), tw = words(target);
+    if (!tw.length || !q.length) return 0;
+    const hit = tw.filter((w) => q.some((x) => wordMatch(x, w))).length;
+    return hit / tw.length;
+  }
+  function best(query, items, key = (x) => x.text) {
+    let top = null, s = 0;
+    items.forEach((it) => { const v = score(query, key(it)); if (v > s) { s = v; top = it; } });
+    return s >= 0.5 ? top : null;
+  }
+
+  // ---------- sayılar ----------
+  const NUM_TR = { "on iki": 12, "on bir": 11, bir: 1, iki: 2, "üç": 3, "dört": 4, "beş": 5, "altı": 6, yedi: 7, sekiz: 8, dokuz: 9, on: 10 };
+  const NUM_EN = { twelve: 12, eleven: 11, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+  function prep(text) {
+    let s = lower(text).replace(/^(hey |ok |hi )?(aurea|aureya|orea|oreya)[,.!]?\s*/, "");
+    s = s.replace(/(\d+)\s*(?:virgül|nokta|point)\s*(\d+)/g, "$1,$2");
+    s = s.replace(/(\d+) (\d{2}) (?=kilo|kg)/g, "$1,$2 "); // "113 40 kilo"
+    return s;
+  }
+
+  // ---------- tarih ----------
+  const DAYS_TR = ["pazar", "pazartesi", "salı", "çarşamba", "perşembe", "cuma", "cumartesi"];
+  const DAYS_EN = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+  const MONTHS_TR = ["ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos", "eylül", "ekim", "kasım", "aralık"];
+  const MONTHS_EN = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+  const MONTHS_EN3 = MONTHS_EN.map((m) => m.slice(0, 3));
+
+  function nextWeekday(target, { thisWeek = false, nextWeek = false } = {}) {
+    const d = today0();
+    if (nextWeek) {
+      const monday = addDays(d, -((d.getDay() + 6) % 7) + 7);
+      return addDays(monday, (target + 6) % 7);
+    }
+    let diff = (target - d.getDay() + 7) % 7;
+    if (diff === 0 && !thisWeek) diff = 7;
+    return addDays(d, diff);
+  }
+  function fixYear(d, explicitYear) {
+    if (!explicitYear && d < addDays(today0(), -1)) d.setFullYear(d.getFullYear() + 1);
+    return d;
+  }
+
+  // Cümledeki tarihi bulur; bulduğu kısmı cümleden çıkarır.
+  function takeDate(s) {
+    const rules = en() ? [
+      [/(?:^|\s)(the )?day after tomorrow(?=$|\s|[,.!?])/, () => addDays(today0(), 2)],
+      [/(?:^|\s)(today|tonight)(?=$|\s|[,.!?])/, () => today0()],
+      [/(?:^|\s)tomorrow(?=$|\s|[,.!?])/, () => addDays(today0(), 1)],
+      [/(?:^|\s)yesterday(?=$|\s|[,.!?])/, () => addDays(today0(), -1)],
+      [/(?:^|\s)in (\d+) days?(?=$|\s|[,.!?])/, (m) => addDays(today0(), +m[1])],
+      [new RegExp(`(?:^|\\s)(?:on )?(next |this )?(${DAYS_EN.join("|")})(?=$|\\s|[,.!?])`), (m) =>
+        nextWeekday(DAYS_EN.indexOf(m[2]), { thisWeek: m[1] === "this ", nextWeek: m[1] === "next " })],
+      [new RegExp(`(?:^|\\s)(?:on )?(?:the )?(\\d{1,2})(?:st|nd|rd|th)?(?: of)? (${MONTHS_EN.join("|")}|${MONTHS_EN3.join("|")})(?: (\\d{4}))?(?=$|\\s|[,.!?])`), (m) => {
+        const mi = MONTHS_EN.indexOf(m[2]) >= 0 ? MONTHS_EN.indexOf(m[2]) : MONTHS_EN3.indexOf(m[2]);
+        return fixYear(new Date(m[3] ? +m[3] : today0().getFullYear(), mi, +m[1]), !!m[3]);
+      }],
+      [new RegExp(`(?:^|\\s)(?:on )?(${MONTHS_EN.join("|")}|${MONTHS_EN3.join("|")}) (\\d{1,2})(?:st|nd|rd|th)?(?: (\\d{4}))?(?=$|\\s|[,.!?])`), (m) => {
+        const mi = MONTHS_EN.indexOf(m[1]) >= 0 ? MONTHS_EN.indexOf(m[1]) : MONTHS_EN3.indexOf(m[1]);
+        return fixYear(new Date(m[3] ? +m[3] : today0().getFullYear(), mi, +m[2]), !!m[3]);
+      }],
+      [/(?:^|\s)next week(?=$|\s|[,.!?])/, () => addDays(today0(), 7)],
+    ] : [
+      [new RegExp(`${B}(yarından sonra|öbür gün${WCH}|öbürsü gün${WCH})${E}`), () => addDays(today0(), 2)],
+      [new RegExp(`${B}(bugün${WCH}|bu gün${WCH}|bu akşam${WCH}|bu sabah${WCH}|bu gece${WCH})${E}`), () => today0()],
+      [new RegExp(`${B}(yarın${WCH})${E}`), () => addDays(today0(), 1)],
+      [new RegExp(`${B}(dün${WCH})${E}`), () => addDays(today0(), -1)],
+      [new RegExp(`${B}(\\d+) gün sonra${WCH}${E}`), (m) => addDays(today0(), +m[1])],
+      [new RegExp(`${B}(haftaya|gelecek hafta(?:ki)?|önümüzdeki hafta(?:ki)?|bu)? ?(${DAYS_TR.slice(1, 6).concat(["cumartesi", "pazar"]).sort((a, b) => b.length - a.length).join("|")})${WCH}(?: gün${WCH})?${E}`), (m) =>
+        nextWeekday(DAYS_TR.indexOf(m[2]), { thisWeek: m[1] === "bu", nextWeek: !!m[1] && m[1] !== "bu" })],
+      [new RegExp(`${B}(\\d{1,2}) (${MONTHS_TR.join("|")})${WCH}(?: (\\d{4})${WCH})?${E}`), (m) =>
+        fixYear(new Date(m[3] ? +m[3] : today0().getFullYear(), MONTHS_TR.indexOf(m[2]), +m[1]), !!m[3])],
+      [new RegExp(`${B}ayın (\\d{1,2})${WCH}${E}`), (m) => {
+        const d = today0(); const x = new Date(d.getFullYear(), d.getMonth(), +m[1]);
+        if (x < d) x.setMonth(x.getMonth() + 1);
+        return x;
+      }],
+      [new RegExp(`${B}(\\d{1,2})/(\\d{1,2})(?:/(\\d{2,4}))?${E}`), (m) =>
+        fixYear(new Date(m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : today0().getFullYear(), +m[2] - 1, +m[1]), !!m[3])],
+      [new RegExp(`${B}(haftaya|gelecek hafta${WCH}|önümüzdeki hafta${WCH})${E}`), () => addDays(today0(), 7)],
+    ];
+    for (const [re, fn] of rules) {
+      const m = s.match(re);
+      if (m) {
+        const d = fn(m);
+        if (d && !isNaN(d)) return { date: d, rest: (s.slice(0, m.index) + " " + s.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim() };
+      }
+    }
+    return { date: null, rest: s };
+  }
+
+  // ---------- saat ----------
+  function hourFix(h, part, hasMinutes) {
+    if (part === "am") return h === 12 ? 0 : h;
+    if (part === "pm") return h < 12 ? h + 12 : h;
+    if (part === "noon") return h < 12 && h <= 6 ? h + 12 : h;
+    // Gündelik konuşmada "saat 3" çoğunlukla öğleden sonra demek
+    if (h >= 1 && h <= 7 && !hasMinutes) return h + 12;
+    if (h >= 1 && h <= 6) return h + 12;
+    return h;
+  }
+  function takeTime(s) {
+    let part = null, rest = s;
+    const partRules = en()
+      ? [[/(?:^|\s)(?:in the )?morning(?=$|\s)/, "am"], [/(?:^|\s)(?:in the )?(?:afternoon|evening)(?=$|\s)|(?:^|\s)tonight(?=$|\s)/, "pm"], [/(?:^|\s)at noon(?=$|\s)/, "noon12"]]
+      : [[new RegExp(`${B}(sabah${WCH})${E}`), "am"], [new RegExp(`${B}(öğleden sonra|akşam${WCH}|gece${WCH})${E}`), "pm"], [new RegExp(`${B}(öğle${WCH}|öğlen${WCH})${E}`), "noon"]];
+    for (const [re, p] of partRules) {
+      const m = rest.match(re);
+      if (m) { part = p; rest = (rest.slice(0, m.index) + " " + rest.slice(m.index + m[0].length)).trim(); break; }
+    }
+    const fmt = (h, mi) => `${pad(h)}:${pad(mi)}`;
+    const cut = (m) => (rest.slice(0, m.index) + " " + rest.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim();
+    let m;
+    if (en()) {
+      m = rest.match(/(?:^|\s)(?:from )?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:to|until|-)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?=$|\s)/);
+      if (m) {
+        const p2 = m[6] || m[3] || part;
+        const h1 = hourFix(+m[1], m[3] || p2, !!m[2]), h2 = hourFix(+m[4], p2, !!m[5]);
+        return { time: fmt(h1, +(m[2] || 0)), end: fmt(h2, +(m[5] || 0)), rest: cut(m) };
+      }
+      m = rest.match(/(?:^|\s)at (\d{1,2})(?::(\d{2}))?\s*(am|pm|o'?clock)?(?=$|\s)/) || rest.match(/(?:^|\s)(\d{1,2}):(\d{2})\s*(am|pm)?(?=$|\s)/) || rest.match(/(?:^|\s)(\d{1,2})\s*(am|pm)(?=$|\s)/);
+      if (m) {
+        const hasMin = m[2] !== undefined && /^\d+$/.test(m[2]);
+        const p = /am|pm/.test(m[3] || "") ? m[3] : /am|pm/.test(m[2] || "") ? m[2] : part;
+        const h = hourFix(+m[1], p, hasMin);
+        if (h <= 23) return { time: fmt(h, hasMin ? +m[2] : 0), end: "", rest: cut(m) };
+      }
+      if (part === "noon12") return { time: "12:00", end: "", rest };
+      return { time: "", end: "", rest: s };
+    }
+    // Aralık: "3'ten 5'e kadar", "15:00-16:00", "saat 3 ile 5 arası"
+    m = rest.match(/(?:^|\s)(?:saat\s*)?(\d{1,2})(?:[:.](\d{2}))?(?:'?(?:den|dan|ten|tan))\s*(?:saat\s*)?(\d{1,2})(?:[:.](\d{2}))?(?:'?(?:e|a|ye|ya))?\s*(?:kadar)?(?=$|\s)/)
+      || rest.match(/(?:^|\s)(?:saat\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*(?:-|–|ile)\s*(\d{1,2})(?:[:.](\d{2}))?(?:\s*arası\S*)?(?=$|\s)/);
+    if (m) {
+      const h1 = hourFix(+m[1], part, !!m[2]);
+      let h2 = hourFix(+m[3], part, !!m[4]);
+      if (h2 < h1 && h2 + 12 <= 23) h2 += 12;
+      if (h1 <= 23 && h2 <= 23) return { time: fmt(h1, +(m[2] || 0)), end: fmt(h2, +(m[4] || 0)), rest: cut(m) };
+    }
+    // "saat üçte", "saat on bir buçukta"
+    const words = Object.keys(NUM_TR).join("|");
+    m = rest.match(new RegExp(`${B}saat (${words})${WCH}( buçuk${WCH})?${E}`));
+    if (m) { const h = hourFix(NUM_TR[m[1]], part, !!m[2]); return { time: fmt(h, m[2] ? 30 : 0), end: "", rest: cut(m) }; }
+    // "saat 3", "saat 15:30", "3 buçukta", "15.30'da", "3'te"
+    m = rest.match(/(?:^|\s)saat\s*(\d{1,2})(?:[:.](\d{2}))?('?\S*)?(\s+buçuk\S*)?(?=$|\s)/)
+      || rest.match(/(?:^|\s)(\d{1,2})[:.](\d{2})('?\S*)?()(?=$|\s)/)
+      || rest.match(/(?:^|\s)(\d{1,2})()(\s+buçuk\S*)()(?=$|\s)/)
+      || rest.match(/(?:^|\s)(\d{1,2})()('(?:te|ta|de|da|e|a|ye|ya)|'?(?:te|ta|de|da))()(?=$|\s)/);
+    if (m) {
+      const half = /buçuk/.test((m[3] || "") + (m[4] || ""));
+      const mi = m[2] ? +m[2] : half ? 30 : 0;
+      const h = hourFix(+m[1], part, !!m[2] || half);
+      if (h <= 23 && mi <= 59) return { time: fmt(h, mi), end: "", rest: cut(m) };
+    }
+    if (part === "noon") return { time: "12:00", end: "", rest };
+    return { time: "", end: "", rest: s };
+  }
+
+  // ---------- söylemek için ----------
+  function whenText(d) {
+    const diff = Math.round((d - today0()) / 864e5);
+    if (diff === 0) return T("ai.w.today");
+    if (diff === 1) return T("ai.w.tomorrow");
+    if (diff === -1) return T("ai.w.yesterday");
+    const loc = en() ? "en-GB" : "tr-TR";
+    const opts = { weekday: "long", day: "numeric", month: "long" };
+    if (d.getFullYear() !== today0().getFullYear()) opts.year = "numeric";
+    return (en() ? "on " : "") + d.toLocaleDateString(loc, opts);
+  }
+  const listName = (k) => T(k === "todo" ? "ai.todo" : "ai.shop");
+  const evText = (e) => (e.time ? `${e.time}${e.end ? "–" + e.end : ""} ${e.title}` : e.title);
+
+  // ---------- etiket tahmini ----------
+  const TAG_HINTS = [
+    ["bday", /dogum gun|birthday|bday/],
+    ["appt", /randevu|doktor|psikolog|terapi|dis hekim|disci|kuafor|berber|muayene|tahlil|appointment|dentist|doctor|therapy|hairdresser/],
+    ["sport", /spor|antrenman|pilates|yoga|gym|fitness|kosu|yuruyus|yuzme|workout|run|swim/],
+    ["lesson", /ders|kurs|egitim|seminer|class|lesson|course/],
+    ["work", /toplanti|is gorusme|mesai|sunum|meeting|work|interview|mulakat/],
+    ["tasks", /gorev|odeme|fatura|task|pay/],
+    ["special", /dugun|nisan|kutlama|parti|konser|tiyatro|sinema|davet|wedding|party|concert|celebration/],
+  ];
+  function guessTag(text) {
+    const f = fold(text);
+    const hit = TAG_HINTS.find(([, re]) => re.test(f));
+    if (!hit || !G.AureaCal) return null;
+    return G.AureaCal.tags().find((tg) => tg.key === hit[0]) || null;
+  }
+
+  // ---------- başlık temizliği ----------
+  const CMD_TR = ["takvimime", "takvimine", "takvime", "takvimde", "takvim", "ekler misin", "ekleyebilir misin", "ekleyiver", "ekle", "kaydeder misin", "kaydet", "yazar mısın", "yaz", "not et",
+    "oluştur", "ayarla", "hatırlat", "lütfen", "bana", "benim", "için", "olarak", "olacak", "var", "etkinlik", "etkinliği", "kayıt", "saat",
+    "tarihinde", "tarihine", "her yıl", "her sene", "tekrarla", "tekrarlansın", "aurea", "bir"];
+  const CMD_EN = ["to my calendar", "to the calendar", "on my calendar", "in my calendar", "calendar", "please", "could you", "can you", "add", "create", "schedule", "put", "set up",
+    "remind me to", "remind me", "i have", "there is", "event", "an", "a", "on", "at", "for", "every year", "yearly", "aurea"];
+  function cleanTitle(s) {
+    let x = " " + s + " ";
+    const list = (en() ? CMD_EN : CMD_TR).slice().sort((a, b) => b.length - a.length);
+    for (const w of list) x = x.replace(new RegExp(`(\\s)${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=\\s)`, "g"), "$1");
+    x = x.replace(/\s'\S*/g, " ").replace(/[,.!?;:]+/g, " ").replace(/\s+/g, " ").trim();
+    return cap(x);
+  }
+
+  // ---------- alışkanlıklar ----------
+  function habitAliases(f) {
+    const hour = now().getHours();
+    const amPm = /sabah|morning/.test(f) ? "am" : /aksam|gece|evening|night/.test(f) ? "pm" : hour < 15 ? "am" : "pm";
+    const out = [];
+    if (/diyet|diet/.test(f)) out.push("diet");
+    if (/sekersiz|seker yemedim|seker yok|seker yemed|tatli yemedim|no sugar/.test(f)) out.push("no sugar");
+    if (/spor|antrenman|egzersiz|workout|exercise/.test(f)) out.push("workout");
+    if (/10 ?bin adim|on bin adim|10 ?000 adim|10k|10 ?bin|ten thousand steps|10000 steps/.test(f)) out.push("10k step");
+    if (/berberin/.test(f)) out.push("berberine");
+    if (/jinopol|ginopol|gynopol/.test(f)) out.push("gynopol");
+    if (/omega/.test(f)) out.push("omega 3");
+    if (/d vitamin|vitamin d/.test(f)) out.push("vitamin d");
+    if (/c vitamin|vitamin c/.test(f)) out.push("vitamin c");
+    if (/cilt|skincare|skin care/.test(f)) out.push(amPm + " skincare");
+    if (/dis(lerimi|leri|imi|i)? (fircala|fircaladim)|fircaladim|brush|dislerimi/.test(f)) out.push(amPm + " brush");
+    if (/nane|spearmint/.test(f)) out.push("@spearmint");
+    return out;
+  }
+  function findHabit(text, habits) {
+    const f = fold(text);
+    for (const a of habitAliases(f)) {
+      const h = a === "@spearmint"
+        ? habits.find((x) => /nane|spearmint/.test(fold(x.name)))
+        : habits.find((x) => fold(x.name).startsWith(a));
+      if (h) return h;
+    }
+    return best(text, habits, (x) => x.name);
+  }
+
+  // ---------- kilo ----------
+  function weightsSummary() {
+    const W = G.AureaWellness;
+    const all = W.weights();
+    return { all, last: all[all.length - 1], target: W.target };
+  }
+  function leftText(kg, target) {
+    const g = Math.round((kg - target) * 100) / 100;
+    if (g <= 0) return T("ai.r.goalReached");
+    return T("ai.r.left", { left: num(g) });
+  }
+
+  // ---------- sayfalar ----------
+  const PAGES = [
+    ["home", /ana sayfa|anasayfa|home/], ["recipes", /tarif|recipe/], ["diet", /diyet|diet/], ["workout", /spor sayfa|spor bolum|antrenman sayfa|workout/],
+    ["mealprep", /meal ?prep/], ["habits", /aliskanlik|habit/], ["weight", /kilo sayfa|kilo bolum|kilo takib|weight/], ["water", /su sayfa|su bolum|water/],
+    ["ideas", /eklenebilecek|ideas/],
+  ];
+
+  // ---------- bekleyen soru (onay / eksik bilgi) ----------
+  let pending = null;
+  const YES = /^(evet|evet sil|sil|tamam|olur|onaylıyorum|kesinlikle|yes|yeah|yep|sure|ok|okay|delete it|do it)\b/;
+  const NO = /^(hayır|hayir|vazgeç|vazgec|iptal|boşver|bosver|silme|no|nope|cancel|never ?mind)\b/;
+
+  // ---------- ana çözücü ----------
+  function handle(text) {
+    const s = prep(text).replace(/[.!?]+$/, "").trim();
+    const f = fold(s);
+    if (!s) return { reply: "" };
+
+    // Önce bekleyen soru
+    if (pending) {
+      const p = pending; pending = null;
+      if (p.kind === "confirmDel") {
+        if (YES.test(lower(s))) { G.AureaCal.removeEvent(p.id); return { reply: T("ai.r.deleted") }; }
+        if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
+      }
+      if (p.kind === "askDate") {
+        const d = takeDate(s); const tm = takeTime(d.rest);
+        if (d.date || tm.time) return addEvent({ ...p.ev, date: d.date || today0(), time: p.ev.time || tm.time, end: p.ev.end || tm.end });
+        if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
+      }
+      if (p.kind === "askTitle") {
+        if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
+        return addEvent({ ...p.ev, title: cap(s) });
+      }
+      if (p.kind === "askItems") {
+        if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
+        return addItems(p.list, s);
+      }
+      // anlaşılmadıysa normal komut gibi devam et
+    }
+
+    // Selamlaşma, yardım, saat
+    if (/^(merhaba|selam|selamlar|günaydın|iyi akşamlar|iyi geceler|hey|hello|hi|good morning|good evening)\b/.test(s) && f.split(" ").length <= 3) return { reply: T("ai.r.hello") };
+    if (/(teşekkür|tesekkur|sağ ol|sag ol|sağol|eyvallah|thank|thanks)/.test(s)) return { reply: T("ai.r.thanks") };
+    if (/(nasılsın|naber|ne haber|how are you)/.test(s)) return { reply: T("ai.r.howAreYou") };
+    if (/(neler yapabilirsin|ne yapabilirsin|ne işe yarıyorsun|yardım|komutlar|what can you do|help)/.test(s)) return { reply: T("ai.r.help") };
+    if (/(saat kaç|saati söyle|what time is it|what's the time)/.test(s)) {
+      return { reply: T("ai.r.time", { time: now().toLocaleTimeString(en() ? "en-GB" : "tr-TR", { hour: "2-digit", minute: "2-digit" }) }) };
+    }
+    if (/(bugün (ayın )?kaçı|bugün günlerden ne|bugün hangi gün|tarih ne|what day is it|what's the date|what is the date|today's date)/.test(s)) {
+      return { reply: T("ai.r.date", { date: now().toLocaleDateString(en() ? "en-GB" : "tr-TR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) }) };
+    }
+
+    // Sayfa açma
+    if (/(\saç|açar mısın|aç$|göster|git|götür|open|show|go to)/.test(s) && !/(ekle|add|ne var|neler var|what's on)/.test(s)) {
+      const p = PAGES.find(([, re]) => re.test(f));
+      if (p) { G.location.hash = p[0]; return { reply: T("ai.r.opened", { page: T(p[0] === "home" ? "nav.home" : "nav." + p[0]) }) }; }
+    }
+
+    // Kilo
+    const kgM = s.match(/(\d{2,3}(?:[.,]\d{1,2})?)\s*(?:kilo|kg|kilogram)/) || s.match(/kilo(?:m|yu|mu)?\s*(?:şu an\s*)?(\d{2,3}(?:[.,]\d{1,2})?)/) || (en() && s.match(/(?:i weigh|my weight is|weight)\s*(\d{2,3}(?:\.\d{1,2})?)/));
+    const kgQuestion = /(ne kadar|kaç kilo|kaçım|kaç oldum|how much|how many|what do i weigh|what's my weight)/.test(s);
+    if (kgM && !kgQuestion) {
+      const kg = +kgM[1].replace(",", ".");
+      if (kg >= 30 && kg <= 300) {
+        const d = takeDate(s).date || today0();
+        if (G.AureaWellness.setWeight(dateKey(d), kg)) {
+          return { reply: cap(T("ai.r.weightSaved", { when: whenText(d), kg: num(kg), left: leftText(kg, G.AureaWellness.target) })) };
+        }
+      }
+    }
+    if (/(ne kadar (kilo )?(verdim|aldım|kaldı)|kaç kilo (verdim|aldım|kaldı)|hedef(e|im)|kaç kiloyum|son kilom|kilom ne|how much (weight )?(have i |did i )?(lost|gained|lose|gain)|how much is left|what do i weigh|my weight|my goal)/.test(s)) {
+      return weightQuery(s);
+    }
+
+    // Eklenebilecekler
+    if (/(eklenebilecek|fikirlere|fikir olarak|ideas)/.test(s) && /(ekle|yaz|not|add|note)/.test(s) || /^(not al|not et|note|take a note)\b/.test(s)) {
+      const txt = cleanIdea(s);
+      if (!txt) return { reply: T("ai.r.whatToAdd") };
+      const sec = G.AureaIdeas.add(cap(txt));
+      return { reply: T("ai.r.ideaAdded", { text: cap(txt), section: sec }) };
+    }
+
+    // Listeler
+    const listKey = /(alınacak|alinacak|alışveriş|alisveris|market listes|shopping|grocer)/.test(s) ? "shop"
+      : /(yapılacak|yapilacak|görev listes|to ?do|to-do)/.test(s) ? "todo" : null;
+    if (listKey) {
+      if (/(ne var|neler var|oku|söyle|göster|neler|listede|nedir|what's on|what is on|read|show)/.test(s) && !/(ekle|add)/.test(s)) return readList(listKey);
+      if (/(sil|çıkar|kaldır|remove|delete)/.test(s)) return removeItem(listKey, s);
+      if (/(aldım|alındı|yaptım|bitti|tamamladım|işaretle|done|bought|got|check off|finished)/.test(s) && !/(ekle|add)/.test(s)) return checkItem(listKey, s);
+      if (/(temizle|clear)/.test(s) && listKey === "shop") return clearBought();
+      return addItems(listKey, s);
+    }
+
+    // Alışkanlık listesi
+    if (/(hangi alışkanlık|alışkanlıklar(ım)?da ne|alışkanlıklarım|neleri yapmadım|ne kaldı|alışkanlık(lar)? (durum|ne)|which habits|habits left|my habits)/.test(s)) return habitsLeft(s);
+
+    // Alışkanlık işaretleme
+    const habitVerb = /(işaretle|işaretler misin|içtim|yaptım|aldım|kullandım|sürdüm|fırçaladım|yedim|attım|tamamladım|bitti|tamam|mark|did|done|took|drank|brushed|finished|check)/.test(s);
+    const habitUndo = /(işareti(ni)? kaldır|işaretini sil|işaretleme|geri al|unmark|uncheck|undo)/.test(s);
+    if (habitVerb || habitUndo) {
+      const d = takeDate(s);
+      const date = d.date || today0();
+      const habits = G.AureaWellness.habits(dateKey(date)) || [];
+      const h = (habitAliases(f).length || /alışkanlık|habit|işaretle|mark/.test(s)) ? findHabit(d.rest, habits) : null;
+      if (h) {
+        const done = !habitUndo;
+        if (h.done === done) return { reply: T(done ? "ai.r.habitAlready" : "ai.r.habitAlreadyOff", { habit: h.name }) };
+        G.AureaWellness.setHabit(dateKey(date), h.id, done);
+        const when = Math.round((date - today0()) / 864e5) === 0 ? "" : " (" + whenText(date) + ")";
+        return { reply: T(done ? "ai.r.habitDone" : "ai.r.habitUndone", { habit: h.name }) + (when ? when.replace(/^ /, " ") : "") };
+      }
+      // "sütü aldım" → alınacaklarda işaretle
+      if (/(aldım|bought|got)/.test(s)) {
+        const r = checkItem("shop", s, true);
+        if (r) return r;
+      }
+      if (/(yaptım|bitti|tamamladım|did|finished|done)/.test(s)) {
+        const r = checkItem("todo", s, true);
+        if (r) return r;
+      }
+    }
+
+    // Takvim: silme
+    if (/(sil|iptal et|kaldır|delete|cancel|remove)/.test(s) && /(takvim|randevu|etkinlik|toplantı|calendar|appointment|event|meeting|bugün|yarın|today|tomorrow|ki |kini|kını|ı sil|i sil|u sil|ü sil)/.test(s)) {
+      return removeEvent(s);
+    }
+
+    // Takvim: okuma
+    if (/(ne var|neler var|programım|programımda|planım|ajandam|ne yapacağım|neler yapacağım|takvimde ne|takvimimde ne|what's on|what is on|what do i have|my schedule|my plans|anything on)/.test(s) && !/(ekle|add)/.test(s)) {
+      return readCalendar(s);
+    }
+
+    // Takvim: ekleme
+    const d = takeDate(s);
+    const tm = takeTime(d.rest);
+    const calWord = /(takvim|randevu|toplantı|doğum günü|etkinlik|calendar|appointment|meeting|birthday|schedule|event)/.test(s);
+    const addWord = /(ekle|kaydet|yaz|oluştur|ayarla|koy|var|olacak|add|create|put|schedule|set up|i have)/.test(s);
+    if ((d.date || tm.time || calWord) && (addWord || calWord || (d.date && tm.time))) {
+      const title = cleanTitle(tm.rest);
+      const ev = { title, time: tm.time, end: tm.end, yearly: /(her yıl|her sene|yıllık|doğum günü|every year|yearly|birthday)/.test(s), tagText: s };
+      if (!title) { pending = { kind: "askTitle", ev: { ...ev, date: d.date } }; if (!d.date) pending.ev.date = null; return { reply: T("ai.r.whatToAdd") }; }
+      if (!d.date && !tm.time) { pending = { kind: "askDate", ev }; return { reply: T("ai.r.askDate") }; }
+      return addEvent({ ...ev, date: d.date || today0() });
+    }
+
+    // "... almam lazım" / "... yapmam lazım"
+    let m = s.match(/^(.+?)\s+(almam|almalıyım|alınacak|alınması|alalım|almamız) ?(lazım|gerek|gerekiyor|lazim)?$/);
+    if (m) return addItems("shop", m[1], true);
+    m = s.match(/^(.+?)\s+(yapmam|yapmalıyım|yapmamız|etmem|etmeliyim|aramam|aramalıyım|göndermem|ödemem|ödemeliyim) ?(lazım|gerek|gerekiyor)?$/);
+    if (m) return addItems("todo", s.replace(/\s+(lazım|gerek|gerekiyor)$/, ""), true);
+    if (en()) {
+      m = s.match(/^i need to buy (.+)$/) || s.match(/^buy (.+)$/);
+      if (m) return addItems("shop", m[1], true);
+      m = s.match(/^(?:i need to|i have to|remind me to) (.+)$/);
+      if (m) return addItems("todo", m[1], true);
+    }
+
+    return { reply: T("ai.r.unknown") };
+  }
+
+  // ---------- işlemler ----------
+  function splitItems(txt) {
+    return txt.split(/\s*(?:,|\sve\s|\sile\s|\sand\s|&|\bthen\b)\s*/).map((x) => x.trim()).filter(Boolean).map(cap);
+  }
+  function addItems(list, s, raw) {
+    let txt = s;
+    if (!raw) {
+      txt = txt
+        .replace(/(alınacaklar|alinacaklar|yapılacaklar|yapilacaklar)\S*( listes\S*)?/g, " ")
+        .replace(/(alışveriş|alisveris|market|görev) listes\S*/g, " ")
+        .replace(/(?:^|\s)(the |my )?(shopping|grocery|to ?do|to-do)( list)?(?=$|\s)/g, " ")
+        .replace(/(?:^|\s)(ekler misin|ekleyebilir misin|ekle|yaz|koy|kaydet|lütfen|şunları|şunu|bunları|add|please|put|to|on|onto)(?=$|\s)/g, " ")
+        .replace(/\s+/g, " ").trim();
+    }
+    // "sütü" → "süt" gibi ekleri kaba olarak temizle (tek kelimeli maddelerde)
+    const items = splitItems(txt).map((x) => (x.split(" ").length === 1 && !en() ? x.replace(/'\S*$/, "") : x));
+    if (!items.length) { pending = { kind: "askItems", list }; return { reply: T("ai.r.whatToAdd") }; }
+    G.AureaLists[list].add(items);
+    return { reply: T("ai.r.listAdded", { list: listName(list), items: joinList(items) }) };
+  }
+  function readList(list) {
+    const items = G.AureaLists[list].items();
+    if (!items.length) return { reply: T("ai.r.listEmpty", { list: listName(list) }) };
+    const open = items.filter((i) => !i.done).map((i) => i.text);
+    const done = items.length - open.length;
+    if (!open.length) return { reply: T("ai.r.listAllDone", { list: listName(list) }) };
+    return { reply: T("ai.r.listRead", { list: listName(list), n: open.length, items: joinList(open) }) + (done ? " " + T("ai.r.listReadDone", { done }) : "") };
+  }
+  function itemQuery(s) {
+    return s.replace(/(alınacaklar|alinacaklar|yapılacaklar|yapilacaklar)\S*|listes\S*|listeden|(?:^|\s)(sil|çıkar|kaldır|aldım|alındı|yaptım|bitti|tamamladım|işaretle|remove|delete|from|the|my|shopping|to ?do|list|done|bought|got|check off|finished)(?=$|\s)/g, " ");
+  }
+  function removeItem(list, s) {
+    const items = G.AureaLists[list].items().filter((i) => !i.fromCalendar);
+    const it = best(itemQuery(s), items);
+    if (!it) return { reply: T("ai.r.itemNotFound", { list: listName(list) }) };
+    G.AureaLists[list].remove(it.id);
+    return { reply: T("ai.r.itemRemoved", { item: it.text, list: listName(list) }) };
+  }
+  function checkItem(list, s, quiet) {
+    const items = G.AureaLists[list].items();
+    const it = best(itemQuery(s), items);
+    if (!it) return quiet ? null : { reply: T("ai.r.itemNotFound", { list: listName(list) }) };
+    G.AureaLists[list].setDone(it.id, true);
+    return { reply: T("ai.r.itemDone", { item: it.text }) };
+  }
+  function clearBought() {
+    const L = G.AureaLists.shop;
+    const done = L.items().filter((i) => i.done);
+    done.forEach((i) => L.remove(i.id));
+    return { reply: T("ai.r.cleared", { n: done.length }) };
+  }
+  function habitsLeft(s) {
+    const date = takeDate(s).date || today0();
+    const hs = G.AureaWellness.habits(dateKey(date)) || [];
+    const left = hs.filter((h) => !h.done).map((h) => h.name);
+    if (!left.length) return { reply: T("ai.r.habitAllDone") };
+    return { reply: T("ai.r.habitLeft", { n: left.length, items: joinList(left) }) };
+  }
+  function weightQuery(s) {
+    const { all, last, target } = weightsSummary();
+    if (!last) return { reply: T("ai.r.weightNone") };
+    const f = fold(s);
+    let from = null, period = null;
+    if (/bu hafta|haftalik|this week|week/.test(f)) { const d = today0(); from = addDays(d, -((d.getDay() + 6) % 7)); period = "week"; }
+    else if (/bu ay|aylik|this month|month/.test(f)) { const d = today0(); from = new Date(d.getFullYear(), d.getMonth(), 1); period = "month"; }
+    else if (/(verdim|aldim|lost|gained|lose|gain)/.test(f)) period = "all";
+    const lastLine = T("ai.r.weightNow", { kg: num(last.kg), left: leftText(last.kg, target) });
+    if (!period) return { reply: lastLine };
+    const inRange = from ? all.filter((w) => w.date >= dateKey(from)) : all;
+    // Dönemin başı: dönemden önceki son kayıt varsa o, yoksa dönemin ilk kaydı
+    const before = from ? all.filter((w) => w.date < dateKey(from)).pop() : null;
+    const start = before || inRange[0];
+    if (!start || start === last) return { reply: T("ai.r.weightNoChange", { period: T("ai.p." + period) }) + " " + lastLine };
+    const diff = Math.round((start.kg - last.kg) * 100) / 100;
+    const key = diff > 0 ? "ai.r.weightLost" : diff < 0 ? "ai.r.weightGained" : "ai.r.weightNoChange";
+    return { reply: T(key, { period: T("ai.p." + period), diff: num(Math.abs(diff)) }) + " " + lastLine };
+  }
+  function readCalendar(s) {
+    const d = takeDate(s);
+    const f = fold(s);
+    let from = d.date || today0(), to = from, label;
+    if (/bu hafta|this week/.test(f)) { to = addDays(today0(), 6 - ((today0().getDay() + 6) % 7)); from = today0(); label = T("ai.w.thisWeek"); }
+    else if (/haftaya|gelecek hafta|next week/.test(f) && !d.date) { const mon = addDays(today0(), 7 - ((today0().getDay() + 6) % 7)); from = mon; to = addDays(mon, 6); label = T("ai.w.nextWeek"); }
+    const evs = G.AureaCal.eventsBetween(dateKey(from), dateKey(to));
+    const isToday = dateKey(from) === dateKey(today0()) && from === to;
+    let reply;
+    if (from === to || dateKey(from) === dateKey(to)) {
+      const when = whenText(from);
+      reply = evs.length ? T("ai.r.evList", { when: cap(when), items: joinList(evs.map(evText)) }) : T("ai.r.evNone", { when: en() ? when : cap(when) });
+    } else {
+      if (!evs.length) reply = T("ai.r.evNone", { when: en() ? label : cap(label) });
+      else {
+        const byDay = {};
+        evs.forEach((e) => { (byDay[e.date] = byDay[e.date] || []).push(evText(e)); });
+        reply = Object.keys(byDay).sort().map((k) => { const [y, m, dd] = k.split("-").map(Number); return cap(whenText(new Date(y, m - 1, dd))) + ": " + joinList(byDay[k]); }).join(". ") + ".";
+      }
+    }
+    if (isToday && G.AureaLists) {
+      const todo = G.AureaLists.todo.items().filter((i) => !i.done && !i.fromCalendar).map((i) => i.text);
+      if (todo.length) reply += " " + T("ai.r.todoToo", { n: todo.length, items: joinList(todo) });
+    }
+    return { reply };
+  }
+  function addEvent(ev) {
+    const tag = guessTag(ev.tagText || ev.title);
+    const date = ev.date || today0();
+    const res = G.AureaCal.addEvent({ title: ev.title, date: dateKey(date), time: ev.time || "", end: ev.end || "", tag: tag ? tag.id : "", yearly: !!ev.yearly });
+    const when = whenText(date) + (ev.time ? (en() ? " at " : " ") + ev.time + (ev.end ? "–" + ev.end : "") : "");
+    return { reply: T("ai.r.evAdded", { when: en() ? when : cap(when), title: ev.title }) + (res.tag ? " " + T("ai.r.evTag", { tag: res.tag }) : "") };
+  }
+  function removeEvent(s) {
+    const d = takeDate(s);
+    const q = d.rest.replace(/(?:^|\s)(sil|silebilir misin|siler misin|iptal et|iptal|kaldır|takvimden|takvimdeki|takvim|randevusunu|randevumu|randevu|etkinliği|delete|cancel|remove|from|my|the|calendar|appointment|event)(?=$|\s)/g, " ").replace(/'\S*/g, " ");
+    const from = d.date || today0(), to = d.date || addDays(today0(), 60);
+    const evs = G.AureaCal.eventsBetween(dateKey(from), dateKey(to));
+    let ev = best(q, evs, (e) => e.title);
+    if (!ev && d.date && evs.length === 1) ev = evs[0];
+    if (!ev) return { reply: T("ai.r.evNotFound") };
+    pending = { kind: "confirmDel", id: ev.id };
+    const [y, m, dd] = ev.date.split("-").map(Number);
+    return { reply: cap(T("ai.r.evConfirmDel", { when: whenText(new Date(y, m - 1, dd)), title: evText(ev) })) };
+  }
+  function cleanIdea(s) {
+    return s.replace(/(eklenebilecekler|eklenebileceklere|eklenebilecekler sayfasına|fikirlere|fikir olarak|ideas|to my ideas|to ideas)\S*/g, " ")
+      .replace(/(?:^|\s)(not al|not et|ekle|ekler misin|yaz|şunu|note|take a note|add|please|to)(?=$|\s)/g, " ")
+      .replace(/\s+/g, " ").trim();
+  }
+
+  G.AureaNLU = { handle, reset: () => { pending = null; }, _test: { takeDate, takeTime, cleanTitle, score, dateKey } };
+})();
