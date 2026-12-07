@@ -621,3 +621,23 @@ attachNotionPhotos();
 renderRecipes();
 show(viewFromHash());
 loadPhotos().then(renderRecipes);
+
+// ---------- Saat (sol alt) ----------
+// Varsayılan 24 saat (21.00, 09.00); dokununca AM/PM (9.00 PM) — seçim hatırlanır
+(() => {
+  const el = document.getElementById("clock");
+  if (!el) return;
+  const KEY = "aurea.clock12";
+  let h12 = false;
+  try { h12 = localStorage.getItem(KEY) === "1"; } catch {}
+  const pad = (n) => String(n).padStart(2, "0");
+  function draw() {
+    const d = new Date(), h = d.getHours(), m = pad(d.getMinutes());
+    el.firstElementChild.textContent = h12 ? `${h % 12 || 12}.${m} ${h < 12 ? "AM" : "PM"}` : `${pad(h)}.${m}`;
+  }
+  let timer;
+  function tick() { draw(); clearTimeout(timer); timer = setTimeout(tick, 60000 - (Date.now() % 60000) + 50); } // her dakika başında
+  el.addEventListener("click", () => { h12 = !h12; try { localStorage.setItem(KEY, h12 ? "1" : "0"); } catch {} draw(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+  tick();
+})();
