@@ -547,6 +547,7 @@
       const eat = /(yedim|yemiştim|yedik|içtim|içmiştim|tükettim|atıştırdım|(?:^|\s)(ate|had|eaten|drank)(?=$|\s))/.test(s);
       const toDiet = /(diyet|diet|beslenme)/.test(s) && /(ekle|yaz|kaydet|not et|add|log|write|save)/.test(s);
       const ask = /(ne yedim|neler yedim|ne yemişim|neler yemişim|ne yemiştim|neler yemiştim|ne var|neler var|ne vardı|neler vardı|neydi|nelerdi|ne yiyeceğim|ne yiyorum|what did i eat|what did i have|what's for|what is for|what was|what am i eating)/.test(s);
+      if (G.AureaDiet.options && DETAIL_RE.test(s)) { const r = optionDetail(s, meal.key); if (r) return r; }
       // Haftalık seçenekler: "akşam neler yiyebilirim", "balık hakkım kaldı mı"
       if (G.AureaDiet.options && /(yiyebilir|yiyebilece|seçenek|hakkım|hakkı kaldı|kaç (kez|kere|defa) daha|can i (eat|have)|options|how many more)/.test(s)) return optionsQuery(s, meal.key);
       if (meal.key && (eat || (toDiet && meal.strong)) && !ask) return addMeal(s, meal);
@@ -928,12 +929,31 @@
     let top = null, topScore = 0;
     for (const o of opts) {
       const byName = score(text, o.name);
-      const tw = words(o.name + " " + (o.detail || ""));
+      const nw = words(o.name), tw = words(o.name + " " + (o.detail || ""));
+      const revName = q.filter((x) => nw.some((t) => wordMatch(x, t))).length / q.length;
       const rev = q.filter((x) => tw.some((t) => wordMatch(x, t))).length / q.length;
-      const sc = Math.max(byName, rev * 0.95);
+      const sc = Math.max(byName, revName, rev * 0.9);
       if (sc > topScore) { topScore = sc; top = o; }
     }
     return topScore >= 0.5 ? top : null;
+  }
+  // "haşlanmış yumurtanın ayrıntısı ne" → o seçeneğin Ayrıntı kısmını okur
+  const DETAIL_RE = /(ayrıntı|detay|içeriğ|içerik|içinde ne|içinde neler|tarifi|nasıl yapılı|nasıl hazırlan|neler var içinde|details?|recipe|what's in|what is in|what goes in)/;
+  function optionDetail(s, mealKey) {
+    const date = pastDate(takeDate(s).date, s) || today0();
+    const all = G.AureaDiet.options(dateKey(date));
+    const q = s.replace(/(?:^|\s)(bu hafta|haftaya|seçene\S*|ayrıntı\S*|detay\S*|içeriğ\S*|içerik\S*|içinde|tarif\S*|nasıl|yapılır|yapılıyor|hazırlanır|hazırlanıyor|ne|neler|nedir|neydi|var|ki|söyle\S*|oku\S*|kahvaltı\S*|ara öğün\S*|akşam\S*|öğle\S*|the|of|for|what's|what|is|in|goes|details?|recipe|tell me|read|breakfast|dinner|snack|lunch|options?)(?=$|\s)/g, " ").replace(/[?.!,]/g, " ").trim();
+    if (!q) return null;
+    const keys = mealKey ? [mealKey, ...G.AureaDiet.meals.filter((k) => k !== mealKey)] : G.AureaDiet.meals;
+    for (const k of keys) {
+      const o = matchOption(q, all[k] || []);
+      if (!o) continue;
+      const lines = (o.detail || "").replace(/\s*(?:[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?)+\s*/gu, "\n").split("\n").map((x) => x.replace(/^\s*[•\-*]\s*/, "").replace(/[.;,:]+\s*$/, "").trim()).filter(Boolean);
+      if (!lines.length) return { reply: T("ai.r.optNoDetail", { name: N(o.name) }) };
+      return { reply: T("ai.r.optDetail", { name: N(o.name), detail: lines.join(", ") }) };
+    }
+    if (/(ayrıntı|detay|details?)/.test(s) && G.AureaDiet.meals.some((k) => (all[k] || []).length)) return { reply: T("ai.r.optNoMatch") };
+    return null;
   }
   // "bu hafta akşam neler yiyebilirim", "balık hakkım kaldı mı"
   function optionsQuery(s, mealKey) {
