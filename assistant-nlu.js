@@ -777,6 +777,9 @@
     // Takvim adım adım: "8 aralık için ekleme yap", "takvime ekleme yapalım" → ad, etiket, başlangıç, bitiş sorulur
     if (G.AureaCal && G.AureaCal.updateEvent && /(ekleme yap|ekleme yapalım|ekleme yapacağım|ekleme yapmak|bir şey ekle|bir şey ekleyeceğim|bir şey ekleyelim|yeni etkinlik|yeni kayıt|etkinlik ekle|kayıt ekle|add (an )?event|new event)/.test(s)
       && (/(takvim|calendar)/.test(s) || takeDate(s).date)) return calStart(s);
+    // "takvime ekle: isim psikolog, etiket randevular, 6 aralık 9-10"
+    if (G.AureaCal && G.AureaCal.updateEvent && /(takvim|etkinlik|calendar|event)/.test(s) && /(ekle|add)/.test(s)
+      && /(?:^|\s)(isim|ismi|adı|etiket|etiketi|başlangıç|bitiş|name|title|tag|start|end)(?:\s*:)?\s/.test(s)) return calStart(s);
 
     // Takvim: ekleme
     const d = takeDate(s);
@@ -1126,10 +1129,90 @@
   // ---------- takvime adım adım ekleme ----------
   const calKeep = (p, reply) => { pending = p; return { reply, hold: true }; };
   function calStart(s) {
-    const d = takeDate(s).date;
-    const p = { kind: "calNew", stage: d ? "title" : "date", date: d || null, id: null, title: "", tag: "", time: "", end: "" };
-    if (d) { G.AureaCal.show(dateKey(d)); return calKeep(p, cap(T("ai.r.cDate", { when: whenText(d) })) + " " + T("ai.r.cAskTitle")); }
-    return calKeep(p, T("ai.r.cAskDate"));
+    const p = { kind: "calNew", stage: "date", date: null, id: null, title: "", tag: "", tagId: "", time: "", end: "" };
+    const f = calFields(s);
+    delete f.free; // tetik cümlesindeki fazlalık ad sayılmaz
+    return calApply(p, f, true);
+  }
+  // ---- alanlar herhangi bir sırada: "etiket randevular. isim psikolog. başlangıç 09.00 bitiş 10.00", "9 ile 10 arası, ismi psikolog" ----
+  const CAL_L = "başlangıç saatini|başlangıç saati|bitiş saatini|bitiş saati|saat aralığını|saat aralığı|başlangıcını|başlangıcı|başlangıç|bitişini|bitişi|bitiş|etiketini|etiketi|etiket|ismini|ismi|isim|adını|adı|başlığını|başlığı|başlık|tarihini|tarihi|tarih|saatini|saati|saat|start time|end time|name|title|tag|label|start|end|time|date";
+  const CAL_RE = new RegExp(`(?:^|\\s)(${CAL_L})(?:\\s*:)?(?=\\s|$)`, "g");
+  const CAL_NONE = /^(yok|olmasın|hayır|geç|etiketsiz|bilmiyorum|belli değil|tüm gün|bütün gün|gün boyu|none|no|skip|all day)$/;
+  const CAL_TRIG = /(?:^|\s)(takvime|takvimde|takvim|için|ekleme|yap|yapalım|yapacağım|yapmak|istiyorum|bir|şey|ekle\S*|yeni|etkinlik|kayıt|lütfen|add|an|a|event|new|to|the|calendar|for|on|please|kaydet|bitti|bu kadar|save|done|that's it)(?=$|\s)/g;
+  const calClean = (v) => { for (let i = 0; i < 3; i++) v = v.replace(/\s+(olsun|yap|koy|ayarla|değiştir|olarak|de|da|ve|and|be)$/, "").replace(/^(de|da|olarak|ise|is|to)\s+/, ""); return v.trim(); };
+  function calFields(s) {
+    const f = { n: 0 };
+    if (/(?:^|\s)(kaydet|kaydedelim|bitti|bu kadar|hepsi bu|save|done|that's it)[.!]?$/.test(s)) f.save = true;
+    const free = (u) => {
+      const d = takeDate(u);
+      if (d.date) { f.date = d.date; u = d.rest; }
+      u = u.replace(CAL_TRIG, " ").replace(/\s+/g, " ").trim();
+      if (!u) return;
+      const r = /\d|saat|buçuk|arası|ile|o'clock|am|pm/.test(u) || wordsToClock(u) ? calTime(u) : null;
+      const left = r ? (r.rest || "").replace(/(?:^|\s)(saat|ile|arası|arasında|den|dan|e|a|kadar|from|to|until)(?=$|\s)/g, " ").replace(CAL_TRIG, " ").trim() : u;
+      if (r && !left) { f.time = r.time; if (r.end) f.end = r.end; return; }
+      f.free = ((f.free || "") + " " + u).trim();
+    };
+    for (const seg of s.split(/[!?;\n]+|\.(?=\s|$)|,\s+/)) {
+      const ms = [...seg.matchAll(CAL_RE)];
+      free(ms.length ? seg.slice(0, ms[0].index) : seg);
+      ms.forEach((m, i) => {
+        const lbl = m[1], v = calClean(seg.slice(m.index + m[0].length, i + 1 < ms.length ? ms[i + 1].index : seg.length).trim());
+        if (!v && !/^(bitiş|end)/.test(lbl)) return;
+        f.n++;
+        if (/^(isim|ismi|ismini|adı|adını|başlı|name|title)/.test(lbl)) f.title = v;
+        else if (/^(etiket|tag|label)/.test(lbl)) { if (CAL_NONE.test(v)) f.tagNone = true; else f.tagQ = v; }
+        else if (/^(tarih|date)/.test(lbl)) { const d = takeDate(v).date || (/^(bugün|today)/.test(v) ? today0() : null); if (d) f.date = d; }
+        else if (/^(bitiş|end)/.test(lbl)) { if (!v || CAL_NONE.test(v)) f.noEnd = true; else { const r = calTime(v); if (r) f.end = r.time; else f.bad = true; } }
+        else { // başlangıç / saat / saat aralığı
+          if (CAL_NONE.test(v)) f.allDay = true;
+          else { const r = calTime(v); if (r) { f.time = r.time; if (r.end) f.end = r.end; } else f.bad = true; }
+        }
+      });
+    }
+    return f;
+  }
+  function calTagAsk(p) {
+    const g = guessTag(p.title || "");
+    const ex = G.AureaCal.tags().slice(0, 4).map((tg) => N(tg.key ? T("tag." + tg.key) : tg.name));
+    return T("ai.r.cAskTag", { ex: ex.slice(0, -1).join(", ") + (en() ? " or " : " ya da ") + ex[ex.length - 1] }) + (g ? " " + T("ai.r.cTagGuess", { tag: N(g.key ? T("tag." + g.key) : g.name) }) : "");
+  }
+  // Alanları uygular, kaydı oluşturur/günceller, eksik olanı sorar
+  function calApply(p, f, first) {
+    const said = [];
+    if (f.date) { p.date = f.date; }
+    if (f.title) p.title = cap(f.title);
+    if (f.tagNone) { p.tagId = ""; p.tagDone = true; p.tag = ""; }
+    if (f.tagQ) { const tg = calTag(f.tagQ); if (tg) { p.tagId = tg.id; p.tagDone = true; } else p.badTag = true; }
+    if (f.allDay) { p.time = ""; p.end = ""; p.timeDone = p.endDone = true; }
+    if (f.time) { p.time = f.time; p.timeDone = true; if (f.end) { p.end = f.end; p.endDone = true; } }
+    else if (f.end) { p.end = f.end; p.endDone = true; }
+    if (f.noEnd) { p.end = ""; p.endDone = true; }
+    if (p.time && p.end) { // "2'den 3'e" → 15:00 (başlangıç 14:00 ise)
+      let [h, m] = p.end.split(":").map(Number); const [sh, sm] = p.time.split(":").map(Number);
+      if (h * 60 + m <= sh * 60 + sm && h + 12 <= 23) { h += 12; p.end = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`; }
+    }
+    const setTag = (r) => { if (r) p.tag = r.tagKey ? T("tag." + r.tagKey) : r.tag; };
+    if (p.date && p.title) {
+      if (!p.id) { const r = G.AureaCal.addEvent({ title: p.title, date: dateKey(p.date), time: p.time, end: p.end, tag: p.tagId }); p.id = r.id; setTag(r); }
+      else setTag(G.AureaCal.updateEvent(p.id, { title: p.title, date: dateKey(p.date), time: p.time, end: p.end, tag: p.tagId }));
+    }
+    if (p.date && (f.date || first)) G.AureaCal.show(dateKey(p.date));
+    if (f.date && first && !p.title) said.push(cap(T("ai.r.cDate", { when: whenText(p.date) })));
+    const out = (stage, q) => {
+      p.stage = stage;
+      if (f.time && !["confirm", "end"].includes(stage)) said.push(T("ai.r.cTimeSet", { time: p.time + (p.end ? "–" + p.end : "") }));
+      return calKeep(p, [...said, q].join(" "));
+    };
+    if (f.bad) said.push(T("ai.r.cTimeAgain"));
+    if (p.badTag) { p.badTag = false; return out("tag", T("ai.r.cTagAgain")); }
+    if (!p.date) return out("date", T("ai.r.cAskDate"));
+    if (!p.title) return out("title", T("ai.r.cAskTitle"));
+    if (f.save) return { reply: calSum(p) + " " + T("ai.r.cSaved", { title: N(p.title) }) };
+    if (!p.tagDone) return out("tag", calTagAsk(p));
+    if (!p.timeDone) return out("start", (p.tag ? T("ai.r.cTagSet", { tag: N(p.tag) }) + " " : "") + T("ai.r.cAskStart"));
+    if (p.time && !p.endDone) return out("end", T("ai.r.cStartSet", { time: p.time }) + " " + T("ai.r.cAskEnd"));
+    return out("confirm", calSum(p) + " " + T("ai.r.cAskSave"));
   }
   function calTag(s) {
     const tags = G.AureaCal.tags().map((tg) => ({ ...tg, label: tg.key ? T("tag." + tg.key) : tg.name }));
@@ -1170,41 +1253,47 @@
     const NONE = /^(yok|hayır|geç|bilmiyorum|belli değil|tüm gün|bütün gün|gün boyu|none|no|skip|all day)$/;
     if (/^(iptal|iptal et|vazgeç|vazgeçtim|cancel)$/.test(s)) { if (p.id) G.AureaCal.removeEvent(p.id); return { reply: T("ai.r.cCancelled") }; }
     const upd = (patch) => { const r = G.AureaCal.updateEvent(p.id, patch); if (r && "tag" in patch) p.tag = r.tagKey ? T("tag." + r.tagKey) : r.tag; };
+    // Etiketli ya da sırasız söylenenler: "isim psikolog etiket randevular", ad sorulurken "9 ile 10 arası"
+    const f = calFields(s);
+    const stray = (f.time || f.end || f.date) && !f.free && !["start", "end", "date"].includes(p.stage);
+    if (f.n || stray || (f.free && (f.time || f.date) && p.stage === "title")) {
+      if (f.free) {
+        if (p.stage === "title" && !f.title) f.title = f.free;
+        else if (p.stage === "tag" && !f.tagQ && !f.tagNone) { if (CAL_NONE.test(f.free)) f.tagNone = true; else f.tagQ = f.free; }
+        else if (p.stage === "start" && !f.time) { const r = calTime(f.free); if (r) { f.time = r.time; if (r.end) f.end = r.end; } else if (CAL_NONE.test(f.free)) f.allDay = true; }
+        else if (p.stage === "end" && !f.end) { const r = calTime(f.free); if (r) f.end = r.time; else if (CAL_NONE.test(f.free)) f.noEnd = true; }
+      }
+      if (p.stage === "tag" && /^(evet|olur|tamam|yes|ok)$/.test(f.free || "")) { const g = guessTag(p.title); if (g) f.tagQ = g.key ? T("tag." + g.key) : g.name; }
+      return calApply(p, f, false);
+    }
+    if (p.stage !== "confirm" && f.save && p.title && p.date) return calApply(p, f, false);
     switch (p.stage) {
       case "date": {
         const d = takeDate(s).date || (/^(bugün|today)$/.test(s) ? today0() : null);
+        if (!d && !p.title && s.length > 1 && !/^(evet|hayır|yok|tamam|bilmiyorum|yes|no|ok)$/.test(s)) return calApply(p, { title: s.replace(/(?:^|\s)(adı|ismi|olsun)(?=$|\s)/g, " ").trim() }, false); // önce adı söyledi
         if (!d) return calKeep(p, T("ai.r.cDateAgain"));
-        p.date = d; p.stage = "title"; G.AureaCal.show(dateKey(d));
-        return calKeep(p, cap(T("ai.r.cDate", { when: whenText(d) })) + " " + T("ai.r.cAskTitle"));
+        return calApply(p, { date: d }, true);
       }
       case "title": {
         const x = cap(s.replace(/(?:^|\s)(adı|ismi|olsun|başlığı)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim());
         if (!x) return calKeep(p, T("ai.r.cAskTitle"));
-        p.title = x;
-        const res = G.AureaCal.addEvent({ title: x, date: dateKey(p.date) });
-        p.id = res.id; p.stage = "tag";
-        const g = guessTag(x);
-        const ex = G.AureaCal.tags().slice(0, 4).map((tg) => N(tg.key ? T("tag." + tg.key) : tg.name));
-        return calKeep(p, T("ai.r.cAskTag", { ex: ex.slice(0, -1).join(", ") + (en() ? " or " : " ya da ") + ex[ex.length - 1] }) + (g ? " " + T("ai.r.cTagGuess", { tag: N(g.key ? T("tag." + g.key) : g.name) }) : ""));
+        return calApply(p, { title: x }, false);
       }
       case "tag": {
         if (!NONE.test(s) && !/^(etiket yok|etiketsiz)$/.test(s)) {
           const tg = /^(evet|olur|tamam|yes|ok)$/.test(s) ? guessTag(p.title) : calTag(s);
           if (!tg) return calKeep(p, T("ai.r.cTagAgain"));
-          upd({ tag: tg.id });
+          upd({ tag: tg.id }); p.tagId = tg.id;
         }
-        p.stage = "start";
-        return calKeep(p, (p.tag ? T("ai.r.cTagSet", { tag: N(p.tag) }) + " " : "") + T("ai.r.cAskStart"));
+        p.tagDone = true;
+        return calApply(p, {}, false);
       }
       case "start": {
-        if (NONE.test(s)) { p.stage = "confirm"; return calKeep(p, T("ai.r.cAllDay") + " " + calSum(p) + " " + T("ai.r.cAskSave")); }
+        if (NONE.test(s)) { p.timeDone = p.endDone = true; p.stage = "confirm"; return calKeep(p, T("ai.r.cAllDay") + " " + calSum(p) + " " + T("ai.r.cAskSave")); }
         const r = calTime(s);
         if (!r) return calKeep(p, T("ai.r.cTimeAgain"));
-        p.time = r.time; p.end = r.end || "";
-        upd({ time: p.time, end: p.end });
-        if (p.end) { p.stage = "confirm"; return calKeep(p, calSum(p) + " " + T("ai.r.cAskSave")); }
-        p.stage = "end";
-        return calKeep(p, T("ai.r.cStartSet", { time: p.time }) + " " + T("ai.r.cAskEnd"));
+        p.time = r.time; p.end = r.end || ""; p.timeDone = true; if (p.end) p.endDone = true;
+        return calApply(p, {}, false);
       }
       case "end": {
         if (!NONE.test(s) && !/^(bitiş yok|bitiş saati yok|bitiş saatim yok)$/.test(s)) {
@@ -1216,7 +1305,7 @@
           p.end = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
           upd({ end: p.end });
         }
-        p.stage = "confirm";
+        p.endDone = true; p.stage = "confirm";
         return calKeep(p, calSum(p) + " " + T("ai.r.cAskSave"));
       }
       case "confirm": {
