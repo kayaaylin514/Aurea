@@ -21,6 +21,8 @@
   try { cfg = JSON.parse(localStorage.getItem(CKEY)) || {}; } catch {}
   // Kısa süre dinleme modu otomatik açılmıştı; onu bir kereliğine geri kapat
   if (cfg.listenV === 2) { cfg.listen = false; delete cfg.listenV; try { localStorage.setItem(CKEY, JSON.stringify(cfg)); } catch {} }
+  const RATES = ["1", "1.2", "1.4", "1.6"];
+  const rate = () => Number(RATES.includes(String(cfg.rate)) ? cfg.rate : "1.2"); // varsayılan: hızlı
   const saveCfg = () => { try { localStorage.setItem(CKEY, JSON.stringify(cfg)); } catch {} };
   const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const norm = (s) => String(s).toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "")
@@ -57,6 +59,7 @@
       setForm.elements.listen.checked = !!cfg.listen;
       setForm.elements.listen.disabled = !SR;
       setForm.elements.lang.value = cfg.lang || "";
+      setForm.elements.rate.value = String(rate());
       fillVoices(true);
       panel.querySelector(".ai-siri-url").textContent = location.origin + location.pathname + "#listen";
     }
@@ -79,15 +82,15 @@
   setForm.addEventListener("click", (e) => {
     const b = e.target.closest("[data-try]"); if (!b) return;
     const lang = b.dataset.try, key = lang === "en" ? "voiceEn" : "voiceTr";
-    const keep = cfg[key]; cfg[key] = setForm.elements[key].value; // kaydetmeden dene
+    const keep = cfg[key], keepRate = cfg.rate; cfg[key] = setForm.elements[key].value; cfg.rate = setForm.elements.rate.value; // kaydetmeden dene
     speechSynthesis.cancel();
-    speakOne(I18N.tl(lang, "ai.sample." + lang), lang).then(() => { cfg[key] = keep; });
+    speakOne(I18N.tl(lang, "ai.sample." + lang), lang).then(() => { cfg[key] = keep; cfg.rate = keepRate; });
   });
   setForm.addEventListener("submit", (e) => {
     e.preventDefault();
     cfg.listen = !!setForm.elements.listen.checked;
     setLang(setForm.elements.lang.value);
-    cfg.voiceTr = setForm.elements.voiceTr.value; cfg.voiceEn = setForm.elements.voiceEn.value; saveCfg();
+    cfg.voiceTr = setForm.elements.voiceTr.value; cfg.voiceEn = setForm.elements.voiceEn.value; cfg.rate = setForm.elements.rate.value; saveCfg();
     if (mode !== "off" && !busy) startRec();
     setForm.hidden = true;
     if (cfg.listen) startWake(); else if (mode === "wake") stopListening();
@@ -156,10 +159,11 @@
       const u = new SpeechSynthesisUtterance(text);
       u.lang = lang === "en" ? "en-US" : "tr-TR";
       const v = pickVoice(lang) || pickVoice(aLang()); if (v) u.voice = v;
+      u.rate = rate();
       let done = false;
       const finish = () => { if (done) return; done = true; resolve(); };
       u.onend = finish; u.onerror = finish;
-      setTimeout(finish, 2500 + text.length * 90); // bazı tarayıcılarda onend gelmeyebilir
+      setTimeout(finish, (2500 + text.length * 90) / rate()); // bazı tarayıcılarda onend gelmeyebilir
       speechSynthesis.speak(u);
     });
   }
@@ -227,10 +231,12 @@
           // Uzun cümleler araya duraklama girince parça parça gelebilir:
           // parçaları biriktir, konuşma ~1,2 sn susunca hepsini tek komut olarak işle
           clearTimeout(utterTimer); armFollowTimer(); // konuşurken uykuya geçmesin
-          if (!res.isFinal) { statusEl.textContent = (utterBuf + " " + txt).trim(); utterTimer = setTimeout(flushUtter, 2500); continue; }
+          if (!res.isFinal) { statusEl.textContent = (utterBuf + " " + txt).trim(); utterTimer = setTimeout(flushUtter, 1500); continue; }
           utterBuf = (utterBuf + " " + txt).trim();
           statusEl.textContent = utterBuf;
-          utterTimer = setTimeout(flushUtter, 1200);
+          // Kısa cevaplar (evet, hayır, ölçü sayıları…) hemen işlenir; uzun cümlelerde biraz beklenir
+          const quick = AureaNLU.inSession() || /^(evet|hayır|tamam|olur|vazgeç|iptal|geç|atla|geri|bitir|kapan|teşekkürler|sağ ol|yes|no|ok|okay|skip|back|finish|cancel|thanks|thank you)$/i.test(utterBuf);
+          utterTimer = setTimeout(flushUtter, quick ? 250 : 700);
         }
       }
     };
@@ -245,7 +251,7 @@
       // Tarayıcı ara ara dinlemeyi kendisi durdurur; istediğimiz sürece yeniden başlat
       if ((mode === "wake" || mode === "command") && !busy) {
         clearTimeout(restartTimer);
-        restartTimer = setTimeout(startRec, 300);
+        restartTimer = setTimeout(startRec, 120);
       }
     };
     return r;
