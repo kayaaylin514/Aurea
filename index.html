@@ -163,7 +163,10 @@
           <h2 data-i18n="mealprep.title">Meal Prep</h2>
         </div>
       </header>
-      <p class="soon" data-i18n="mealprep.soon">Bu bölüm yakında hazırlanacak.</p>
+      <section class="d-card page-notes">
+        <div class="d-head"><h3 data-i18n="pn.title">Notlar</h3><small class="pn-saved" aria-live="polite"></small></div>
+        <textarea class="d-notes" data-page-notes="mealprep" rows="10" data-i18n-ph="pn.ph.mealprep"></textarea>
+      </section>
     </section>
 
     <section class="view" id="view-water">
@@ -173,7 +176,10 @@
           <h2 data-i18n="water.title">Su</h2>
         </div>
       </header>
-      <p class="soon" data-i18n="water.soon">Bu bölüm yakında hazırlanacak.</p>
+      <section class="d-card page-notes">
+        <div class="d-head"><h3 data-i18n="pn.title">Notlar</h3><small class="pn-saved" aria-live="polite"></small></div>
+        <textarea class="d-notes" data-page-notes="water" rows="10" data-i18n-ph="pn.ph.water"></textarea>
+      </section>
     </section>
 
     <section class="view" id="view-ideas">
@@ -277,6 +283,7 @@
   <script src="todo.js"></script>
   <script src="workout.js"></script>
   <script src="ideas.js"></script>
+  <script src="pagenotes.js"></script>
   <script src="assistant-nlu.js"></script>
   <script src="assistant.js"></script>
   <script>
