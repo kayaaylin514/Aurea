@@ -665,7 +665,9 @@
         pending = { kind: "confirmOptClear" };
         return { reply: T("ai.r.oClearConfirm", { n }) };
       }
-      if (/(ekle|ekleme|yeni|gir|add|new)/.test(s) && !/(menü|menu)/.test(s)) return optStart(s);
+      // "seçen-ekle-rim" içindeki "ekle" sayılmasın; "neler/söyle" diye soruluyorsa ekleme değil
+      if (/(?:^|\s)(ekle\S*|ekleme\S*|yeni|gir|girelim|add|new)(?=$|\s)/.test(s) && !/(menü|menu|neler|nedir|hangi|söyle|oku|listele|what|which|tell|read)/.test(s)) return optStart(s);
+      if (/(neler|nedir|ne var|hangi|hangileri|söyle|oku|say|listele|what|which|tell|read|list)/.test(s)) { const m = whichMeal(s); return optionsQuery(s, m.strong ? m.key : null); }
     }
 
     // Diyet: "bugün kahvaltıda 2 yumurta ve 1 dilim ekmek yedim" → Diyet sayfasında o günün kahvaltısına
@@ -1128,9 +1130,9 @@
     const date = pastDate(takeDate(s).date, s) || today0();
     const all = G.AureaDiet.options(dateKey(date));
     const keys = mealKey ? [mealKey] : G.AureaDiet.meals;
-    if (!keys.some((k) => all[k].length)) return { reply: T("ai.r.optNone") };
+    if (!keys.some((k) => all[k].length)) return { reply: mealKey ? T("ai.r.optNoneMeal", { meal: T("meal." + mealKey) }) : T("ai.r.optNone") };
     // Belli bir seçenek soruluyorsa
-    const q = s.replace(/(?:^|\s)(bu hafta|haftaya|hakkım|hakkı|hakkın|kaldı|mı|mi|kaç|kez|kere|defa|daha|yiyebilirim|yiyebilir miyim|yiyebileceğim|seçenek\S*|kahvaltı\S*|ara öğün\S*|akşam\S*|öğle\S*|için|can i|have|eat|left|how many|more|times|this week|for|breakfast|dinner|snack|lunch|options?)(?=$|\s)/g, " ").trim();
+    const q = s.replace(/(?:^|\s)(neler\S*|nedir|ne|var|hangi\S*|söyle\S*|oku\S*|say|listele\S*|benim|yemeği\S*|yemek\S*|haftalık|haftanın|what|which|are|my|tell|me|read|list|bu hafta|haftaya|hakkım|hakkı|hakkın|kaldı|mı|mi|kaç|kez|kere|defa|daha|yiyebilirim|yiyebilir miyim|yiyebileceğim|seçenek\S*|kahvaltı\S*|ara öğün\S*|akşam\S*|öğle\S*|için|can i|have|eat|left|how many|more|times|this week|for|breakfast|dinner|snack|lunch|options?)(?=$|\s)/g, " ").trim();
     if (q) {
       for (const k of keys) {
         const o = matchOption(q, all[k]);
@@ -1143,9 +1145,9 @@
     }
     const parts = keys.filter((k) => all[k].length).map((k) => {
       const list = all[k].map((o) => {
-        if (!o.times) return N(o.name);
+        if (!o.times) return T("ai.r.optItemFree", { name: N(o.name) });
         const left = o.times - o.used;
-        return left > 0 ? T("ai.r.optItemLeft", { name: N(o.name), left }) : T("ai.r.optItemDone", { name: N(o.name) });
+        return left > 0 ? T("ai.r.optItemLeft", { name: N(o.name), left, times: o.times }) : T("ai.r.optItemDone", { name: N(o.name), times: o.times });
       });
       return T("ai.r.optMeal", { meal: T("meal." + k), items: joinList(list) });
     });
