@@ -317,6 +317,7 @@ $("#tag-list").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tag]");
   if (!b) return;
   activeTag = b.dataset.tag || null;
+  onlyIds = null;
   renderRecipes();
 });
 
@@ -334,14 +335,17 @@ $("#tag-new").addEventListener("submit", (e) => {
 });
 
 // ---------- Recipes list ----------
+let onlyIds = null, onlyLabel = ""; // asistanın malzeme filtresi ("soğansız tarifler")
 function renderRecipes() {
   renderTagList();
   const q = lower($("#recipe-search").value.trim());
   const list = recipes.filter((r) =>
+    (!onlyIds || onlyIds.includes(r.id)) &&
     (!activeTag || (r.tags || []).includes(activeTag)) &&
     (!q || lower(r.name).includes(q) || (r.tags || []).some((t) => lower(t).includes(q) || lower(tagLabel(t)).includes(q)))
   );
-  $("#recipe-list").innerHTML = list.length
+  const chip = onlyIds ? `<div class="only-chip" style="grid-column:1/-1"><span>${esc(onlyLabel)}</span><button class="tag-x" data-only-clear aria-label="${esc(t("r.clearFilter"))}" title="${esc(t("r.clearFilter"))}">✕</button></div>` : "";
+  $("#recipe-list").innerHTML = chip + (list.length
     ? list.map((r) => `
       <button class="card" data-id="${r.id}">
         <div class="card-art">${photoSrc(r)
@@ -357,11 +361,12 @@ function renderRecipes() {
           ${(r.tags || []).length ? `<div class="card-tags">${r.tags.map((t) => `<span>${esc(tagLabel(t))}</span>`).join("")}</div>` : ""}
         </div>
       </button>`).join("")
-    : `<div class="empty" style="grid-column:1/-1"><span class="empty-icon">🍽️</span><p>${activeTag ? esc(t("r.noneTag", { tag: tagLabel(activeTag) })) : t("r.none")}</p></div>`;
+    : `<div class="empty" style="grid-column:1/-1"><span class="empty-icon">🍽️</span><p>${activeTag ? esc(t("r.noneTag", { tag: tagLabel(activeTag) })) : t("r.none")}</p></div>`);
   renderHome();
 }
-$("#recipe-search").addEventListener("input", renderRecipes);
+$("#recipe-search").addEventListener("input", () => { onlyIds = null; renderRecipes(); });
 $("#recipe-list").addEventListener("click", (e) => {
+  if (e.target.closest("[data-only-clear]")) { onlyIds = null; renderRecipes(); return; }
   const card = e.target.closest(".card");
   if (card) openDetail(card.dataset.id);
 });
@@ -474,12 +479,22 @@ window.AureaRecipes = {
     if (detail.open) detail.close();
     if (location.hash !== "#recipes") location.hash = "recipes";
     activeTag = tag;
+    onlyIds = null;
     $("#recipe-search").value = "";
     renderRecipes();
     $("#recipe-list").scrollIntoView({ block: "start", behavior: "smooth" });
     return recipes.filter((r) => (r.tags || []).includes(tag)).map((r) => r.name);
   },
   close() { if (detail.open) detail.close(); },
+  // Asistanın bulduğu tarifleri listede gösterir ("soğansız tarifler"); ✕ ile ya da bir etikete dokununca kalkar
+  showOnly(ids, label) {
+    if (detail.open) detail.close();
+    if (location.hash !== "#recipes") location.hash = "recipes";
+    activeTag = null; onlyIds = [...ids]; onlyLabel = label || "";
+    $("#recipe-search").value = "";
+    renderRecipes();
+    $("#recipe-list").scrollIntoView({ block: "start", behavior: "smooth" });
+  },
   // Tarifin tüm bilgileri (asistanla düzenleme için)
   get(id) { const r = recipes.find((x) => x.id === id); return r ? { id: r.id, name: r.name, tags: [...(r.tags || [])], rating: r.rating || 0, time: r.time || null, servings: r.servings || null,
     ingredients: [...(r.ingredients || [])], steps: [...(r.steps || [])], notes: r.notes || "" } : null; },

@@ -649,6 +649,7 @@
 
     // Tarifler: "mercimek çorbası tarifini aç", "malzemeleri oku", "yapılışını oku", "kaç porsiyon", "ne kadar sürer"
     if (G.AureaRecipes && G.AureaRecipes.showTag) { const r = tagIntent(s); if (r) return r; }
+    if (G.AureaRecipes) { const r = ingFilterIntent(s); if (r) return r; }
     if (G.AureaRecipes) { const r = recipeIntent(s); if (r) return r; }
 
     // Sayfa açma
@@ -1819,7 +1820,7 @@
 
   // ---------- tarif etiketleri: "salatada neler var", "çorba etiketinde hangi tarifler var" ----------
   const TAG_Q = /(etiketini aç|etiketini göster|etiketi aç|etiketine git|tariflerini aç|tariflerini göster|tariflerini say|tariflerini oku|tarifleri aç|tarifleri göster|tarifleri say|neler var|ne var|hangi tarif|hangileri|tarifler neler|tarifleri neler|tarifleri say|tarifleri oku|tarifleri göster|neler bulunuyor|which recipes|what recipes|what's in|what is in|show me|list)/;
-  const TAG_FILL = /^(tarif\S*|etiket\S*|kategori\S*|neler|ne|var|hangi|hangileri|listesi\S*|göster\S*|goster\S*|aç\S*|ac|acar|acsana|say\S*|oku\S*|söyle\S*|soyle\S*|bana|içinde\S*|icinde\S*|mi|mı|olan|bulunuyor|git|gidelim|recipes?|in|which|what|what's|are|is|there|show|me|tag|my|the|list|do|i|have)$/;
+  const TAG_FILL = /^(tarif\S*|etiket\S*|kategori\S*|neler|ne|var|hangi|hangileri|listesi\S*|göster\S*|goster\S*|aç\S*|ac|acar|acsana|say\S*|oku\S*|söyle\S*|soyle\S*|bana|kısm\S*|kism\S*|bölüm\S*|bolum\S*|sayfa\S*|lütfen|lutfen|misin|mısın|musun|bakalım|bi|bir|şu|şunu|şey|deki|daki|teki|taki|please|can|you|open|section|page|under|from|recipes?|on|of|for|to|go|tab|category|içinde\S*|icinde\S*|mi|mı|olan|bulunuyor|git|gidelim|recipes?|in|which|what|what's|are|is|there|show|me|tag|my|the|list|do|i|have)$/;
   // "işi" ~ "işlerinde", "yemeği" ~ "yemeklerinde": iyelik eki düşünce kök eşleşsin
   const tagWordMatch = (w, t) => wordMatch(w, t) || (t.length >= 3 && /[iu]$/.test(t) && w.startsWith(t.slice(0, -1).replace(/g$/, "")) && t.length - 1 >= 2);
   function tagIntent(s) {
@@ -1847,6 +1848,80 @@
     const list = names.slice(0, MAX).map(N);
     const more = names.length - list.length;
     return { reply: T("ai.r.tagList", { tag, n: names.length, items: joinList(list) }) + (more > 0 ? " " + T("ai.r.tagMore", { n: more }) : "") };
+  }
+
+  // ---------- malzemeye göre tarif filtresi ----------
+  // "soğansız ve sarımsaksız tarifler" · "içinde soğan olmayan tarifler" · "tavuklu tarifler" · "recipes without garlic"
+  const NOT_SUF = /^(\S{2,}?)(sız|siz|suz|süz)$/;
+  const NOT_WORD = /^(siz|hangisiz|sensiz|bensiz|onsuz|sebepsiz|nedensiz)$/;
+  // Tarifler iki dilde yazılabildiği için sık malzemelerin karşılıkları
+  const ING_SYN = [["soğan", "onion", "onions", "shallot"], ["sarımsak", "garlic"], ["süt", "milk"], ["şeker", "sugar"], ["tavuk", "chicken"], ["patates", "potato", "potatoes"],
+    ["un", "flour"], ["yumurta", "egg", "eggs"], ["tereyağı", "butter"], ["peynir", "cheese", "feta", "mozzarella", "parmesan", "cheddar"], ["domates", "tomato", "tomatoes"],
+    ["biber", "pepper", "peppers"], ["mantar", "mushroom", "mushrooms"], ["et", "beef", "meat"], ["kıyma", "mince", "minced", "ground beef"], ["pirinç", "rice"],
+    ["makarna", "pasta", "noodle", "noodles"], ["yoğurt", "yogurt", "yoghurt"], ["krema", "cream"], ["tuz", "salt"], ["limon", "lemon"], ["havuç", "carrot", "carrots"],
+    ["fıstık", "peanut", "peanuts"], ["fındık", "hazelnut", "hazelnuts"], ["ceviz", "walnut", "walnuts"], ["badem", "almond", "almonds"], ["bal", "honey"], ["balık", "fish", "salmon", "tuna", "levrek", "somon", "çipura", "hamsi", "ton balığı", "palamut", "uskumru", "alabalık"],
+    ["karides", "shrimp", "prawn", "prawns"], ["kabak", "zucchini", "courgette"], ["patlıcan", "eggplant", "aubergine"], ["ıspanak", "spinach"], ["mısır", "corn"],
+    ["nohut", "chickpea", "chickpeas"], ["mercimek", "lentil", "lentils"], ["fasulye", "bean", "beans"], ["zeytinyağı", "olive oil"], ["çikolata", "chocolate", "cocoa", "kakao"],
+    ["muz", "banana"], ["elma", "apple"], ["avokado", "avocado"], ["salatalık", "cucumber"], ["brokoli", "broccoli"], ["susam", "sesame", "tahin", "tahini"]];
+  function ingAlts(q) {
+    const f = fold(q).trim();
+    const row = ING_SYN.find((r) => r.some((x) => fold(x) === f));
+    return row ? row : [q];
+  }
+  const SYN_KEYS = new Set(ING_SYN.flat().map(fold));
+  // Malzeme satırında bu malzeme geçiyor mu? (tam kelime ya da Türkçe ek: "soğanları", "sarımsaklı", "onions")
+  function lineHas(line, q) {
+    const core = ingCore(line);
+    const flat = " " + core.join(" ") + " ";
+    return ingAlts(q).some((a) => {
+      const fa = fold(a).trim();
+      if (fa.includes(" ")) return flat.includes(" " + fa + " ") || flat.includes(" " + fa + "s ");
+      return core.some((c) => c === fa || (stemHit(c, fa) && !SYN_KEYS.has(c)));
+    });
+  }
+  function ingFilterIntent(s) {
+    if (!/(tarif|recipe|yemek|yemeği|yemekler)/.test(s)) return null;
+    const clean = s.replace(/[?.!,']/g, " ").replace(/\s+/g, " ").trim();
+    let without = [], withs = [];
+    // "-sız/-siz/-suz/-süz" ekli kelimeler
+    for (const w of clean.split(" ")) {
+      const m = w.match(NOT_SUF);
+      if (m && !NOT_WORD.test(w)) without.push(m[1]);
+    }
+    const parts = (txt) => txt.split(/\s+(?:ve|veya|ya da|ile|and|or)\s+|\s*,\s*/).map((x) => x.replace(/(?:^|\s)(içinde|içerisinde|tarifler\S*|tarif\S*|yemek\S*|hangi|bana|olan|recipes?|which|the|any|me|show|list)(?=$|\s)/g, " ").trim()).filter(Boolean);
+    // "soğan ve sarımsak olmayan / içermeyen / bulunmayan / geçmeyen"
+    let m = clean.match(/(?:^|\s)((?:(?!olmayan|içermeyen|bulunmayan|geçmeyen|kullanılmayan)\S+\s?)+?)\s*(?:olmayan|içermeyen|bulunmayan|geçmeyen|kullanılmayan)(?=$|\s)/);
+    if (m) without.push(...parts(m[1].replace(/^.*?(?:tarif\S*|içinde|içerisinde)\s+/, "").split(/(?:^|\s)(?:olan|içeren|bulunan|geçen|kullanılan)(?:\s+(?:ve|ama|and))?\s+/).pop()));
+    m = clean.match(/(?:without|no)\s+(.+?)(?=\s+(?:recipes?|please)|$)/);
+    if (m && /recipe/.test(clean)) without.push(...parts(m[1]));
+    // "tavuk olan / içeren / bulunan" · "with chicken"
+    m = clean.match(/(?:^|\s)((?:(?!olan|içeren|bulunan|geçen|kullanılan)\S+\s?)+?)\s*(?:içeren|bulunan|geçen|kullanılan|olan)(?=$|\s)/);
+    if (m) withs.push(...parts(m[1].replace(/^.*?(?:tarif\S*|içinde|içerisinde)\s+/, "")));
+    m = clean.match(/(?:^|\s)with\s+(.+?)(?=\s+(?:recipes?|please|in it)|$)/);
+    if (m && /recipe/.test(clean)) withs.push(...parts(m[1]));
+    const list = G.AureaRecipes.list();
+    const has = (r, q) => (r.ingredients || []).filter((x) => !isSub(x)).some((line) => lineHas(line, q));
+    // "-lı/-li/-lu/-lü" ekli kelimeler ("tavuklu tarifler"): sadece gerçekten bir tarifte geçen malzemeyse
+    if (!without.length && !withs.length) {
+      for (const w of clean.split(" ")) {
+        const k = w.match(/^(\S{2,}?)(lı|li|lu|lü)$/);
+        if (k && list.some((r) => has(r, k[1]))) withs.push(k[1]);
+      }
+    }
+    const norm = (a) => [...new Set(a.map((x) => x.trim()).filter((x) => x && words(x).length && words(x).length <= 3))];
+    without = norm(without); withs = norm(withs);
+    if (!without.length && !withs.length) return null;
+    const hits = list.filter((r) => without.every((q) => !has(r, q)) && withs.every((q) => has(r, q)));
+    const parts2 = [];
+    if (withs.length) parts2.push(T("ai.r.ingWith", { items: joinList(withs) }));
+    if (without.length) parts2.push(T("ai.r.ingWithout", { items: joinList(without) }));
+    const cond = parts2.join(T("ai.r.ingAnd"));
+    if (!hits.length) return { reply: T("ai.r.ingNone", { cond }) };
+    if (G.AureaRecipes.showOnly) G.AureaRecipes.showOnly(hits.map((r) => r.id), cond.charAt(0).toLocaleUpperCase(en() ? "en" : "tr") + cond.slice(1));
+    const MAX = 15;
+    const names = hits.slice(0, MAX).map((r) => N(r.name));
+    const more = hits.length - names.length;
+    return { reply: T("ai.r.ingFound", { cond, n: hits.length, items: joinList(names) }) + (more > 0 ? " " + T(G.AureaRecipes.showOnly ? "ai.r.tagMore" : "ai.r.ingMore", { n: more }) : "") };
   }
 
   // ---------- tarifler ----------

@@ -528,3 +528,6 @@ body { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 .card-art img { position: absolute; inset: 0; }
 
 .tag-x-keep { display: inline-grid; place-items: center; color: var(--accent); cursor: help; opacity: .8; }
+/* Asistanın malzeme filtresi ("soğansız tarifler") */
+.only-chip { display: flex; align-items: center; gap: 8px; justify-self: start; padding: 6px 8px 6px 14px; border-radius: 999px; background: var(--accent-soft, rgba(128, 0, 32, .08)); color: var(--accent); font-size: 14px; font-weight: 600; }
+.only-chip .tag-x { position: static; }
