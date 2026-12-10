@@ -350,7 +350,7 @@ function renderRecipes() {
       <button class="card" data-id="${r.id}">
         <div class="card-art">${photoSrc(r)
           ? `<img src="${esc(photoSrc(r))}" alt="" loading="lazy"${posStyle(r)} />`
-          : esc(r.emoji || "🍽️")}</div>
+          : ""}</div>
         <div class="card-body">
           <h3 class="card-name">${esc(r.name)}</h3>
           ${r.rating ? `<div class="stars small" aria-label="${t("r.starAria", { n: r.rating })}">${starsHTML(r.rating)}</div>` : ""}
@@ -389,7 +389,6 @@ function openDetail(id, viaAssistant) {
     </div>
     ${photoSrc(r) ? `<img class="detail-photo" src="${esc(photoSrc(r))}" alt="${esc(r.name)}"${posStyle(r)} />` : ""}
     <div class="detail-head ${photoSrc(r) ? "has-photo" : ""}">
-      ${photoSrc(r) ? "" : `<div class="detail-emoji">${esc(r.emoji || "🍽️")}</div>`}
       ${(r.tags || []).length ? `<div class="detail-tags">${r.tags.map((t) => `<span>${esc(tagLabel(t))}</span>`).join("")}</div>` : ""}
       <h3>${esc(r.name)}</h3>
       <div class="rate-row">
