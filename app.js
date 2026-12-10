@@ -128,6 +128,7 @@ function show(view) {
   if (view === "habits" || view === "weight") window.renderWellness();
   if (view === "diet" && window.renderDiet) window.renderDiet();
   if (view === "mealprep" && window.renderMealPrep) window.renderMealPrep();
+  if (view === "water" && window.renderWater) window.renderWater();
   if (view === "ideas" && window.renderIdeas) window.renderIdeas();
   window.scrollTo({ top: 0 });
 }
@@ -747,6 +748,7 @@ window.addEventListener("aurea:lang", () => {
   if (v === "habits" || v === "weight") window.renderWellness();
   if (v === "diet" && window.renderDiet) window.renderDiet();
   if (window.renderMealPrep) window.renderMealPrep();
+  if (window.renderWater) window.renderWater();
 });
 // ---------- Notion içe aktarma (bir kez) ----------
 // notion-recipes.js içindeki tarifler ve etiketler her cihazda bir kez eklenir.

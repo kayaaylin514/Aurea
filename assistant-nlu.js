@@ -557,6 +557,12 @@
         if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
         return addEvent({ ...p.ev, title: cap(s) });
       }
+      if (p.kind === "waterAsk") {
+        if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
+        const ml = waterAmount(lower(s));
+        if (ml == null) return { reply: T("ai.r.wHow") };
+        return waterIntent("su içtim " + ml + " ml");
+      }
       if (p.kind === "askMeal") {
         if (NO.test(lower(s))) return { reply: T("ai.r.cancelled") };
         return saveMeal(p.date, p.meal, cap(s));
@@ -572,6 +578,8 @@
     if (G.AureaRecipes && G.AureaRecipes.get) { const r = recipeQA(s); if (r) return r; }
     // Açık tarifte malzeme işaretleme: "soğanları ekledim", "salçayı ve kıymayı koydum" → işaretlenir, üstü çizilir
     if (G.AureaRecipes && G.AureaRecipes.checkIng && G.AureaRecipes.current()) { const r = ingCheckIntent(s); if (r) return r; }
+    // Su takibi: "bir bardak su içtim", "500 ml su içtim", "bugün ne kadar su içtim", "su hedefimi 2,5 litre yap"
+    if (G.AureaWater) { const r = waterIntent(s); if (r) return r; }
     // Tarifi düzenleme: (tarif açıkken) "değişiklik yap", "düzenle" · "mantı tarifini düzenle"
     if (G.AureaRecipes && G.AureaRecipes.editOpen && /(değişiklik yap|değişiklik yapalım|değişiklik yapmak|değiştirmek istiyorum|düzenle|düzenleme yap|düzenleyelim|güncelle|edit|make changes|change (the|this) recipe)/.test(s)
       && (G.AureaRecipes.current() || /(tarif|recipe)/.test(s))) { const r = recipeEditStart(s); if (r) return r; }
@@ -1848,6 +1856,69 @@
     const list = names.slice(0, MAX).map(N);
     const more = names.length - list.length;
     return { reply: T("ai.r.tagList", { tag, n: names.length, items: joinList(list) }) + (more > 0 ? " " + T("ai.r.tagMore", { n: more }) : "") };
+  }
+
+  // ---------- su takibi ----------
+  const W_NUM = { yarım: 0.5, bir: 1, iki: 2, "üç": 3, "dört": 4, "beş": 5, "altı": 6, yedi: 7, sekiz: 8, dokuz: 9, on: 10, a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, half: 0.5 };
+  // Söylenen miktarı ml'ye çevirir: "2 bardak", "yarım litre", "bir buçuk litre", "330 ml", "bir şişe"
+  function waterAmount(s) {
+    const glass = G.AureaWater.glass();
+    const num = (chunk) => {
+      const ws = chunk.trim().split(/\s+/).filter(Boolean).slice(-4);
+      for (let i = 0; i < ws.length; i++) {
+        const part = ws.slice(i).join(" ");
+        const half = /\s*buçuk$/.test(part) ? 0.5 : 0;
+        const core = part.replace(/\s*buçuk$/, "");
+        if (/^\d+(?:[.,]\d+)?$/.test(core)) return +core.replace(",", ".") + half;
+        if (W_NUM[core] !== undefined) return W_NUM[core] + half;
+        const n = spokenNumber(core);
+        if (n != null && /^[a-zçğıöşü\s]+$/.test(core)) return n + half;
+      }
+      return null;
+    };
+    let m = s.match(/^(.*?)\s*(ml|mililitre|cc)(?=$|\s)/);
+    if (m) { const n = num(m[1]); if (n) return Math.round(n); }
+    m = s.match(/^(.*?)\s*(litre|lt|l|liter|liters|litres)(?=$|\s)/);
+    if (m) { const n = num(m[1]); if (n) return Math.round(n * 1000); if (/yarım|half/.test(m[1])) return 500; }
+    m = s.match(/^(.*?)\s*(büyük şişe|big bottle)/);
+    if (m) return Math.round((num(m[1]) || 1) * 1000);
+    m = s.match(/^(.*?)\s*(şişe|bottle)/);
+    if (m) return Math.round((num(m[1]) || 1) * 500);
+    m = s.match(/^(.*?)\s*(bardak\S*|glass(?:es)?|cups?)(?=$|\s)/);
+    if (m) return Math.round((num(m[1]) || 1) * glass);
+    m = s.match(/(\d{2,4})(?=\s|$)/);
+    if (m && +m[1] >= 50 && +m[1] <= 3000) return +m[1];
+    return null;
+  }
+  function waterIntent(s) {
+    if (!/(?:^|\s)(su|suyu|suyumu|sudan|water)(?=$|\s)/.test(s)) return null;
+    const W = G.AureaWater, L = (ml) => (ml >= 1000 ? `${N(String(+(ml / 1000).toFixed(2)).replace(".", en() ? "." : ","))} ${en() ? "liters" : "litre"}` : `${ml} ml`);
+    const today = () => W.today();
+    // hedef
+    if (/(hedef|goal|target)/.test(s)) {
+      const ml = waterAmount(s.replace(/hedef\S*/g, " "));
+      if (ml == null) { const d = today(); return { reply: T("ai.r.wToday", { total: L(d.total), goal: L(d.goal), rest: d.total >= d.goal ? T("ai.r.wRestDone") : T("ai.r.wRestLeft", { left: L(d.goal - d.total) }) }) }; }
+      return W.setGoal(ml) ? { reply: T("ai.r.wGoal", { goal: L(ml) }) } : { reply: T("ai.r.wGoalBad") };
+    }
+    // geri al
+    if (/(?:^|\s)\S*(sil|kaldır|geri al|iptal|yanlış|undo|remove|delete)\S*(?=$|\s)/.test(s)) {
+      const ml = W.undo();
+      if (ml == null) return { reply: T("ai.r.wNone") };
+      return { reply: T("ai.r.wUndo", { ml: L(ml), total: L(today().total) }) };
+    }
+    // sorgu
+    if (/(ne kadar|kaç|how much|how many|toplam|durum)/.test(s) && /(içtim|içmişim|içtin|içtik|bugün|today|drank|drunk|drink)/.test(s) && !/(ekle|add)/.test(s)) {
+      const d = today();
+      return { reply: T("ai.r.wToday", { total: L(d.total), goal: L(d.goal), rest: d.total >= d.goal ? T("ai.r.wRestDone") : T("ai.r.wRestLeft", { left: L(d.goal - d.total) }) }) };
+    }
+    // ekleme
+    if (!/(içtim|içtik|içiyorum|içmiş|ekle|kaydet|yaz|drank|drink|had|add|log)/.test(s)) return null;
+    const ml = waterAmount(s);
+    if (ml == null) { pending = { kind: "waterAsk" }; return { reply: T("ai.r.wHow") }; }
+    const total = W.add(ml);
+    if (total == null) return { reply: T("ai.r.wHow") };
+    const goal = today().goal;
+    return { reply: total >= goal ? T("ai.r.wAddedDone", { ml: L(ml), total: L(total) }) : T("ai.r.wAdded", { ml: L(ml), total: L(total), left: L(goal - total) }) };
   }
 
   // ---------- malzemeye göre tarif filtresi ----------

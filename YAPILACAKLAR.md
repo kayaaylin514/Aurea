@@ -31,9 +31,16 @@ Durum: [ ] bekliyor · [x] yapıldı
   - [x] Aylık kilo özetinde "Ortalama kilo" yerine "Hedefe kalan"
 
 ## Yeni
-- [ ] Meal Prep bölümünün içeriği (sekme ve boş sayfa eklendi; içerik henüz yok)
-- [ ] Su bölümünün içeriği (menüde ve boş sayfa eklendi; içerik henüz yok)
+- [x] Meal Prep bölümünün içeriği (haftalık plan + notlar)
+- [x] Su bölümünün içeriği: günlük hedef, hızlı ekleme, son 7 gün, aylık özet, asistanla sesli ekleme
 - [x] Tarif kartı fotoğrafını konumlama (Notion'daki "reposition" gibi)
+
+## Gelecek listesi (10 Aralık 2026)
+- [x] Su takibi
+- [ ] Giderler ve birikim: ay ay giderler, kenara atılan para, birikim özeti
+- [ ] Wishlist: fotoğraflı kartlar (konumlanabilir), fiyat, bir ya da birden çok satın alma linki
+- [ ] Moda: kıyafet fotoğrafları, kombinler, neyin yakıştığına dair notlar
+- [ ] Kitaplık: PDF kitap yükleme, uygulama içinde okuma, puanlama, kapak fotoğrafı
 
 ## Senkron (Supabase)
 - Project URL: https://inycpqqpolxhuhbnzggm.supabase.co
