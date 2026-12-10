@@ -20,12 +20,22 @@
       : `<div class="b-gen ${cls}"><b>${esc(b.title)}</b>${b.author ? `<small>${esc(b.author)}</small>` : ""}</div>`;
   }
 
+  // Kendi sıran: kartları sürükleyerek dizersin (seri kitaplar gibi). Sırası olmayanlar eklenme sırasıyla sona.
+  function ensureOrder() {
+    if (db.items.every((b) => typeof b.order === "number")) return;
+    let n = Math.max(-1, ...db.items.filter((b) => typeof b.order === "number").map((b) => b.order));
+    db.items.filter((b) => typeof b.order !== "number").sort((a, b) => a.at - b.at).forEach((b) => { b.order = ++n; });
+    S.save();
+  }
+  const byOrder = (a, b) => a.order - b.order;
+
   async function render() {
     if (!root) return;
+    ensureOrder();
     const counts = {};
     db.items.forEach((b) => { counts[b.status] = (counts[b.status] || 0) + 1; });
     const list = db.items.filter((b) => (!filter || b.status === filter) && (!q || lower(b.title).includes(q) || lower(b.author).includes(q)))
-      .sort((a, b) => (b.opened || 0) - (a.opened || 0) || b.at - a.at);
+      .sort(byOrder);
     const reading = db.items.filter((b) => b.status === "reading").sort((a, b) => (b.opened || 0) - (a.opened || 0))[0];
     root.innerHTML = `
       ${reading ? `<button class="d-card b-continue" data-read="${reading.id}">
@@ -41,6 +51,7 @@
         <label class="btn-primary b-upload">＋ ${t("bk.addPdf")}<input type="file" accept="application/pdf,.pdf" multiple hidden data-upload /></label>
       </div>
       ${db.items.length > 6 ? `<input class="search" type="search" data-search value="${esc(q)}" placeholder="${t("bk.search")}" />` : ""}
+      ${list.length > 1 ? `<p class="b-draghint">${t("bk.dragHint")}</p>` : ""}
       <div class="b-shelf">
         ${list.length ? list.map((b) => `<button class="b-book" data-open="${b.id}">
           <div class="b-cover">${cover(b)}${b.status === "done" ? `<span class="k-badge done">✓</span>` : b.status === "reading" ? `<span class="k-badge">${t("bk.s.reading")}</span>` : ""}</div>
@@ -60,7 +71,9 @@
     let n = 0;
     for (const f of pdfs) {
       if (el) el.textContent = t("bk.uploading", { n: ++n, total: pdfs.length });
-      const b = { id: K.uid(), title: titleOf(f.name), author: "", rating: 0, status: "want", page: 0, note: "", size: f.size, at: Date.now(), coverPos: { x: 50, y: 50 } };
+      ensureOrder();
+      const b = { id: K.uid(), title: titleOf(f.name), author: "", rating: 0, status: "want", page: 0, note: "", size: f.size, at: Date.now(), coverPos: { x: 50, y: 50 },
+        order: Math.max(-1, ...db.items.map((x) => x.order)) + 1 };
       try { await AureaDB.put("files", fkey(b.id), f); db.items.push(b); S.save(); }
       catch { alert(t("bk.uploadFail", { name: f.name })); }
     }
@@ -167,8 +180,79 @@
     });
   }
 
+  // ---- sürükleyerek sıralama ----
+  // Fare: tutup sürükle. Dokunmatik: kısa basılı tut, sonra sürükle (kaydırma bozulmasın diye).
+  let drag = null, justDragged = false;
+  function startDrag(card, e) {
+    const r = card.getBoundingClientRect();
+    const ghost = card.cloneNode(true);
+    ghost.className = "b-book b-ghost";
+    Object.assign(ghost.style, { width: r.width + "px", left: r.left + "px", top: r.top + "px" });
+    document.body.appendChild(ghost);
+    card.classList.add("b-placeholder");
+    drag.card = card; drag.ghost = ghost; drag.dx = e.clientX - r.left; drag.dy = e.clientY - r.top; drag.on = true;
+    if (navigator.vibrate) try { navigator.vibrate(15); } catch {}
+  }
+  function moveDrag(e) {
+    const { ghost, card } = drag;
+    ghost.style.left = e.clientX - drag.dx + "px";
+    ghost.style.top = e.clientY - drag.dy + "px";
+    ghost.style.display = "none";
+    const over = document.elementFromPoint(e.clientX, e.clientY);
+    ghost.style.display = "";
+    const target = over && over.closest(".b-shelf .b-book");
+    if (target && target !== card) {
+      const tr = target.getBoundingClientRect();
+      const after = e.clientX > tr.left + tr.width / 2;
+      target.parentNode.insertBefore(card, after ? target.nextSibling : target);
+    }
+    // kenara gelince sayfayı kaydır
+    const edge = 70;
+    if (e.clientY < edge) window.scrollBy(0, -12); else if (e.clientY > innerHeight - edge) window.scrollBy(0, 12);
+  }
+  function endDrag() {
+    if (!drag) return;
+    clearTimeout(drag.timer);
+    if (drag.on) {
+      drag.ghost.remove();
+      drag.card.classList.remove("b-placeholder");
+      // Görünen kartların yeni sırası; filtre/arama varsa gizli kitapların yerleri korunur
+      const ids = [...root.querySelectorAll(".b-shelf .b-book")].map((x) => x.dataset.open);
+      const shown = ids.map((id) => db.items.find((b) => b.id === id));
+      const slots = shown.map((b) => b.order).sort((a, b) => a - b);
+      shown.forEach((b, i) => { b.order = slots[i]; });
+      S.save();
+      justDragged = true; setTimeout(() => { justDragged = false; }, 50);
+      render();
+    }
+    drag = null;
+  }
   if (root) {
+    root.addEventListener("pointerdown", (e) => {
+      const card = e.target.closest(".b-shelf .b-book");
+      if (!card || e.button > 0 || root.querySelectorAll(".b-shelf .b-book").length < 2) return;
+      drag = { x: e.clientX, y: e.clientY, touch: e.pointerType !== "mouse", on: false };
+      if (drag.touch) drag.timer = setTimeout(() => { if (drag && !drag.on) startDrag(card, { clientX: drag.x, clientY: drag.y }); }, 350);
+      drag.cardEl = card;
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      if (!drag.on) {
+        const moved = Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
+        if (drag.touch) { if (moved > 10) { clearTimeout(drag.timer); drag = null; } return; } // kaydırıyor
+        if (moved > 6) startDrag(drag.cardEl, e); else return;
+      }
+      e.preventDefault();
+      moveDrag(e);
+    });
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", () => { if (drag && !drag.on) { clearTimeout(drag.timer); drag = null; } else endDrag(); });
+    // dokunmatikte sürüklerken sayfa kaymasın
+    window.addEventListener("touchmove", (e) => { if (drag && drag.on) e.preventDefault(); }, { passive: false });
+    root.addEventListener("contextmenu", (e) => { if (e.target.closest(".b-shelf .b-book")) e.preventDefault(); });
+
     root.addEventListener("click", (e) => {
+      if (justDragged) { e.preventDefault(); e.stopPropagation(); return; }
       const b = e.target.closest("button");
       if (!b) return;
       if (b.dataset.filter != null) { filter = b.dataset.filter; render(); }

@@ -257,3 +257,11 @@
 .f-cgrid { min-width: 1150px; }
 .f-cgrid col.wy-c1 { width: 170px; }
 .f-pad { padding: 4px 14px 14px; }
+/* Kitapları sürükleyerek sıralama */
+.b-draghint { margin: -6px 0 12px; color: var(--muted); font-size: 12px; }
+.b-shelf .b-book { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.b-shelf .b-book img { -webkit-user-drag: none; pointer-events: none; }
+.b-placeholder { opacity: .25; }
+.b-placeholder .b-cover { outline: 2px dashed var(--accent); outline-offset: 3px; }
+.b-ghost { position: fixed; z-index: 1000; pointer-events: none; transform: rotate(-3deg) scale(1.05); filter: drop-shadow(0 16px 24px rgba(0, 0, 0, .35)); transition: transform .12s; }
+body:has(.b-ghost) { cursor: grabbing; }
