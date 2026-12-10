@@ -90,8 +90,7 @@ window.I18N = (() => {
       "d.notesPlaceholder": "Diyetisyeninin mesajını buraya yapıştırabilir ya da kendi notlarını yazabilirsin.",
       "d.addFail": "\"{name}\" eklenemedi.", "d.confirmRemove": "Sil?", "d.notFound": "Dosya bulunamadı.",
       "d.options": "Haftalık seçenekler", "d.optsEmpty": "Diyetisyenin gün gün değil de seçenek seçenek liste verdiyse, öğünlerin seçeneklerini ve haftada kaç kez yenebileceklerini buraya ekleyebilirsin.", "d.optStart": "Seçenekleri ekle", "d.optEdit": "Düzenle", "d.optDone": "Bitti", "d.copyOpts": "Geçen haftanın seçeneklerini kopyala", "d.optsHint": "Gün tablosunda her öğünün altından o gün hangi seçeneği yediğini seç; sayılar kendiliğinden ilerler. Asistana da söyleyebilirsin: \"akşam balık yedim\".", "d.optsEditHint": "Sayı kutusu haftada kaç kez yenebileceği; boş bırakırsan serbest. Diyetisyenin yazısını \"Metinden ekle\"ye yapıştırırsan seçeneklere ben ayırırım.", "d.optName": "Seçenek adı", "d.optDetail": "Ayrıntı: her satıra bir madde (miktarlar, yanındakiler…)", "d.optTimes": "Haftada kaç kez", "d.optFree": "Serbest", "d.optUsed": "{n} kez", "d.optAdd": "+ Seçenek", "d.optPaste": "Metinden ekle", "d.optPastePh": "Diyetisyenin listesinden bu öğünün yazısını buraya yapıştır…", "d.optPasteGo": "Ayır ve ekle", "d.optPick": "Seçenek seç…", "d.fullscreen": "Tam ekran aç",
-      "d.days": ["Cumartesi", "Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma"],
-      "mp.days": ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"],
+      "d.days": ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"],
       "meal.kahvalti": "Kahvaltı", "meal.ara1": "Ara Öğün", "meal.ogle": "Öğle", "meal.ara2": "Ara Öğün",
       "meal.aksam": "Akşam", "meal.gece": "Gece",
 
@@ -200,8 +199,7 @@ window.I18N = (() => {
       "d.notesPlaceholder": "Paste your dietitian's message here or write your own notes.",
       "d.addFail": "Couldn't add \"{name}\".", "d.confirmRemove": "Delete?", "d.notFound": "File not found.",
       "d.options": "Weekly options", "d.optsEmpty": "If your dietitian gives you options instead of a day-by-day plan, add each meal's options here, with how many times a week you can have them.", "d.optStart": "Add options", "d.optEdit": "Edit", "d.optDone": "Done", "d.copyOpts": "Copy last week's options", "d.optsHint": "In the day table, pick which option you had under each meal; the counts update by themselves. You can also tell the assistant: \"I had fish for dinner\".", "d.optsEditHint": "The number is how many times a week; leave it empty for no limit. Paste your dietitian's text into \"Add from text\" and I'll split it into options.", "d.optName": "Option name", "d.optDetail": "Details: one item per line (amounts, sides…)", "d.optTimes": "Times per week", "d.optFree": "No limit", "d.optUsed": "{n}×", "d.optAdd": "+ Option", "d.optPaste": "Add from text", "d.optPastePh": "Paste this meal's part of your dietitian's list here…", "d.optPasteGo": "Split and add", "d.optPick": "Pick an option…", "d.fullscreen": "Open full screen",
-      "d.days": ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-      "mp.days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+      "d.days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
       "meal.kahvalti": "Breakfast", "meal.ara1": "Snack", "meal.ogle": "Lunch", "meal.ara2": "Snack",
       "meal.aksam": "Dinner", "meal.gece": "Late snack",
 

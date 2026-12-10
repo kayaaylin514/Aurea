@@ -33,7 +33,7 @@
 
   function table(w, tb) {
     const todayKey = keyOf(new Date());
-    const days = t("mp.days");
+    const days = t("d.days");
     return `
       <section class="d-card">
         <div class="d-head"><h3>${t("mp." + tb)}</h3></div>

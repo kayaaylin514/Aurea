@@ -9,10 +9,7 @@
   const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-  // Diyetisyen görüşmesi cuma günü: hafta cumartesi başlar, cuma biter (0 = Cumartesi … 6 = Cuma)
-  const dayIdx = (d) => (d.getDay() + 1) % 7;
-  const weekStartOf = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return addDays(x, -dayIdx(x)); };
-  const STAR = [1, 3, 5]; // Pazar, Salı, Perşembe
+  const mondayOf = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return addDays(x, -((x.getDay() + 6) % 7)); };
 
   let db = load();
   let migrated = false;
@@ -20,36 +17,31 @@
   Object.values(db.weeks || {}).forEach((w) => Object.values((w && w.options) || {}).forEach((list) => (list || []).forEach((o) => {
     if (o.detail && !o.detail.includes("\n") && detailItems(o.detail).length > 1) { o.detail = detailItems(o.detail).join("\n"); migrated = true; }
   })));
-  // Eski kayıtlar pazartesi başlayan haftalardaydı: her günü gerçek tarihine göre yeni (cumartesi) haftasına taşı.
-  // Haftalık seçenekler, notlar ve dosyalar o haftanın çoğunu (Pzt–Cuma) içeren yeni haftaya gider.
-  if (db.start !== "sat") {
+  // Kısa süre hafta cumartesi başladı (db.start = "sat"); o kayıtları tarihlerine göre pazartesi haftalarına geri taşı
+  if (db.start === "sat") {
     const old = db.weeks || {}, nw = {};
     const blank = () => ({ days: {}, notes: "", files: [] });
     const parse = (k) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
     Object.entries(old).forEach(([k, w]) => {
       if (!w) return;
-      const nk = keyOf(weekStartOf(parse(k)));
-      const t = (nw[nk] = nw[nk] || blank());
-      if (w.options) t.options = w.options;
-      if (w.notes) t.notes = t.notes ? t.notes + "\n" + w.notes : w.notes;
-      t.files = (t.files || []).concat(w.files || []);
+      const nk = keyOf(mondayOf(addDays(parse(k), 2))); // haftanın çoğu (Pzt–Cuma) bu pazartesi haftasında
+      const x = (nw[nk] = nw[nk] || blank());
+      if (w.options) x.options = w.options;
+      if (w.notes) x.notes = x.notes ? x.notes + "\n" + w.notes : w.notes;
+      x.files = (x.files || []).concat(w.files || []);
     });
     Object.entries(old).forEach(([k, w]) => {
       Object.entries((w && w.days) || {}).forEach(([i, day]) => {
         if (!day) return;
         const date = addDays(parse(k), +i);
-        const nk = keyOf(weekStartOf(date));
-        const t = (nw[nk] = nw[nk] || blank());
-        const d = { ...day };
-        // Seçimler başka haftanın seçeneklerine bağlıysa düşür
-        if (d.picks) Object.keys(d.picks).forEach((m) => { if (!((t.options || {})[m] || []).some((o) => o.id === d.picks[m])) delete d.picks[m]; });
-        t.days[dayIdx(date)] = d;
+        const x = (nw[keyOf(mondayOf(date))] = nw[keyOf(mondayOf(date))] || blank());
+        x.days[(date.getDay() + 6) % 7] = day;
       });
     });
-    db.weeks = nw; db.start = "sat"; migrated = true;
+    db.weeks = nw; delete db.start; migrated = true;
   }
   if (migrated) save();
-  let week = weekStartOf(new Date());
+  let week = mondayOf(new Date());
   const fileURLs = new Map(); // dosya id -> görüntülenebilir adres
 
   function load() {
@@ -225,7 +217,7 @@
   function render() {
     const w = getWeek();
     const todayKey = keyOf(new Date());
-    const isThisWeek = keyOf(week) === keyOf(weekStartOf(new Date()));
+    const isThisWeek = keyOf(week) === keyOf(mondayOf(new Date()));
     const prevWeek = db.weeks[keyOf(addDays(week, -7))];
     const days = t("d.days");
 
@@ -251,7 +243,7 @@
             const day = (w.days && w.days[i]) || {};
             return `
               <div class="d-day ${isToday ? "today" : ""}">
-                <div class="d-dayhead"><b>${name}${STAR.includes(i) ? ` <span class="mp-star" aria-label="${t("mp.star")}" title="${t("mp.star")}">★</span>` : ""}</b><span>${date.toLocaleDateString(I18N.locale(), { day: "numeric", month: "short" })}${isToday ? ` · ${t("d.today")}` : ""}</span></div>
+                <div class="d-dayhead"><b>${name}${[1, 3, 6].includes(i) ? ` <span class="mp-star" aria-label="${t("mp.star")}" title="${t("mp.star")}">★</span>` : ""}</b><span>${date.toLocaleDateString(I18N.locale(), { day: "numeric", month: "short" })}${isToday ? ` · ${t("d.today")}` : ""}</span></div>
                 ${MEALS.map((k) => `
                   <div class="d-meal">
                     <span>${t("meal." + k)}</span>
@@ -371,7 +363,7 @@
     const btn = e.target.closest("button");
     if (!btn) return;
     if (btn.dataset.week !== undefined) {
-      week = btn.dataset.week === "0" ? weekStartOf(new Date()) : addDays(week, 7 * +btn.dataset.week);
+      week = btn.dataset.week === "0" ? mondayOf(new Date()) : addDays(week, 7 * +btn.dataset.week);
       render();
     } else if ("copyPrev" in btn.dataset) {
       const prev = db.weeks[keyOf(addDays(week, -7))];
@@ -460,14 +452,14 @@
   const dayRef = (dateKey, create) => {
     const [y, m, d] = dateKey.split("-").map(Number);
     const date = new Date(y, m - 1, d);
-    const wk = keyOf(weekStartOf(date)), i = dayIdx(date);
+    const wk = keyOf(mondayOf(date)), i = (date.getDay() + 6) % 7;
     if (create && !db.weeks[wk]) db.weeks[wk] = { days: {}, notes: "", files: [] };
     const w = db.weeks[wk];
     if (!w) return null;
     if (create) w.days[i] = w.days[i] || {};
     return (w.days || {})[i] || null;
   };
-  const weekOf = (dateKey) => { const [y, m, d] = dateKey.split("-").map(Number); return db.weeks[keyOf(weekStartOf(new Date(y, m - 1, d)))]; };
+  const weekOf = (dateKey) => { const [y, m, d] = dateKey.split("-").map(Number); return db.weeks[keyOf(mondayOf(new Date(y, m - 1, d)))]; };
   // Asistan için: ekranda gösterilen haftanın seçenekleri (Diyet sayfasında başka hafta açıksa o hafta)
   const optFind = (meal, id) => ((getWeek(true).options || {})[meal] || []).find((o) => o.id === id);
   function showOpts() {
