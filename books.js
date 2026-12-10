@@ -72,7 +72,9 @@
       <div class="detail-bar"><div class="detail-tools"><button class="bubble-btn" data-edit aria-label="${t("edit")}">✎</button>
         <button class="bubble-btn del" data-del aria-label="${t("delete")}">✕</button></div><button class="close-x" data-close aria-label="${t("close")}">✕</button></div>
       <div class="b-detail">
-        <div class="b-cover big">${cover(b)}</div>
+        <label class="b-cover big b-coverpick" title="${t(K.url(ckey(b.id)) ? "bk.changeCover" : "bk.addCover")}">${cover(b)}
+          <span class="b-coverhint">📷 ${t(K.url(ckey(b.id)) ? "bk.changeCover" : "bk.addCover")}</span>
+          <input type="file" accept="image/*" hidden data-cover /></label>
         <div class="b-info">
           <h3>${esc(b.title)}</h3>${b.author ? `<p class="b-author">${esc(b.author)}</p>` : ""}
           <div class="stars rate b-rate">${starsHTML(b.rating, true)}</div>
@@ -89,6 +91,17 @@
     sh.querySelector("[data-close]").onclick = K.close;
     sh.querySelector("[data-edit]").onclick = () => form(b);
     sh.querySelector("[data-read]").onclick = () => read(b);
+    // Kapağa dokun → fotoğraf seç → hemen kaydedilir, rafta da görünür
+    sh.querySelector("[data-cover]").addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const box = sh.querySelector(".b-coverpick");
+      box.classList.add("busy");
+      try {
+        await K.putBlob("photos", ckey(b.id), await shrinkImage(f, 1000));
+        b.coverPos = { x: 50, y: 50 }; S.save(); render(); detail(b);
+      } catch { box.classList.remove("busy"); alert(t("bk.coverFail")); }
+    });
     sh.querySelector(".b-rate").addEventListener("click", (e) => { const s = e.target.closest("[data-star]"); if (!s) return; b.rating = +s.dataset.star === b.rating ? 0 : +s.dataset.star; S.save(); render(); sh.querySelector(".b-rate").innerHTML = starsHTML(b.rating, true); });
     sh.querySelector(".b-status").addEventListener("click", (e) => { const s = e.target.closest("[data-status]"); if (!s) return; b.status = s.dataset.status; S.save(); render(); sh.querySelectorAll("[data-status]").forEach((x) => x.classList.toggle("on", x === s)); });
     sh.querySelector("[data-page]").addEventListener("change", (e) => { b.page = Math.max(0, Math.round(+e.target.value || 0)); S.save(); render(); });
