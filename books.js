@@ -34,7 +34,7 @@
     ensureOrder();
     const counts = {};
     db.items.forEach((b) => { counts[b.status] = (counts[b.status] || 0) + 1; });
-    const list = db.items.filter((b) => (!filter || b.status === filter) && (!q || lower(b.title).includes(q) || lower(b.author).includes(q)))
+    const list = db.items.filter((b) => (!filter || (filter === "fav" ? b.fav : b.status === filter)) && (!q || lower(b.title).includes(q) || lower(b.author).includes(q)))
       .sort(byOrder);
     const reading = db.items.filter((b) => b.status === "reading").sort((a, b) => (b.opened || 0) - (a.opened || 0))[0];
     root.innerHTML = `
@@ -46,6 +46,7 @@
         <div class="k-seg">
           <button class="${!filter ? "on" : ""}" data-filter="">${t("bk.all")} <span>${db.items.length}</span></button>
           ${STATUS.map((s) => `<button class="${filter === s ? "on" : ""}" data-filter="${s}">${t("bk.s." + s)} <span>${counts[s] || 0}</span></button>`).join("")}
+          <button class="${filter === "fav" ? "on" : ""}" data-filter="fav">♥ ${t("bk.fav")} <span>${db.items.filter((b) => b.fav).length}</span></button>
         </div>
         <span class="k-total b-usage"></span>
         <label class="btn-primary b-upload">＋ ${t("bk.addPdf")}<input type="file" accept="application/pdf,.pdf" multiple hidden data-upload /></label>
@@ -54,10 +55,10 @@
       ${list.length > 1 ? `<p class="b-draghint">${t("bk.dragHint")}</p>` : ""}
       <div class="b-shelf">
         ${list.length ? list.map((b) => `<button class="b-book" data-open="${b.id}">
-          <div class="b-cover">${cover(b)}${b.status === "done" ? `<span class="k-badge done">✓</span>` : b.status === "reading" ? `<span class="k-badge">${t("bk.s.reading")}</span>` : ""}</div>
+          <div class="b-cover">${cover(b)}${b.fav ? `<span class="b-favbadge" aria-label="${t("bk.fav")}">♥</span>` : ""}${b.status === "done" ? `<span class="k-badge done">✓</span>` : b.status === "reading" ? `<span class="k-badge">${t("bk.s.reading")}</span>` : ""}</div>
           <b>${esc(b.title)}</b>${b.author ? `<small>${esc(b.author)}</small>` : ""}
           ${b.rating ? `<div class="stars small">${starsHTML(b.rating)}</div>` : ""}
-        </button>`).join("") : `<div class="empty" style="grid-column:1/-1"><p>${t(db.items.length ? "bk.noneFilter" : "bk.empty")}</p></div>`}
+        </button>`).join("") : `<div class="empty" style="grid-column:1/-1"><p>${t(!db.items.length ? "bk.empty" : filter === "fav" ? "bk.noneFav" : "bk.noneFilter")}</p></div>`}
       </div>`;
     if (navigator.storage && navigator.storage.estimate && db.items.length) {
       try { const e = await navigator.storage.estimate(); const el = root.querySelector(".b-usage"); if (el && e.usage) el.textContent = t("bk.usage", { n: mb(e.usage) }); } catch {}
@@ -91,6 +92,7 @@
         <div class="b-info">
           <h3>${esc(b.title)}</h3>${b.author ? `<p class="b-author">${esc(b.author)}</p>` : ""}
           <div class="stars rate b-rate">${starsHTML(b.rating, true)}</div>
+          <button class="m-favbtn b-favbtn ${b.fav ? "on" : ""}" data-bfav>${b.fav ? "♥ " + t("bk.favOn") : "♡ " + t("bk.favOff")}</button>
           <div class="f-chips b-status">${STATUS.map((s) => `<button class="${b.status === s ? "on" : ""}" data-status="${s}">${t("bk.s." + s)}</button>`).join("")}</div>
           <label class="b-page"><span>${t("bk.page")}</span><input type="number" min="0" inputmode="numeric" value="${b.page || ""}" placeholder="–" data-page /></label>
           <p class="w-left">${b.size ? mb(b.size) + " · PDF" : ""}</p>
@@ -116,6 +118,11 @@
       } catch { box.classList.remove("busy"); alert(t("bk.coverFail")); }
     });
     sh.querySelector(".b-rate").addEventListener("click", (e) => { const s = e.target.closest("[data-star]"); if (!s) return; b.rating = +s.dataset.star === b.rating ? 0 : +s.dataset.star; S.save(); render(); sh.querySelector(".b-rate").innerHTML = starsHTML(b.rating, true); });
+    sh.querySelector("[data-bfav]").onclick = (e) => {
+      b.fav = !b.fav; S.save(); render();
+      e.currentTarget.classList.toggle("on", b.fav);
+      e.currentTarget.textContent = b.fav ? "♥ " + t("bk.favOn") : "♡ " + t("bk.favOff");
+    };
     sh.querySelector(".b-status").addEventListener("click", (e) => { const s = e.target.closest("[data-status]"); if (!s) return; b.status = s.dataset.status; S.save(); render(); sh.querySelectorAll("[data-status]").forEach((x) => x.classList.toggle("on", x === s)); });
     sh.querySelector("[data-page]").addEventListener("change", (e) => { b.page = Math.max(0, Math.round(+e.target.value || 0)); S.save(); render(); });
     let tm; sh.querySelector("[data-note]").addEventListener("input", (e) => { clearTimeout(tm); tm = setTimeout(() => { b.note = e.target.value; S.save(); }, 400); });

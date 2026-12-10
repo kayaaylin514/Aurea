@@ -265,3 +265,7 @@
 .b-placeholder .b-cover { outline: 2px dashed var(--accent); outline-offset: 3px; }
 .b-ghost { position: fixed; z-index: 1000; pointer-events: none; transform: rotate(-3deg) scale(1.05); filter: drop-shadow(0 16px 24px rgba(0, 0, 0, .35)); transition: transform .12s; }
 body:has(.b-ghost) { cursor: grabbing; }
+/* Favori kitaplar */
+.b-favbadge { position: absolute; bottom: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px;
+  background: var(--surface); color: var(--accent); box-shadow: var(--shadow); }
+.b-favbtn { margin-top: 0; }
