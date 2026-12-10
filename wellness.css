@@ -1,5 +1,5 @@
 /* Wellness Tracker — PDF'teki düzen, bordo tonlarında */
-#view-habits, #view-weight {
+#view-habits, #view-weight, #view-finance {
   --w-head: #e6c3cd;
   --w-sub: #f8ebef;
   --w-bg: #ffffff;
@@ -132,7 +132,7 @@
 .wy-link:hover { color: var(--w-acc); }
 
 /* Dark theme */
-:root[data-theme="dark"] #view-habits, :root[data-theme="dark"] #view-weight {
+:root[data-theme="dark"] #view-habits, :root[data-theme="dark"] #view-weight, :root[data-theme="dark"] #view-finance {
   --w-head: #5c122a;
   --w-sub: #1c1c1c;
   --w-bg: #121212;

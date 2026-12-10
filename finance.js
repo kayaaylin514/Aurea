@@ -12,6 +12,7 @@
   const ICON = { market: "🛒", yemek: "🍽️", fatura: "💡", kira: "🏠", ulasim: "🚌", giyim: "👗", saglik: "💊", bakim: "💄", eglence: "🎬", abonelik: "📺", hediye: "🎁", egitim: "📚", ev: "🛋️", diger: "•" };
   const TYPES = ["exp", "inc", "save", "use"];
   let month = new Date(); month = new Date(month.getFullYear(), month.getMonth(), 1);
+  let mode = "month"; // "month" | "year" (Kilo sayfasındaki gibi: üstte aylar, en sonda yıllık tablo)
   const m$ = (n) => K.money(n, db.cur);
   const catLabel = (c) => t("fin.cat." + c);
 
@@ -31,8 +32,96 @@
     return x;
   }
 
+  // Kilo sayfasındaki ay seçici: yıl okları, 12 ay yan yana, en sonda "★ Yıllık"
+  function monthbar() {
+    const Y = month.getFullYear(), M = month.getMonth();
+    return `
+      <div class="w-monthbar f-monthbar">
+        <div class="w-year">
+          <button data-fyear="-1" aria-label="${t("w.prevYear")}">‹</button>
+          <b>${Y}</b>
+          <button data-fyear="1" aria-label="${t("w.nextYear")}">›</button>
+        </div>
+        <div class="w-chips">
+          ${t("monthsShort").map((name, i) => `<button class="w-chip ${mode === "month" && i === M ? "on" : ""} ${inMonth(`${Y}-${K.pad(i + 1)}`).length ? "has" : ""}" data-fmonth="${i}">${name}</button>`).join("")}
+          <button class="w-chip w-chip-year ${mode === "year" ? "on" : ""}" data-fyearview>${t("w.yearChip", { y: Y })}</button>
+        </div>
+        <button class="btn-primary f-addbtn" data-new>＋ ${t("fin.add")}</button>
+      </div>`;
+  }
+
+  // Ay renkleri (Kilo sayfasıyla aynı bordo geçişi)
+  function monthColors() {
+    const dark = document.documentElement.dataset.theme === "dark";
+    const base = dark ? [18, 18, 18] : [255, 255, 255];
+    return Array.from({ length: 12 }, (_, i) => {
+      const k = i / 11, from = dark ? [142, 46, 74] : [214, 158, 175], to = dark ? [58, 10, 28] : [92, 18, 42];
+      const c = from.map((v, j) => Math.round(v + (to[j] - v) * k));
+      return c.map((v, j) => Math.round(v + (base[j] - v) * (dark ? 0.8 : 0.86)));
+    }).map((c) => `rgb(${c})`);
+  }
+
+  function renderYear() {
+    const Y = month.getFullYear();
+    const months = Array.from({ length: 12 }, (_, m) => { const l = inMonth(`${Y}-${K.pad(m + 1)}`); const ss = sums(l); return { m, l, ...ss, net: ss.save - ss.use, left: ss.inc - ss.exp - (ss.save - ss.use) }; });
+    const yl = months.flatMap((x) => x.l), ys = sums(yl);
+    const yNet = ys.save - ys.use, yLeft = ys.inc - ys.exp - yNet;
+    const active = months.filter((x) => x.l.length);
+    const avg = (k) => (active.length ? active.reduce((a, x) => a + x[k], 0) / active.length : 0);
+    const tint = monthColors();
+    const cell = (v, cls = "") => `<td class="${cls}">${v ? m$(v) : ""}</td>`;
+    const mLink = (i) => `<td class="wy-first"><button class="wy-link" data-fmonth="${i}">${t("months")[i]}</button></td>`;
+    // kategoriler × aylar
+    const catYear = {};
+    yl.filter((x) => x.type === "exp").forEach((x) => { catYear[x.cat] = (catYear[x.cat] || 0) + x.amount; });
+    const usedCats = CATS.filter((c) => catYear[c]).sort((a, b) => catYear[b] - catYear[a]);
+    const catMonth = (c, m) => months[m].l.filter((x) => x.type === "exp" && x.cat === c).reduce((a, x) => a + x.amount, 0);
+
+    root.innerHTML = `
+      ${monthbar()}
+      <div class="f-sum">
+        <div class="f-tile inc"><small>${t("fin.yInc", { y: Y })}</small><b>${m$(ys.inc)}</b></div>
+        <div class="f-tile exp"><small>${t("fin.yExp", { y: Y })}</small><b>${m$(ys.exp)}</b></div>
+        <div class="f-tile save"><small>${t("fin.ySaved", { y: Y })}</small><b>${m$(yNet)}</b></div>
+        <div class="f-tile left ${yLeft < 0 ? "neg" : ""}"><small>${t("fin.yLeft", { y: Y })}</small><b>${m$(yLeft)}</b></div>
+      </div>
+
+      <section class="w-card f-ycard">
+        <div class="w-head wy-left">${t("fin.yTable", { y: Y })}</div>
+        <div class="w-scroll">
+          <table class="wy-table f-ytable">
+            <thead><tr><th class="wy-first">${t("w.month")}</th><th>${t("fin.inc")}</th><th>${t("fin.exp")}</th><th>${t("fin.saved")}</th><th>${t("fin.left")}</th>${db.budget ? `<th>${t("fin.vsBudget")}</th>` : ""}</tr></thead>
+            <tbody>
+              ${months.map((x, i) => `<tr style="background:${tint[i]}">${mLink(i)}${cell(x.inc)}${cell(x.exp)}${cell(x.net)}
+                <td class="${x.left < 0 ? "neg" : ""}">${x.l.length ? m$(x.left) : ""}</td>
+                ${db.budget ? `<td class="${x.exp > db.budget ? "neg" : ""}">${x.l.length ? (x.exp > db.budget ? "−" : "+") + m$(Math.abs(db.budget - x.exp)) : ""}</td>` : ""}</tr>`).join("")}
+            </tbody>
+            <tfoot>
+              <tr><td class="wy-first">${t("w.yearTotal")}</td>${cell(ys.inc)}${cell(ys.exp)}${cell(yNet)}<td class="${yLeft < 0 ? "neg" : ""}">${yl.length ? m$(yLeft) : ""}</td>${db.budget ? "<td></td>" : ""}</tr>
+              <tr class="f-avg"><td class="wy-first">${t("fin.monthlyAvg")}</td>${cell(avg("inc"))}${cell(avg("exp"))}${cell(avg("net"))}<td>${active.length ? m$(avg("left")) : ""}</td>${db.budget ? "<td></td>" : ""}</tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <section class="w-card f-ycard">
+        <div class="w-head wy-left">${t("fin.yCats", { y: Y })}</div>
+        ${usedCats.length ? `<div class="w-scroll">
+          <table class="wy-table wy-grid f-cgrid">
+            <colgroup><col class="wy-c1" />${months.map(() => "<col />").join("")}<col class="wy-cy" /></colgroup>
+            <thead><tr><th class="wy-first">${t("fin.cat")}</th>${t("monthsShort").map((n, i) => `<th style="background:${tint[i]}">${n}</th>`).join("")}<th>${t("fin.yearCol")}</th></tr></thead>
+            <tbody>
+              ${usedCats.map((c) => `<tr><td class="wy-first">${ICON[c]} ${esc(catLabel(c))}</td>${months.map((_, m) => { const v = catMonth(c, m); return `<td>${v ? m$(v) : ""}</td>`; }).join("")}<td class="wy-year">${m$(catYear[c])}</td></tr>`).join("")}
+            </tbody>
+            <tfoot><tr><td class="wy-first">${t("fin.exp")}</td>${months.map((x) => `<td>${x.exp ? m$(x.exp) : ""}</td>`).join("")}<td class="wy-year">${m$(ys.exp)}</td></tr></tfoot>
+          </table>
+        </div>` : `<p class="w-empty f-pad">${t("fin.noExpYear")}</p>`}
+      </section>`;
+  }
+
   function render() {
     if (!root) return;
+    if (mode === "year") return renderYear();
     const mk = K.monthKey(month), now = new Date();
     const list = inMonth(mk).sort((a, b) => b.date.localeCompare(a.date) || 0);
     const s = sums(list);
@@ -52,13 +141,8 @@
     const dateText = (k) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(I18N.locale(), { weekday: "long", day: "numeric", month: "long" }); };
 
     root.innerHTML = `
-      <div class="d-weekbar">
-        <button class="d-arrow" data-month="-1" aria-label="${t("fin.prev")}">‹</button>
-        <div class="d-weeklabel"><small>${t("fin.month")}</small><b class="cap">${month.toLocaleDateString(I18N.locale(), { month: "long", year: "numeric" })}</b></div>
-        <button class="d-arrow" data-month="1" aria-label="${t("fin.next")}">›</button>
-        ${isThis ? "" : `<button class="btn-ghost d-today" data-month="0">${t("fin.thisMonth")}</button>`}
-        <button class="btn-primary f-addbtn" data-new>＋ ${t("fin.add")}</button>
-      </div>
+      ${monthbar()}
+      <h3 class="f-monthtitle"><span class="cap">${month.toLocaleDateString(I18N.locale(), { month: "long", year: "numeric" })}</span>${isThis ? ` <small>· ${t("fin.thisMonth")}</small>` : ""}</h3>
 
       <div class="f-sum">
         <div class="f-tile inc"><small>${t("fin.inc")}</small><b>${m$(s.inc)}</b></div>
@@ -152,7 +236,9 @@
     root.addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (!b) return;
-      if (b.dataset.month != null) { const n = +b.dataset.month; month = n === 0 ? new Date(new Date().getFullYear(), new Date().getMonth(), 1) : new Date(month.getFullYear(), month.getMonth() + n, 1); render(); }
+      if (b.dataset.fmonth != null) { mode = "month"; month = new Date(month.getFullYear(), +b.dataset.fmonth, 1); render(); }
+      else if (b.dataset.fyear != null) { month = new Date(month.getFullYear() + +b.dataset.fyear, month.getMonth(), 1); render(); }
+      else if (b.dataset.fyearview != null) { mode = "year"; render(); }
       else if (b.dataset.new != null) form(null);
       else if (b.dataset.edit) form(db.items.find((x) => x.id === b.dataset.edit));
     });

@@ -243,3 +243,17 @@
 .b-coverpick:has(.b-gen) .b-coverhint { opacity: 1; }
 @media (hover: none) { .b-coverhint { opacity: 1; } }
 .b-coverpick.busy { opacity: .5; pointer-events: none; }
+/* Giderler: Kilo sayfası gibi ay seçici + yıllık tablo */
+.f-monthbar .f-addbtn { margin-left: 0; }
+.f-monthbar .w-chip { cursor: pointer; position: relative; }
+.f-monthbar .w-chip.has:not(.on)::after { content: ""; position: absolute; top: 3px; right: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--w-acc); }
+.f-monthtitle { font-family: "Cormorant Garamond", serif; font-size: 26px; margin: 0 0 12px; color: var(--ink); font-weight: 600; }
+.f-monthtitle small { font-family: Inter, sans-serif; font-size: 13px; color: var(--accent); font-weight: 600; }
+.f-ycard { margin-bottom: 16px; }
+.f-ytable { font-size: 13px; }
+.f-ytable td.neg, .f-cgrid td.neg { color: var(--accent); font-weight: 600; }
+.f-ytable tfoot tr.f-avg td { font-weight: 500; color: var(--w-muted); background: var(--w-bg); }
+.f-cgrid th { color: var(--w-ink); }
+.f-cgrid { min-width: 1150px; }
+.f-cgrid col.wy-c1 { width: 170px; }
+.f-pad { padding: 4px 14px 14px; }
