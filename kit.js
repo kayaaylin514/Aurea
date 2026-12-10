@@ -1,0 +1,124 @@
+// ---------- Aurea ortak araçlar ----------
+// Wishlist, Moda, Kitaplık ve Giderler sayfalarının paylaştığı küçük yardımcılar:
+// kimlik üretme, fotoğraf/dosya deposu (IndexedDB), açılır pencere, fotoğraf seçip sürükleyerek konumlandırma,
+// para biçimi ve iki dokunuşla silme.
+window.AureaKit = (() => {
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+  const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const pad = (n) => String(n).padStart(2, "0");
+  const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const monthKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+
+  function store(key, fallback) {
+    let data = fallback;
+    try { const d = JSON.parse(localStorage.getItem(key)); if (d && typeof d === "object") data = Object.assign(fallback, d); } catch {}
+    return { data, save() { try { localStorage.setItem(key, JSON.stringify(data)); } catch {} } };
+  }
+
+  // ---- dosyalar (IndexedDB) ----
+  const urls = new Map();
+  function setURL(key, blob) {
+    if (urls.has(key)) URL.revokeObjectURL(urls.get(key));
+    if (blob) urls.set(key, URL.createObjectURL(blob)); else urls.delete(key);
+  }
+  const url = (key) => urls.get(key) || "";
+  async function putBlob(st, key, blob) { await AureaDB.put(st, key, blob); setURL(key, blob); }
+  async function getBlob(st, key) { return AureaDB.get(st, key); }
+  async function delBlob(st, key) { await AureaDB.del(st, key); setURL(key, null); }
+  // Bir sayfanın tüm fotoğraflarını yükler ("wish:", "cloth:" gibi önekle)
+  async function loadPhotos(prefix) {
+    for (const [k, b] of await AureaDB.all("photos")) if (String(k).startsWith(prefix) && !urls.has(k)) setURL(k, b);
+  }
+  // Tarayıcı yer açmak için dosyaları silmesin diye kalıcı depolama iste
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+
+  // ---- açılır pencere ----
+  const sheet = document.createElement("dialog");
+  sheet.className = "sheet kit-sheet";
+  document.body.appendChild(sheet);
+  sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });
+  sheet.addEventListener("close", () => { sheet.innerHTML = ""; sheet.className = "sheet kit-sheet"; });
+  function open(html, cls = "") {
+    sheet.className = "sheet kit-sheet " + cls;
+    sheet.innerHTML = html;
+    if (!sheet.open) sheet.showModal();
+    sheet.scrollTop = 0;
+    return sheet;
+  }
+  const close = () => sheet.open && sheet.close();
+
+  // ---- fotoğraf alanı: seç, sürükleyerek konumlandır, kaldır ----
+  // el içine çizer; get() → { blob (yeni seçildiyse), removed, pos }
+  function photoField(el, { src = "", pos = { x: 50, y: 50 }, ratio = "4 / 3", label = "" } = {}) {
+    let cur = { x: pos.x ?? 50, y: pos.y ?? 50 }, blob = null, removed = false, shown = src;
+    el.classList.add("kit-photo");
+    const draw = () => {
+      el.innerHTML = `
+        <label class="kit-photo-box" style="aspect-ratio:${ratio}">
+          ${shown ? `<img src="${esc(shown)}" alt="" draggable="false" style="object-position:${cur.x}% ${cur.y}%" />`
+            : `<span class="kit-photo-ph"><b>＋</b><small>${esc(label || t("kit.addPhoto"))}</small></span>`}
+          <input type="file" accept="image/*" hidden />
+        </label>
+        ${shown ? `<div class="kit-photo-bar"><small>${t("kit.dragPhoto")}</small><button type="button" class="btn-ghost" data-kit-remove>${t("kit.removePhoto")}</button>
+          <button type="button" class="btn-ghost" data-kit-change>${t("kit.changePhoto")}</button></div>` : ""}`;
+    };
+    draw();
+    let drag = null;
+    el.addEventListener("click", (e) => {
+      if (e.target.closest("[data-kit-remove]")) { blob = null; removed = true; shown = ""; draw(); return; }
+      if (e.target.closest("[data-kit-change]")) { el.querySelector("input[type=file]").click(); return; }
+      if (shown && e.target.closest(".kit-photo-box") && e.target.tagName !== "INPUT") e.preventDefault();
+    });
+    el.addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      el.querySelector(".kit-photo-box").innerHTML = `<span class="kit-photo-ph"><small>${t("kit.preparing")}</small></span>`;
+      try { blob = await shrinkImage(f); removed = false; cur = { x: 50, y: 50 }; shown = URL.createObjectURL(blob); }
+      catch { blob = null; }
+      draw();
+    });
+    el.addEventListener("pointerdown", (e) => {
+      const img = el.querySelector(".kit-photo-box img");
+      if (!img || !img.naturalWidth || !e.target.closest(".kit-photo-box")) return;
+      e.preventDefault();
+      const box = img.parentElement, cw = box.clientWidth, ch = box.clientHeight;
+      const sc = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
+      drag = { img, sx: e.clientX, sy: e.clientY, x: cur.x, y: cur.y, ox: img.naturalWidth * sc - cw, oy: img.naturalHeight * sc - ch };
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const clamp = (v) => Math.round(Math.min(100, Math.max(0, v)));
+      if (drag.ox > 0) cur.x = clamp(drag.x - ((e.clientX - drag.sx) / drag.ox) * 100);
+      if (drag.oy > 0) cur.y = clamp(drag.y - ((e.clientY - drag.sy) / drag.oy) * 100);
+      drag.img.style.objectPosition = `${cur.x}% ${cur.y}%`;
+    });
+    ["pointerup", "pointercancel"].forEach((ev) => el.addEventListener(ev, () => { drag = null; }));
+    return { get: () => ({ blob, removed, pos: { ...cur } }) };
+  }
+
+  // Formdan seçilen fotoğrafı kaydet / kaldır
+  async function applyPhoto(key, ph) {
+    if (ph.blob) await putBlob("photos", key, ph.blob);
+    else if (ph.removed) await delBlob("photos", key);
+  }
+
+  // ---- para ----
+  const CURRENCIES = ["TRY", "EUR", "USD", "GBP"];
+  function money(n, cur = "TRY") {
+    const v = Number(n) || 0;
+    try { return new Intl.NumberFormat(I18N.locale(), { style: "currency", currency: cur, maximumFractionDigits: v % 1 ? 2 : 0, minimumFractionDigits: v % 1 ? 2 : 0 }).format(v); }
+    catch { return `${v} ${cur}`; }
+  }
+  const num = (v) => { const n = parseFloat(String(v).replace(/\s/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".")); return isFinite(n) ? n : 0; };
+
+  // ---- iki dokunuşla silme ----
+  function confirmDel(btn, run) {
+    if (btn.dataset.sure) { run(); return; }
+    btn.dataset.sure = "1"; btn.classList.add("confirm");
+    const old = btn.innerHTML; btn.textContent = t("kit.sure");
+    setTimeout(() => { if (btn.isConnected) { delete btn.dataset.sure; btn.classList.remove("confirm"); btn.innerHTML = old; } }, 4000);
+  }
+
+  return { uid, esc, pad, keyOf, monthKey, store, url, putBlob, getBlob, delBlob, loadPhotos, applyPhoto, open, close, sheet, photoField, money, num, CURRENCIES, confirmDel };
+})();

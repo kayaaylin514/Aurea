@@ -451,6 +451,8 @@
   const PAGES = [
     ["home", /ana sayfa|anasayfa|home/], ["recipes", /tarif|recipe/], ["diet", /diyet|diet/], ["workout", /spor sayfa|spor bolum|antrenman sayfa|workout/],
     ["mealprep", /meal ?prep/], ["habits", /aliskanlik|habit/], ["weight", /kilo sayfa|kilo bolum|kilo takib|weight/], ["water", /su sayfa|su bolum|water/],
+    ["finance", /giderler|harcamalar|gider sayfa|birikim sayfa|butce|expenses|finance|budget/], ["wishlist", /wish ?list|istek listesi|dilek listesi|alisveris listesi/],
+    ["fashion", /moda|gardirop|kombinler|dolabim|wardrobe|fashion|outfits/], ["books", /kitaplik|kitaplar|library|my books/],
     ["ideas", /eklenebilecek|ideas/],
   ];
 
@@ -578,6 +580,25 @@
     if (G.AureaRecipes && G.AureaRecipes.get) { const r = recipeQA(s); if (r) return r; }
     // Açık tarifte malzeme işaretleme: "soğanları ekledim", "salçayı ve kıymayı koydum" → işaretlenir, üstü çizilir
     if (G.AureaRecipes && G.AureaRecipes.checkIng && G.AureaRecipes.current()) { const r = ingCheckIntent(s); if (r) return r; }
+    // Giderler: "markete 250 lira harcadım", "kenara 1000 lira attım", "bu ay ne kadar harcadım", "ne kadar biriktirdim"
+    if (G.AureaFinance) { const r = financeIntent(s); if (r) return r; }
+    // Wishlist ve kitaplık: "wishlist'imde ne var", "Simyacı kitabını aç"
+    if (G.AureaWishlist && /(wish ?list|istek listesi)/.test(s) && /(ne var|neler var|toplam|kaç|ne kadar|what|how much|total)/.test(s)) {
+      const l = G.AureaWishlist.list().filter((x) => !x.bought);
+      if (!l.length) return { reply: T("ai.r.wlEmpty") };
+      const tt = G.AureaWishlist.total();
+      const sum = Object.entries(tt).map(([c, v]) => (c === "TRY" ? `${v.toLocaleString(en() ? "en-GB" : "tr-TR", { maximumFractionDigits: 2 })} lira` : AureaKit.money(v, c))).join(" + ") || "–";
+      return { reply: T("ai.r.wlTotal", { n: l.length, sum }) + " " + joinList(l.slice(0, 10).map((x) => N(x.name))) + "." };
+    }
+    if (G.AureaBooks && /(kitab\S*|book)/.test(s) && /(aç|oku|open|read|devam)/.test(s) && !/(kitaplığ|kitaplık|library)/.test(s)) {
+      const q = s.replace(/(?:^|\s)(kitab\S*|book|aç\S*|oku\S*|open|read|the|devam et|devam|edelim|lütfen|please|bana|şu)(?=$|\s)/g, " ").trim();
+      const books = G.AureaBooks.list();
+      const hit = q ? best(q, books, (b) => b.title + " " + (b.author || "")) || books.find((b) => fold(b.title).includes(fold(q))) : null;
+      if (!hit) return { reply: T("ai.r.bkNone") };
+      G.location.hash = "books";
+      setTimeout(() => G.AureaBooks.open(hit.id), 300);
+      return { reply: T("ai.r.bkOpen", { title: N(hit.title) }) };
+    }
     // Su takibi: "bir bardak su içtim", "500 ml su içtim", "bugün ne kadar su içtim", "su hedefimi 2,5 litre yap"
     if (G.AureaWater) { const r = waterIntent(s); if (r) return r; }
     // Tarifi düzenleme: (tarif açıkken) "değişiklik yap", "düzenle" · "mantı tarifini düzenle"
@@ -1892,6 +1913,7 @@
   }
   function waterIntent(s) {
     if (!/(?:^|\s)(su|suyu|suyumu|sudan|water)(?=$|\s)/.test(s)) return null;
+    if (/(lira|tl|₺|euro|dolar|fatura|bill|faturası)/.test(s)) return null; // "su faturası" bir gider
     const W = G.AureaWater, L = (ml) => (ml >= 1000 ? `${N(String(+(ml / 1000).toFixed(2)).replace(".", en() ? "." : ","))} ${en() ? "liters" : "litre"}` : `${ml} ml`);
     const today = () => W.today();
     // hedef
@@ -1919,6 +1941,77 @@
     if (total == null) return { reply: T("ai.r.wHow") };
     const goal = today().goal;
     return { reply: total >= goal ? T("ai.r.wAddedDone", { ml: L(ml), total: L(total) }) : T("ai.r.wAdded", { ml: L(ml), total: L(total), left: L(goal - total) }) };
+  }
+
+  // ---------- giderler ----------
+  const CUR_RE = /(?:^|\s|\d)(lira\S*|tl|₺|türk lirası|euro\S*|avro\S*|€|dolar\S*|dollars?|\$|usd|sterlin\S*|pounds?|£|bucks)(?=$|\s|[.,!?])/;
+  const FIN_CAT = [["market", /(market|migros|bim|a101|şok|carrefour|manav|kasap|fırın|ekmek|alışveriş|grocer)/], ["yemek", /(kahve|yemek|restoran|cafe|kafe|starbucks|döner|pizza|burger|tatlıcı|sipariş|yemeksepeti|getir|coffee|lunch|dinner|food)/],
+    ["fatura", /(fatura|elektrik|doğalgaz|internet|telefon|aidat|bill)/], ["kira", /(kira|rent)/], ["ulasim", /(taksi|uber|otobüs|metro|benzin|akaryakıt|yol|bilet|ulaşım|istanbulkart|taxi|bus|fuel)/],
+    ["giyim", /(kıyafet|elbise|ayakkabı|zara|mango|giyim|pantolon|kazak|çanta|clothes|shoes)/], ["saglik", /(eczane|ilaç|doktor|hastane|diş|vitamin|pharmacy|doctor)/],
+    ["bakim", /(kuaför|makyaj|kozmetik|cilt|bakım|sephora|gratis|watsons|manikür|epilasyon|parfüm|skincare|makeup)/], ["eglence", /(sinema|konser|eğlence|bar|oyun|tiyatro|cinema|concert)/],
+    ["abonelik", /(netflix|spotify|abonelik|youtube|icloud|disney|prime|subscription)/], ["hediye", /(hediye|gift)/], ["egitim", /(kurs|eğitim|okul|kitap|course|book)/], ["ev", /(ev için|mobilya|ikea|dekorasyon|temizlik|home)/]];
+  const BIG = { bir: 1, iki: 2, "üç": 3, "dört": 4, "beş": 5, "altı": 6, yedi: 7, sekiz: 8, dokuz: 9, on: 10, yirmi: 20, otuz: 30, "kırk": 40, elli: 50, "altmış": 60, "yetmiş": 70, seksen: 80, doksan: 90 };
+  function moneyAmount(s) {
+    let m = s.match(/(\d[\d.,]*)\s*(bin|k)?(?=\s|$|[₺$€£a-zçğıöşü])/);
+    if (m) {
+      let v = m[1].replace(/[.,]$/, "");
+      v = /[.,]\d{1,2}$/.test(v) ? v.replace(/[.,](?=\d{3})/g, "").replace(",", ".") : v.replace(/[.,]/g, "");
+      let n = parseFloat(v);
+      if (m[2]) n *= 1000;
+      return n > 0 ? n : null;
+    }
+    // yazıyla: "iki bin beş yüz", "yüz elli"
+    let total = 0, cur = 0, any = false;
+    for (const w of s.split(/\s+/)) {
+      if (BIG[w] !== undefined) { cur += BIG[w]; any = true; }
+      else if (w === "yüz") { cur = (cur || 1) * 100; any = true; }
+      else if (w === "bin") { total += (cur || 1) * 1000; cur = 0; any = true; }
+      else if (any) break;
+    }
+    total += cur;
+    return any && total > 0 ? total : null;
+  }
+  function financeIntent(s) {
+    const F = G.AureaFinance;
+    const hasCur = CUR_RE.test(s);
+    // sorgular
+    if (/(ne kadar|kaç|how much|toplam)/.test(s) && !hasCur) {
+      if (/(biriktir|birikim|kenara|saved|savings)/.test(s)) {
+        const tot = F.saved(), goal = F.goal();
+        return { reply: T("ai.r.finSaved", { total: F.money(tot) }) + (goal > tot ? " " + T("ai.r.finGoal", { goal: F.money(goal), left: F.money(goal - tot) }) : "") };
+      }
+      if (/(harca|gider|spent|spend)/.test(s)) {
+        const m = F.month();
+        if (!m.exp && !m.save) return { reply: T("ai.r.finNone") };
+        return { reply: T("ai.r.finMonth", { exp: F.money(m.exp), save: F.money(m.save - m.use) }) + (m.top[0] ? " " + T("ai.r.finTop", { cat: m.top[0].label.toLocaleLowerCase(en() ? "en" : "tr"), v: F.money(m.top[0].v) }) : "") };
+      }
+      return null;
+    }
+    let type = null;
+    if (/(birikimden|birikimimden|from (my )?savings)/.test(s) && /(çektim|kullandım|aldım|harcadım|took|used)/.test(s)) type = "use";
+    else if (/(kenara|biriktirdim|birikime|birikimime|kumbara|set aside|put aside|saved|savings)/.test(s)) type = "save";
+    else if (/(maaş|gelir|kazandım|yattı|ödeme aldım|harçlık|income|salary|earned|got paid)/.test(s)) type = "inc";
+    else if (/(harcadım|harcadık|ödedim|ödedik|verdim|aldım|tuttu|gitti|masraf|gider|spent|paid|bought|cost)/.test(s)) type = "exp";
+    if (!type || (!hasCur && !/(harcadım|ödedim|kenara|biriktirdim|maaş|spent|paid)/.test(s))) return null;
+    const amount = moneyAmount(s);
+    if (!amount) return { reply: T("ai.r.finHow") };
+    const cat = type === "exp" ? ((FIN_CAT.find(([, re]) => re.test(s)) || ["diger"])[0]) : "";
+    // not: para ve fiil dışındaki kelimeler ("markete", "kahveye")
+    const note = cap(s.replace(/\d[\d.,]*\s*(bin|k)?/g, " ").replace(CUR_RE, " ").replace(/(?:^|\s)(harcadım|harcadık|ödedim|ödedik|verdim|aldım|tuttu|gitti|kenara|attım|koydum|biriktirdim|birikime|birikimden|çektim|kullandım|maaşım|maaş|yattı|gelir|ekle|kaydet|bugün|lira|tl|için|bir|i|spent|paid|on|at|for|set|aside|saved|got|my|the|aurea)(?=$|\s)/g, " ").replace(/\s+/g, " ").trim());
+    // "markete" → "Market", "taksiye" → "Taksi", "su faturasına" → "Su faturası"; sayı kelimeleri atılır
+    const allCat = (w) => FIN_CAT.some(([, re]) => re.test(w));
+    const clean = note.split(" ").filter((w) => BIG[lower(w)] === undefined && !/^(yüz|bin)$/i.test(w)).map((w) => {
+      const lw = lower(w);
+      for (const re of [/(?:y|n)[ae]$/, /[ae]$/]) { const st = lw.replace(re, ""); if (st !== lw && st.length >= 3 && (allCat(st) || (re.source.startsWith("(?:y|n)") && /s[ıiuü]$/.test(st)))) return w.slice(0, st.length); }
+      return w;
+    }).join(" ").trim();
+    const x = F.add({ type, amount, cat, note: clean.length > 1 && clean.length < 40 ? cap(clean) : "" });
+    if (!x) return { reply: T("ai.r.finHow") };
+    const m = F.month();
+    const amt = F.money(amount);
+    if (type === "exp") return { reply: T("ai.r.finExp", { amount: amt, cat: F.cats().find((c) => c.c === cat).label.toLocaleLowerCase(en() ? "en" : "tr"), total: F.money(m.exp) }) };
+    if (type === "inc") return { reply: T("ai.r.finInc", { amount: amt, total: F.money(m.inc) }) };
+    return { reply: T(type === "save" ? "ai.r.finSave" : "ai.r.finUse", { amount: amt, total: F.money(F.saved()) }) };
   }
 
   // ---------- malzemeye göre tarif filtresi ----------

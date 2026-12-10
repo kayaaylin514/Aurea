@@ -37,10 +37,10 @@ Durum: [ ] bekliyor · [x] yapıldı
 
 ## Gelecek listesi (10 Aralık 2026)
 - [x] Su takibi
-- [ ] Giderler ve birikim: ay ay giderler, kenara atılan para, birikim özeti
-- [ ] Wishlist: fotoğraflı kartlar (konumlanabilir), fiyat, bir ya da birden çok satın alma linki
-- [ ] Moda: kıyafet fotoğrafları, kombinler, neyin yakıştığına dair notlar
-- [ ] Kitaplık: PDF kitap yükleme, uygulama içinde okuma, puanlama, kapak fotoğrafı
+- [x] Giderler ve birikim: ay ay giderler, kenara atılan para, birikim özeti
+- [x] Wishlist: fotoğraflı kartlar (konumlanabilir), fiyat, bir ya da birden çok satın alma linki
+- [x] Moda: kıyafet fotoğrafları, kombinler, neyin yakıştığına dair notlar
+- [x] Kitaplık: PDF kitap yükleme, uygulama içinde okuma, puanlama, kapak fotoğrafı
 
 ## Senkron (Supabase)
 - Project URL: https://inycpqqpolxhuhbnzggm.supabase.co
