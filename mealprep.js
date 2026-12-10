@@ -1,9 +1,12 @@
 // ---------- Meal Prep ----------
-// Her hafta için iki tablo: üstte pişirilecekler, altta haftalık plan. Her gün sadece öğle ve akşam yemeği var.
+// Her hafta için haftalık plan: her gün öğle ve akşam yemeği (hafta sonu sadece akşam).
+// Yıldızlı günler (Salı, Perşembe, Pazar) hazırlık günleri.
 (() => {
   const KEY = "aurea.mealprep";
   const MEALS = ["ogle", "aksam"];
-  const TABLES = ["cook", "plan"];
+  const TABLES = ["plan"];
+  const NO_LUNCH = [5, 6]; // Cumartesi, Pazar: öğle yok
+  const STAR = [1, 3, 6]; // Salı, Perşembe, Pazar
   const root = document.getElementById("mealprep-root");
   if (!root) return;
   const pad = (n) => String(n).padStart(2, "0");
@@ -41,8 +44,8 @@
             const day = (w[tb] && w[tb][i]) || {};
             return `
               <div class="d-day ${isToday ? "today" : ""}">
-                <div class="d-dayhead"><b>${name}</b><span>${date.toLocaleDateString(I18N.locale(), { day: "numeric", month: "short" })}${isToday ? ` · ${t("d.today")}` : ""}</span></div>
-                ${MEALS.map((k) => `
+                <div class="d-dayhead"><b>${name}${STAR.includes(i) ? ` <span class="mp-star" aria-label="${t("mp.star")}" title="${t("mp.star")}">★</span>` : ""}</b><span>${date.toLocaleDateString(I18N.locale(), { day: "numeric", month: "short" })}${isToday ? ` · ${t("d.today")}` : ""}</span></div>
+                ${MEALS.filter((k) => !(k === "ogle" && NO_LUNCH.includes(i))).map((k) => `
                   <div class="d-meal">
                     <span>${t("mp.meal." + k)}</span>
                     <div class="d-mealin"><textarea rows="1" data-tb="${tb}" data-day="${i}" data-meal="${k}" placeholder="–" aria-label="${name} ${t("mp.meal." + k)}">${esc(day[k] || "")}</textarea></div>
