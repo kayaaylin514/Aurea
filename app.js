@@ -358,7 +358,6 @@ function renderRecipes() {
             ${r.time ? `<span>⏱ ${t("r.minShort", { n: r.time })}</span>` : ""}
             ${r.servings ? `<span>🍽 ${t("r.serves", { n: r.servings })}</span>` : ""}
           </div>
-          ${(r.tags || []).length ? `<div class="card-tags">${r.tags.map((t) => `<span>${esc(tagLabel(t))}</span>`).join("")}</div>` : ""}
         </div>
       </button>`).join("")
     : `<div class="empty" style="grid-column:1/-1"><span class="empty-icon">🍽️</span><p>${activeTag ? esc(t("r.noneTag", { tag: tagLabel(activeTag) })) : t("r.none")}</p></div>`);
