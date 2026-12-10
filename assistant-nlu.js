@@ -580,14 +580,14 @@
     if (G.AureaRecipes && G.AureaRecipes.get) { const r = recipeQA(s); if (r) return r; }
     // Açık tarifte malzeme işaretleme: "soğanları ekledim", "salçayı ve kıymayı koydum" → işaretlenir, üstü çizilir
     if (G.AureaRecipes && G.AureaRecipes.checkIng && G.AureaRecipes.current()) { const r = ingCheckIntent(s); if (r) return r; }
-    // Giderler: "markete 250 lira harcadım", "kenara 1000 lira attım", "bu ay ne kadar harcadım", "ne kadar biriktirdim"
+    // Giderler: "markete 25 euro harcadım", "kenara 100 euro attım", "bu ay ne kadar harcadım", "ne kadar biriktirdim"
     if (G.AureaFinance) { const r = financeIntent(s); if (r) return r; }
     // Wishlist ve kitaplık: "wishlist'imde ne var", "Simyacı kitabını aç"
     if (G.AureaWishlist && /(wish ?list|istek listesi)/.test(s) && /(ne var|neler var|toplam|kaç|ne kadar|what|how much|total)/.test(s)) {
       const l = G.AureaWishlist.list().filter((x) => !x.bought);
       if (!l.length) return { reply: T("ai.r.wlEmpty") };
       const tt = G.AureaWishlist.total();
-      const sum = Object.entries(tt).map(([c, v]) => (c === "TRY" ? `${v.toLocaleString(en() ? "en-GB" : "tr-TR", { maximumFractionDigits: 2 })} lira` : AureaKit.money(v, c))).join(" + ") || "–";
+      const sum = Object.entries(tt).map(([c, v]) => (c === "TRY" || c === "EUR" ? `${v.toLocaleString(en() ? "en-GB" : "tr-TR", { maximumFractionDigits: 2 })} ${c === "EUR" ? "euro" : "lira"}` : AureaKit.money(v, c))).join(" + ") || "–";
       return { reply: T("ai.r.wlTotal", { n: l.length, sum }) + " " + joinList(l.slice(0, 10).map((x) => N(x.name))) + "." };
     }
     if (G.AureaBooks && /(kitab\S*|book)/.test(s) && /(aç|oku|open|read|devam)/.test(s) && !/(kitaplığ|kitaplık|library)/.test(s)) {

@@ -104,8 +104,8 @@ window.AureaKit = (() => {
   }
 
   // ---- para ----
-  const CURRENCIES = ["TRY", "EUR", "USD", "GBP"];
-  function money(n, cur = "TRY") {
+  const CURRENCIES = ["EUR", "TRY", "USD", "GBP"];
+  function money(n, cur = "EUR") {
     const v = Number(n) || 0;
     try { return new Intl.NumberFormat(I18N.locale(), { style: "currency", currency: cur, maximumFractionDigits: v % 1 ? 2 : 0, minimumFractionDigits: v % 1 ? 2 : 0 }).format(v); }
     catch { return `${v} ${cur}`; }

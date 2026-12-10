@@ -4,8 +4,10 @@
 (() => {
   const K = AureaKit, esc = K.esc;
   const root = document.getElementById("finance-root");
-  const S = K.store("aurea.finance", { cur: "TRY", goal: 0, budget: 0, items: [] });
+  const S = K.store("aurea.finance", { cur: "EUR", goal: 0, budget: 0, items: [] });
   const db = S.data;
+  // Para birimi euro (ilk sürümde lira kalmışsa bir kez euroya çevrilir)
+  if (!db.curSet) { db.cur = "EUR"; db.curSet = true; S.save(); }
   const CATS = ["market", "yemek", "fatura", "kira", "ulasim", "giyim", "saglik", "bakim", "eglence", "abonelik", "hediye", "egitim", "ev", "diger"];
   const ICON = { market: "🛒", yemek: "🍽️", fatura: "💡", kira: "🏠", ulasim: "🚌", giyim: "👗", saglik: "💊", bakim: "💄", eglence: "🎬", abonelik: "📺", hediye: "🎁", egitim: "📚", ev: "🛋️", diger: "•" };
   const TYPES = ["exp", "inc", "save", "use"];
@@ -167,8 +169,8 @@
   window.AureaFinance = {
     add,
     cats: () => CATS.map((c) => ({ c, label: catLabel(c) })),
-    // Asistanın sesli okuması için: "₺250" yerine "250 lira"
-    money: (n) => db.cur === "TRY" ? `${(Number(n) || 0).toLocaleString(I18N.locale(), { maximumFractionDigits: 2, minimumFractionDigits: (Number(n) || 0) % 1 ? 2 : 0 })} lira` : m$(n),
+    // Asistanın sesli okuması için: "€250" yerine "250 euro"
+    money: (n) => db.cur === "TRY" || db.cur === "EUR" ? `${(Number(n) || 0).toLocaleString(I18N.locale(), { maximumFractionDigits: 2, minimumFractionDigits: (Number(n) || 0) % 1 ? 2 : 0 })} ${db.cur === "EUR" ? (I18N.lang === "en" ? "euros" : "euro") : "lira"}` : m$(n),
     month: (d = new Date()) => { const l = inMonth(K.monthKey(d)); const s = sums(l); const byCat = {}; l.filter((x) => x.type === "exp").forEach((x) => { byCat[x.cat] = (byCat[x.cat] || 0) + x.amount; });
       return { ...s, top: Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([c, v]) => ({ label: catLabel(c), v })) }; },
     saved: savedTotal,

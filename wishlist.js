@@ -18,7 +18,7 @@
     const list = (filter === "want" ? want : filter === "bought" ? bought : db.items).slice().sort((a, b) => (b.prio || 1) - (a.prio || 1) || b.at - a.at);
     // para birimlerine göre toplam
     const totals = {};
-    want.forEach((x) => { if (x.price) totals[x.cur || "TRY"] = (totals[x.cur || "TRY"] || 0) + x.price; });
+    want.forEach((x) => { if (x.price) totals[x.cur || "EUR"] = (totals[x.cur || "EUR"] || 0) + x.price; });
     root.innerHTML = `
       <div class="k-toolbar">
         <div class="k-seg">${["want", "bought", "all"].map((f) => `<button class="${filter === f ? "on" : ""}" data-filter="${f}">${t("wl.f." + f)} <span>${f === "want" ? want.length : f === "bought" ? bought.length : db.items.length}</span></button>`).join("")}</div>
@@ -65,7 +65,7 @@
 
   function form(x) {
     const isNew = !x;
-    x = x || { name: "", price: 0, cur: "TRY", links: [""], note: "", prio: 2 };
+    x = x || { name: "", price: 0, cur: "EUR", links: [""], note: "", prio: 2 };
     const links = (x.links && x.links.length ? x.links : [""]);
     const sh = K.open(`
       <form class="kit-form">
@@ -74,7 +74,7 @@
         <label><span>${t("wl.name")}</span><input name="name" required value="${esc(x.name)}" autocomplete="off" /></label>
         <div class="row">
           <label class="grow"><span>${t("wl.price")}</span><input name="price" inputmode="decimal" value="${x.price || ""}" autocomplete="off" /></label>
-          <label><span>${t("fin.currency")}</span><select name="cur">${K.CURRENCIES.map((c) => `<option ${c === (x.cur || "TRY") ? "selected" : ""}>${c}</option>`).join("")}</select></label>
+          <label><span>${t("fin.currency")}</span><select name="cur">${K.CURRENCIES.map((c) => `<option ${c === (x.cur || "EUR") ? "selected" : ""}>${c}</option>`).join("")}</select></label>
         </div>
         <div><span class="field-label">${t("wl.prio")}</span>
           <div class="f-chips">${[1, 2, 3].map((p) => `<label><input type="radio" name="prio" value="${p}" ${p === (x.prio || 2) ? "checked" : ""} /><span>${t("wl.p" + p)}</span></label>`).join("")}</div></div>
@@ -121,8 +121,8 @@
   }
   window.AureaWishlist = {
     list: () => db.items.map((x) => ({ ...x })),
-    total: () => { const tt = {}; db.items.filter((x) => !x.bought && x.price).forEach((x) => { tt[x.cur || "TRY"] = (tt[x.cur || "TRY"] || 0) + x.price; }); return tt; },
-    add(name, price) { const item = { id: K.uid(), at: Date.now(), bought: false, name, price: price || 0, cur: "TRY", links: [], note: "", prio: 2, photoPos: { x: 50, y: 50 } }; db.items.push(item); S.save(); render(); return item; },
+    total: () => { const tt = {}; db.items.filter((x) => !x.bought && x.price).forEach((x) => { tt[x.cur || "EUR"] = (tt[x.cur || "EUR"] || 0) + x.price; }); return tt; },
+    add(name, price) { const item = { id: K.uid(), at: Date.now(), bought: false, name, price: price || 0, cur: "EUR", links: [], note: "", prio: 2, photoPos: { x: 50, y: 50 } }; db.items.push(item); S.save(); render(); return item; },
     setBought(id, on) { const x = db.items.find((y) => y.id === id); if (!x) return false; x.bought = on; S.save(); render(); return true; },
   };
   window.renderWishlist = render;
