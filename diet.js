@@ -220,7 +220,7 @@
             const day = (w.days && w.days[i]) || {};
             return `
               <div class="d-day ${isToday ? "today" : ""}">
-                <div class="d-dayhead"><b>${name}</b><span>${date.toLocaleDateString(I18N.locale(), { day: "numeric", month: "short" })}${isToday ? ` · ${t("d.today")}` : ""}</span></div>
+                <div class="d-dayhead"><b>${name}${[1, 3, 6].includes(i) ? ` <span class="mp-star" aria-label="${t("mp.star")}" title="${t("mp.star")}">★</span>` : ""}</b><span>${date.toLocaleDateString(I18N.locale(), { day: "numeric", month: "short" })}${isToday ? ` · ${t("d.today")}` : ""}</span></div>
                 ${MEALS.map((k) => `
                   <div class="d-meal">
                     <span>${t("meal." + k)}</span>
