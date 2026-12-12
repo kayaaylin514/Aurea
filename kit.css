@@ -288,3 +288,20 @@ body:has(.b-ghost) { cursor: grabbing; }
 .m-idealink small { color: var(--muted); font-size: 12px; }
 .m-llabel { flex: 0 0 38%; min-width: 0; }
 .m-formhint { margin: -4px 0 0; font-size: 12.5px; }
+
+/* Wishlist etiketleri (sadece üstte) */
+.wl-tags { margin: -6px 0 14px; }
+.wl-tagedit { border-style: dashed !important; color: var(--accent) !important; }
+.wl-tagedit.on { background: var(--accent) !important; color: #fff !important; border-style: solid !important; }
+.wl-tagpanel { padding: 14px; }
+.wl-taglist { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.wl-tagrow { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 10px; padding: 4px 6px 4px 10px; }
+.wl-tagrow input { flex: 1; min-width: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; padding: 4px 0; }
+.wl-tagrow input:focus { outline: none; }
+.wl-tagrow:focus-within { border-color: var(--accent); }
+.wl-tagn { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.wl-tagrow .tag-x { position: static; flex-shrink: 0; }
+.wl-tagrow .tag-x.confirm { width: auto; padding: 0 8px; border-radius: 999px; font-size: 11px; }
+.wl-tagadd { display: flex; gap: 8px; margin-bottom: 8px; }
+.wl-tagadd input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--bg); color: inherit; border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 14px; }
+.wl-tagadd input:focus { outline: none; border-color: var(--accent); }

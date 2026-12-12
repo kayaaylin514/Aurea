@@ -1,13 +1,17 @@
 // ---------- Wishlist ----------
 // Tarif kartları gibi fotoğraflı kartlar: ürün adı, fiyat, satın alma linkleri, not, öncelik; "Aldım" ile işaretlenir.
-// localStorage "aurea.wishlist": { items: [{ id, name, price, cur, links: [url], note, prio (1-3), bought, photoPos, at }] }
+// localStorage "aurea.wishlist": { items: [{ id, name, price, cur, links: [url], note, prio (1-3), bought, tags: [tagId], photoPos, at }],
+//   tags: [{ id, name }] }  Etiketler sadece üstteki filtrede görünür, kartlarda görünmez.
 // Fotoğraflar IndexedDB "photos" deposunda "wish:<id>" anahtarıyla.
 (() => {
   const K = AureaKit, esc = K.esc;
   const root = document.getElementById("wishlist-root");
   const S = K.store("aurea.wishlist", { items: [] });
   const db = S.data;
+  if (!db.tags) { db.tags = t("wl.defTags").map((name) => ({ id: K.uid(), name })); S.save(); }
   let filter = "want"; // want | bought | all
+  let tagF = "", editTags = false;
+  const tagName = (id) => (db.tags.find((g) => g.id === id) || {}).name;
   const pkey = (id) => "wish:" + id;
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
   const fixURL = (u) => { u = u.trim(); if (!u) return ""; return /^https?:\/\//i.test(u) ? u : "https://" + u; };
@@ -15,7 +19,9 @@
   function render() {
     if (!root) return;
     const want = db.items.filter((x) => !x.bought), bought = db.items.filter((x) => x.bought);
-    const list = (filter === "want" ? want : filter === "bought" ? bought : db.items).slice().sort((a, b) => (b.prio || 1) - (a.prio || 1) || b.at - a.at);
+    const base = filter === "want" ? want : filter === "bought" ? bought : db.items;
+    if (tagF && !db.tags.some((g) => g.id === tagF)) tagF = "";
+    const list = base.filter((x) => !tagF || (x.tags || []).includes(tagF)).slice().sort((a, b) => (b.prio || 1) - (a.prio || 1) || b.at - a.at);
     // para birimlerine göre toplam
     const totals = {};
     want.forEach((x) => { if (x.price) totals[x.cur || "EUR"] = (totals[x.cur || "EUR"] || 0) + x.price; });
@@ -25,6 +31,16 @@
         <span class="k-total">${Object.keys(totals).length ? t("wl.total", { n: Object.entries(totals).map(([c, v]) => K.money(v, c)).join(" + ") }) : ""}</span>
         <button class="btn-primary" data-new>＋ ${t("wl.add")}</button>
       </div>
+      <div class="f-chips m-filter wl-tags">
+        <button class="${tagF ? "" : "on"}" data-tagf="">${t("wl.allTags")} <span>${base.length}</span></button>
+        ${db.tags.map((g) => { const n = base.filter((x) => (x.tags || []).includes(g.id)).length; return `<button class="${tagF === g.id ? "on" : ""}" data-tagf="${g.id}">${esc(g.name)} <span>${n}</span></button>`; }).join("")}
+        <button class="wl-tagedit ${editTags ? "on" : ""}" data-edittags>✎ ${t("wl.editTags")}</button>
+      </div>
+      ${editTags ? `<section class="d-card wl-tagpanel">
+        <div class="wl-taglist">${db.tags.map((g) => `<div class="wl-tagrow"><input data-tagname="${g.id}" value="${esc(g.name)}" aria-label="${t("wl.tagName")}" /><span class="wl-tagn">${db.items.filter((x) => (x.tags || []).includes(g.id)).length}</span><button class="tag-x" data-tagdel="${g.id}" aria-label="${t("delete")}">✕</button></div>`).join("")}</div>
+        <form class="wl-tagadd" data-tagadd><input name="tag" placeholder="${t("wl.newTagPh")}" autocomplete="off" /><button class="btn-primary" type="submit">＋ ${t("wl.addTag")}</button></form>
+        <p class="w-left">${t("wl.tagsHint")}</p>
+      </section>` : ""}
       <div class="cards k-cards">
         ${list.length ? list.map((x) => `
           <button class="card k-card ${x.bought ? "bought" : ""}" data-open="${x.id}">
@@ -35,7 +51,7 @@
               <div class="card-meta">${x.price ? `<span class="k-price">${K.money(x.price, x.cur)}</span>` : ""}${(x.links || []).length ? `<span>🔗 ${x.links.length > 1 ? t("wl.nLinks", { n: x.links.length }) : esc(host(x.links[0]))}</span>` : ""}</div>
             </div>
           </button>`).join("")
-        : `<div class="empty" style="grid-column:1/-1"><p>${t(filter === "bought" ? "wl.emptyBought" : "wl.empty")}</p></div>`}
+        : `<div class="empty" style="grid-column:1/-1"><p>${t(tagF && base.length ? "wl.emptyTag" : filter === "bought" ? "wl.emptyBought" : "wl.empty")}</p></div>`}
       </div>`;
   }
 
@@ -47,7 +63,7 @@
         <button class="close-x" data-close aria-label="${t("close")}">✕</button></div>
       ${src ? `<img class="detail-photo" src="${src}" alt="" style="object-position:${pos.x}% ${pos.y}%" />` : ""}
       <div class="detail-head ${src ? "has-photo" : ""}">
-        ${x.prio ? `<div class="detail-tags"><span>${t("wl.p" + x.prio)}</span></div>` : ""}
+        ${x.prio || (x.tags || []).length ? `<div class="detail-tags">${x.prio ? `<span>${t("wl.p" + x.prio)}</span>` : ""}${(x.tags || []).map(tagName).filter(Boolean).map((n) => `<span>${esc(n)}</span>`).join("")}</div>` : ""}
         <h3>${esc(x.name)}</h3>
         ${x.price ? `<p class="k-bigprice">${K.money(x.price, x.cur)}</p>` : ""}
       </div>
@@ -65,7 +81,7 @@
 
   function form(x) {
     const isNew = !x;
-    x = x || { name: "", price: 0, cur: "EUR", links: [""], note: "", prio: 2 };
+    x = x || { name: "", price: 0, cur: "EUR", links: [""], note: "", prio: 2, tags: tagF ? [tagF] : [] };
     const links = (x.links && x.links.length ? x.links : [""]);
     const sh = K.open(`
       <form class="kit-form">
@@ -78,6 +94,8 @@
         </div>
         <div><span class="field-label">${t("wl.prio")}</span>
           <div class="f-chips">${[1, 2, 3].map((p) => `<label><input type="radio" name="prio" value="${p}" ${p === (x.prio || 2) ? "checked" : ""} /><span>${t("wl.p" + p)}</span></label>`).join("")}</div></div>
+        ${db.tags.length ? `<div><span class="field-label">${t("wl.tags")}</span>
+          <div class="f-chips">${db.tags.map((g) => `<label><input type="checkbox" name="tag" value="${g.id}" ${(x.tags || []).includes(g.id) ? "checked" : ""} /><span>${esc(g.name)}</span></label>`).join("")}</div></div>` : ""}
         <div class="k-linkfield"><span class="field-label">${t("wl.links")}</span>
           <div class="k-linklist">${links.map((u) => `<div class="k-linkrow"><input name="link" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://…" value="${esc(u)}" autocomplete="off" /><button type="button" class="tag-x" data-rmlink aria-label="${t("delete")}">✕</button></div>`).join("")}</div>
           <button type="button" class="btn-ghost k-addlink" data-addlink>＋ ${t("wl.addLink")}</button></div>
@@ -100,7 +118,8 @@
       e.preventDefault();
       const el = f.elements;
       const d = { name: el.name.value.trim(), price: K.num(el.price.value), cur: el.cur.value, prio: +el.prio.value || 2, note: el.note.value.trim(),
-        links: [...f.querySelectorAll("input[name=link]")].map((i) => fixURL(i.value)).filter(Boolean), photoPos: ph.get().pos };
+        links: [...f.querySelectorAll("input[name=link]")].map((i) => fixURL(i.value)).filter(Boolean), photoPos: ph.get().pos,
+        tags: [...f.querySelectorAll("input[name=tag]:checked")].map((i) => i.value) };
       if (!d.name) return;
       let item = x;
       if (isNew) { item = { id: K.uid(), at: Date.now(), bought: false, ...d }; db.items.push(item); }
@@ -115,8 +134,35 @@
       const b = e.target.closest("button");
       if (!b) return;
       if (b.dataset.filter) { filter = b.dataset.filter; render(); }
+      else if (b.dataset.tagf != null) { tagF = b.dataset.tagf; render(); }
+      else if (b.dataset.edittags != null) { editTags = !editTags; render(); }
+      else if (b.dataset.tagdel) {
+        const id = b.dataset.tagdel;
+        K.confirmDel(b, () => {
+          db.tags = db.tags.filter((g) => g.id !== id);
+          db.items.forEach((x) => { if (x.tags) x.tags = x.tags.filter((i) => i !== id); });
+          S.save(); render();
+        });
+      }
       else if (b.dataset.new != null) form(null);
       else if (b.dataset.open) detail(db.items.find((x) => x.id === b.dataset.open));
+    });
+    // Etiket adını değiştirme (yazdıkça kaydedilir, filtre düğmeleri çıkınca güncellenir)
+    root.addEventListener("input", (e) => {
+      const id = e.target.dataset.tagname;
+      if (!id) return;
+      const g = db.tags.find((x) => x.id === id);
+      if (g && e.target.value.trim()) { g.name = e.target.value.trim(); S.save(); }
+    });
+    root.addEventListener("change", (e) => { if (e.target.dataset.tagname) render(); });
+    root.addEventListener("submit", (e) => {
+      if (!e.target.matches("[data-tagadd]")) return;
+      e.preventDefault();
+      const name = e.target.elements.tag.value.trim();
+      if (!name) return;
+      if (!db.tags.some((g) => g.name.toLocaleLowerCase() === name.toLocaleLowerCase())) { db.tags.push({ id: K.uid(), name }); S.save(); }
+      render();
+      const inp = root.querySelector("[data-tagadd] input"); if (inp) inp.focus();
     });
   }
   window.AureaWishlist = {
