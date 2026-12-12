@@ -1,7 +1,10 @@
 // ---------- Wishlist ----------
 // Tarif kartları gibi fotoğraflı kartlar: ürün adı, fiyat, satın alma linkleri, not, öncelik; "Aldım" ile işaretlenir.
 // localStorage "aurea.wishlist": { items: [{ id, name, price, cur, links: [url], note, prio (1-3), bought, tags: [tagId], photoPos, at }],
-//   tags: [{ id, name }] }  Etiketler sadece üstteki filtrede görünür, kartlarda görünmez.
+//   tags: [{ id, name }], fashionTags: [tagId] }  Etiketler sadece üstteki filtrede görünür, kartlarda görünmez.
+// Moda sayfasındaki "Alınabilir" listesi de bu ürünleri kullanır (tek kayıt, iki yerde görünür):
+//   inFashion: Moda > Alınabilir'de görünsün mü (yoksa moda etiketlerinden biri varsa evet),
+//   inWishlist: Wishlist'te görünsün mü (yoksa evet). cat ve clothId alanları Moda'dan gelir.
 // Fotoğraflar IndexedDB "photos" deposunda "wish:<id>" anahtarıyla.
 (() => {
   const K = AureaKit, esc = K.esc;
@@ -9,6 +12,16 @@
   const S = K.store("aurea.wishlist", { items: [] });
   const db = S.data;
   if (!db.tags) { db.tags = t("wl.defTags").map((name) => ({ id: K.uid(), name })); S.save(); }
+  // Moda etiketleri: bu etiketlerden biri olan ürünler kendiliğinden Moda > Alınabilir'e de düşer
+  if (!db.fashionTags) {
+    const names = [...I18N.tl("tr", "wl.defFashion"), ...I18N.tl("en", "wl.defFashion")].map((n) => n.toLocaleLowerCase("tr"));
+    db.fashionTags = db.tags.filter((g) => names.includes(g.name.toLocaleLowerCase("tr"))).map((g) => g.id);
+    S.save();
+  }
+  const isFashionTag = (id) => db.fashionTags.includes(id);
+  const hasFashionTag = (tags) => (tags || []).some(isFashionTag);
+  const inFashion = (x) => (x.inFashion != null ? x.inFashion : hasFashionTag(x.tags));
+  const inWish = (x) => x.inWishlist !== false;
   let filter = "want"; // want | bought | all
   let tagF = "", editTags = false;
   const tagName = (id) => (db.tags.find((g) => g.id === id) || {}).name;
@@ -18,8 +31,9 @@
 
   function render() {
     if (!root) return;
-    const want = db.items.filter((x) => !x.bought), bought = db.items.filter((x) => x.bought);
-    const base = filter === "want" ? want : filter === "bought" ? bought : db.items;
+    const all = db.items.filter(inWish);
+    const want = all.filter((x) => !x.bought), bought = all.filter((x) => x.bought);
+    const base = filter === "want" ? want : filter === "bought" ? bought : all;
     if (tagF && !db.tags.some((g) => g.id === tagF)) tagF = "";
     const list = base.filter((x) => !tagF || (x.tags || []).includes(tagF)).slice().sort((a, b) => (b.prio || 1) - (a.prio || 1) || b.at - a.at);
     // para birimlerine göre toplam
@@ -37,7 +51,7 @@
         <button class="wl-tagedit ${editTags ? "on" : ""}" data-edittags>✎ ${t("wl.editTags")}</button>
       </div>
       ${editTags ? `<section class="d-card wl-tagpanel">
-        <div class="wl-taglist">${db.tags.map((g) => `<div class="wl-tagrow"><input data-tagname="${g.id}" value="${esc(g.name)}" aria-label="${t("wl.tagName")}" /><span class="wl-tagn">${db.items.filter((x) => (x.tags || []).includes(g.id)).length}</span><button class="tag-x" data-tagdel="${g.id}" aria-label="${t("delete")}">✕</button></div>`).join("")}</div>
+        <div class="wl-taglist">${db.tags.map((g) => `<div class="wl-tagrow"><input data-tagname="${g.id}" value="${esc(g.name)}" aria-label="${t("wl.tagName")}" /><button class="wl-fashtag ${isFashionTag(g.id) ? "on" : ""}" data-tagfashion="${g.id}" title="${t("wl.fashionTag")}" aria-pressed="${isFashionTag(g.id)}">👗</button><span class="wl-tagn">${all.filter((x) => (x.tags || []).includes(g.id)).length}</span><button class="tag-x" data-tagdel="${g.id}" aria-label="${t("delete")}">✕</button></div>`).join("")}</div>
         <form class="wl-tagadd" data-tagadd><input name="tag" placeholder="${t("wl.newTagPh")}" autocomplete="off" /><button class="btn-primary" type="submit">＋ ${t("wl.addTag")}</button></form>
         <p class="w-left">${t("wl.tagsHint")}</p>
       </section>` : ""}
@@ -63,7 +77,7 @@
         <button class="close-x" data-close aria-label="${t("close")}">✕</button></div>
       ${src ? `<img class="detail-photo" src="${src}" alt="" style="object-position:${pos.x}% ${pos.y}%" />` : ""}
       <div class="detail-head ${src ? "has-photo" : ""}">
-        ${x.prio || (x.tags || []).length ? `<div class="detail-tags">${x.prio ? `<span>${t("wl.p" + x.prio)}</span>` : ""}${(x.tags || []).map(tagName).filter(Boolean).map((n) => `<span>${esc(n)}</span>`).join("")}</div>` : ""}
+        ${x.prio || (x.tags || []).length || inFashion(x) ? `<div class="detail-tags">${x.prio ? `<span>${t("wl.p" + x.prio)}</span>` : ""}${(x.tags || []).map(tagName).filter(Boolean).map((n) => `<span>${esc(n)}</span>`).join("")}${inFashion(x) ? `<span>👗 ${t("wl.alsoFashion")}</span>` : ""}</div>` : ""}
         <h3>${esc(x.name)}</h3>
         ${x.price ? `<p class="k-bigprice">${K.money(x.price, x.cur)}</p>` : ""}
       </div>
@@ -75,7 +89,12 @@
     sh.querySelector("[data-close]").onclick = K.close;
     sh.querySelector("[data-edit]").onclick = () => form(x);
     const del = sh.querySelector("[data-del]");
-    del.onclick = () => K.confirmDel(del, async () => { db.items = db.items.filter((y) => y.id !== x.id); S.save(); await K.delBlob("photos", pkey(x.id)); K.close(); render(); });
+    // Moda'da da görünüyorsa sadece Wishlist'ten kaldır; değilse tamamen sil
+    del.onclick = () => K.confirmDel(del, async () => {
+      if (inFashion(x)) x.inWishlist = false;
+      else { db.items = db.items.filter((y) => y.id !== x.id); await K.delBlob("photos", pkey(x.id)); }
+      S.save(); K.close(); render();
+    });
     sh.querySelector("[data-toggle]").onclick = () => { x.bought = !x.bought; S.save(); render(); detail(x); };
   }
 
@@ -96,6 +115,7 @@
           <div class="f-chips">${[1, 2, 3].map((p) => `<label><input type="radio" name="prio" value="${p}" ${p === (x.prio || 2) ? "checked" : ""} /><span>${t("wl.p" + p)}</span></label>`).join("")}</div></div>
         ${db.tags.length ? `<div><span class="field-label">${t("wl.tags")}</span>
           <div class="f-chips">${db.tags.map((g) => `<label><input type="checkbox" name="tag" value="${g.id}" ${(x.tags || []).includes(g.id) ? "checked" : ""} /><span>${esc(g.name)}</span></label>`).join("")}</div></div>` : ""}
+        <label class="m-check wl-both"><input type="checkbox" name="toFashion" ${inFashion(x) ? "checked" : ""} /> <span>👗 ${t("wl.toFashion")}</span></label>
         <div class="k-linkfield"><span class="field-label">${t("wl.links")}</span>
           <div class="k-linklist">${links.map((u) => `<div class="k-linkrow"><input name="link" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://…" value="${esc(u)}" autocomplete="off" /><button type="button" class="tag-x" data-rmlink aria-label="${t("delete")}">✕</button></div>`).join("")}</div>
           <button type="button" class="btn-ghost k-addlink" data-addlink>＋ ${t("wl.addLink")}</button></div>
@@ -105,6 +125,12 @@
     const f = sh.querySelector("form");
     const ph = K.photoField(f.querySelector(".k-photo-slot"), { src: isNew ? "" : K.url(pkey(x.id)), pos: x.photoPos, ratio: "4 / 3" });
     f.querySelector("[data-cancel]").onclick = () => (isNew ? K.close() : detail(x));
+    // Moda etiketi seçilince "Moda'da da göster" kendiliğinden işaretlenir (elle değiştirmediysen)
+    let touched = false;
+    f.addEventListener("change", (e) => {
+      if (e.target.name === "toFashion") touched = true;
+      else if (e.target.name === "tag" && !touched) f.elements.toFashion.checked = hasFashionTag([...f.querySelectorAll("input[name=tag]:checked")].map((i) => i.value));
+    });
     f.addEventListener("click", (e) => {
       if (e.target.closest("[data-addlink]")) {
         const row = document.createElement("div"); row.className = "k-linkrow";
@@ -119,7 +145,10 @@
       const el = f.elements;
       const d = { name: el.name.value.trim(), price: K.num(el.price.value), cur: el.cur.value, prio: +el.prio.value || 2, note: el.note.value.trim(),
         links: [...f.querySelectorAll("input[name=link]")].map((i) => fixURL(i.value)).filter(Boolean), photoPos: ph.get().pos,
-        tags: [...f.querySelectorAll("input[name=tag]:checked")].map((i) => i.value) };
+        tags: [...f.querySelectorAll("input[name=tag]:checked")].map((i) => i.value), inWishlist: true };
+      // Moda'da görünme etiketlerden geliyorsa ayrıca saklanmaz; böylece etiketin 👗 ayarı değişince ürün de izler
+      const tf = f.elements.toFashion.checked;
+      d.inFashion = tf === hasFashionTag(d.tags) ? undefined : tf;
       if (!d.name) return;
       let item = x;
       if (isNew) { item = { id: K.uid(), at: Date.now(), bought: false, ...d }; db.items.push(item); }
@@ -136,10 +165,16 @@
       if (b.dataset.filter) { filter = b.dataset.filter; render(); }
       else if (b.dataset.tagf != null) { tagF = b.dataset.tagf; render(); }
       else if (b.dataset.edittags != null) { editTags = !editTags; render(); }
+      else if (b.dataset.tagfashion) {
+        const id = b.dataset.tagfashion;
+        db.fashionTags = isFashionTag(id) ? db.fashionTags.filter((i) => i !== id) : [...db.fashionTags, id];
+        S.save(); render();
+      }
       else if (b.dataset.tagdel) {
         const id = b.dataset.tagdel;
         K.confirmDel(b, () => {
           db.tags = db.tags.filter((g) => g.id !== id);
+          db.fashionTags = db.fashionTags.filter((i) => i !== id);
           db.items.forEach((x) => { if (x.tags) x.tags = x.tags.filter((i) => i !== id); });
           S.save(); render();
         });
@@ -166,9 +201,19 @@
     });
   }
   window.AureaWishlist = {
-    list: () => db.items.map((x) => ({ ...x })),
-    total: () => { const tt = {}; db.items.filter((x) => !x.bought && x.price).forEach((x) => { tt[x.cur || "EUR"] = (tt[x.cur || "EUR"] || 0) + x.price; }); return tt; },
+    list: () => db.items.filter(inWish).map((x) => ({ ...x })),
+    total: () => { const tt = {}; db.items.filter((x) => inWish(x) && !x.bought && x.price).forEach((x) => { tt[x.cur || "EUR"] = (tt[x.cur || "EUR"] || 0) + x.price; }); return tt; },
     add(name, price) { const item = { id: K.uid(), at: Date.now(), bought: false, name, price: price || 0, cur: "EUR", links: [], note: "", prio: 2, photoPos: { x: 50, y: 50 } }; db.items.push(item); S.save(); render(); return item; },
+    // Moda > Alınabilir için ortak veri
+    db, save: () => S.save(), render: () => render(), pkey, inFashion, inWish, hasFashionTag,
+    // Moda kategorisine uyan wishlist etiketi (ayakkabı → Ayakkabı …), yoksa ilk moda etiketi
+    fashionTagFor(cat) {
+      const label = cat ? t("m.cat." + cat).toLocaleLowerCase("tr") : "";
+      const g = db.tags.find((x) => isFashionTag(x.id) && x.name.toLocaleLowerCase("tr") === label)
+        || db.tags.find((x) => isFashionTag(x.id) && t("wl.defFashion")[0].toLocaleLowerCase("tr") === x.name.toLocaleLowerCase("tr"))
+        || db.tags.find((x) => isFashionTag(x.id));
+      return g ? g.id : null;
+    },
     setBought(id, on) { const x = db.items.find((y) => y.id === id); if (!x) return false; x.bought = on; S.save(); render(); return true; },
   };
   window.renderWishlist = render;

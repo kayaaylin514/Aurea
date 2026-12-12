@@ -2,14 +2,31 @@
 // localStorage "aurea.fashion": { items: [{ id, name, cat, color, seasons: [], note, fav, photoPos, at }],
 //   outfits: [{ id, name, items: [id], occasion, note, rating, at }], palette: ["#hex"],
 //   ideas: [{ id, title, links: [{ url, label }], note, at }]  (Pinterest / Instagram'dan bulunan görünümler),
-//   shop: [{ id, name, cat, price, cur, links: [url], note, bought, clothId, photoPos, at }]  (alınacaklar) }
-// Fotoğraflar IndexedDB "photos" deposunda: kıyafet "cloth:<id>", fikir "idea:<id>", alınacak "shop:<id>".
+// "Alınabilir" sekmesi kendi listesini tutmaz: Wishlist ürünlerinden Moda'da görünenleri kullanır (AureaWishlist.db),
+//   böylece bir ürün iki tarafta da aynı kayıttır. Fotoğrafları "wish:<id>".
+// Fotoğraflar IndexedDB "photos" deposunda: kıyafet "cloth:<id>", fikir "idea:<id>".
 (() => {
   const K = AureaKit, esc = K.esc;
   const root = document.getElementById("fashion-root");
   const S = K.store("aurea.fashion", { items: [], outfits: [], palette: [], ideas: [], shop: [] });
   const db = S.data;
-  db.ideas = db.ideas || []; db.shop = db.shop || [];
+  db.ideas = db.ideas || [];
+  const W = window.AureaWishlist;
+  const shopList = () => W.db.items.filter(W.inFashion);
+  // Eski ayrı "alınacaklar" listesini Wishlist verisine taşı (sadece Moda'da görünür şekilde)
+  if (db.shop && db.shop.length) {
+    const old = db.shop;
+    (async () => {
+      for (const x of old) {
+        const b = await K.getBlob("photos", "shop:" + x.id);
+        if (b) { await K.putBlob("photos", W.pkey(x.id), b); await K.delBlob("photos", "shop:" + x.id); }
+      }
+      render();
+    })();
+    old.forEach((x) => W.db.items.push({ prio: 2, tags: [], ...x, inFashion: true, inWishlist: false }));
+    W.save();
+  }
+  delete db.shop; S.save();
   const TABS = ["wardrobe", "outfits", "ideas", "shop", "style"];
   let shopFilter = "want"; // want | bought
   const CATS = ["ust", "alt", "elbise", "dis", "ayakkabi", "canta", "aksesuar", "diger"];
@@ -17,7 +34,7 @@
   const OCC = ["gunluk", "is", "davet", "gece", "spor", "tatil"];
   let tab = "wardrobe", cat = "", favOnly = false;
   const pkey = (id) => "cloth:" + id;
-  const ikey = (id) => "idea:" + id, skey = (id) => "shop:" + id;
+  const ikey = (id) => "idea:" + id, skey = (id) => W.pkey(id);
   const fixURL = (u) => { u = String(u || "").trim(); if (!u) return ""; return /^https?:\/\//i.test(u) ? u : "https://" + u; };
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
   // Linkin nereden olduğunu tanı: Instagram reels, Pinterest, TikTok…
@@ -96,7 +113,7 @@
         </button>`;
       }).join("")}</div>` : `<div class="empty"><p>${t("m.ideasEmpty")}</p></div>`;
     } else if (tab === "shop") {
-      const want = db.shop.filter((x) => !x.bought), bought = db.shop.filter((x) => x.bought);
+      const want = shopList().filter((x) => !x.bought), bought = shopList().filter((x) => x.bought);
       const list = (shopFilter === "want" ? want : bought).slice().sort((a, b) => b.at - a.at);
       body = `
         <div class="f-chips m-filter">
@@ -128,7 +145,7 @@
     }
     root.innerHTML = `
       <div class="k-toolbar">
-        <div class="k-seg">${TABS.map((x) => { const n = { wardrobe: db.items.length, outfits: db.outfits.length, ideas: db.ideas.length, shop: db.shop.filter((y) => !y.bought).length }[x]; return `<button class="${tab === x ? "on" : ""}" data-tab="${x}">${t("m.tab." + x)}${n != null ? ` <span>${n}</span>` : ""}</button>`; }).join("")}</div>
+        <div class="k-seg">${TABS.map((x) => { const n = { wardrobe: db.items.length, outfits: db.outfits.length, ideas: db.ideas.length, shop: shopList().filter((y) => !y.bought).length }[x]; return `<button class="${tab === x ? "on" : ""}" data-tab="${x}">${t("m.tab." + x)}${n != null ? ` <span>${n}</span>` : ""}</button>`; }).join("")}</div>
         <span class="k-total">${tab === "shop" ? shopTotal() : ""}</span>
         ${tab === "style" ? "" : `<button class="btn-primary" data-new>＋ ${t({ outfits: "m.newOutfit", ideas: "m.newIdea", shop: "m.newShop" }[tab] || "m.newItem")}</button>`}
       </div>
@@ -312,7 +329,7 @@
   // ---- alınacaklar ----
   function shopTotal() {
     const tt = {};
-    db.shop.filter((x) => !x.bought && x.price).forEach((x) => { tt[x.cur || "EUR"] = (tt[x.cur || "EUR"] || 0) + x.price; });
+    shopList().filter((x) => !x.bought && x.price).forEach((x) => { tt[x.cur || "EUR"] = (tt[x.cur || "EUR"] || 0) + x.price; });
     return Object.keys(tt).length ? t("m.shopTotal", { n: Object.entries(tt).map(([c, v]) => K.money(v, c)).join(" + ") }) : "";
   }
   function shopDetail(x) {
@@ -337,19 +354,24 @@
       </div>`, "k-detail");
     sh.querySelector("[data-close]").onclick = K.close;
     sh.querySelector("[data-edit]").onclick = () => shopForm(x);
-    sh.querySelector("[data-toggle]").onclick = () => { x.bought = !x.bought; S.save(); render(); shopDetail(x); };
+    sh.querySelector("[data-toggle]").onclick = () => { x.bought = !x.bought; W.save(); render(); shopDetail(x); };
     const tw = sh.querySelector("[data-towardrobe]");
     if (tw) tw.onclick = async () => {
       // Alınan parçayı fotoğrafıyla birlikte gardıroba kopyala
       const it = { id: K.uid(), at: Date.now(), name: x.name, cat: x.cat || "diger", color: "", seasons: [], note: x.note || "", fav: false, photoPos: x.photoPos };
       const blob = await K.getBlob("photos", skey(x.id));
       if (blob) await K.putBlob("photos", pkey(it.id), blob);
-      db.items.push(it); x.clothId = it.id; S.save(); render(); shopDetail(x);
+      db.items.push(it); x.clothId = it.id; S.save(); W.save(); render(); shopDetail(x);
     };
     const gi = sh.querySelector("[data-goitem]");
     if (gi) gi.onclick = () => itemDetail(item(x.clothId));
     const del = sh.querySelector("[data-del]");
-    del.onclick = () => K.confirmDel(del, async () => { db.shop = db.shop.filter((y) => y.id !== x.id); S.save(); await K.delBlob("photos", skey(x.id)); K.close(); render(); });
+    // Wishlist'te de görünüyorsa sadece Moda'dan kaldır; değilse tamamen sil
+    del.onclick = () => K.confirmDel(del, async () => {
+      if (W.inWish(x)) x.inFashion = false;
+      else { W.db.items = W.db.items.filter((y) => y.id !== x.id); await K.delBlob("photos", skey(x.id)); }
+      W.save(); K.close(); render();
+    });
   }
   function shopForm(x, fromIdea) {
     const isNew = !x;
@@ -367,6 +389,7 @@
         </div>
         ${linkField(x.links.map((u) => ({ url: u })), false)}
         <label><span>${t("m.note")}</span><textarea name="note" rows="2" placeholder="${t("m.shopNotePh")}">${esc(x.note || "")}</textarea></label>
+        <label class="m-check wl-both"><input type="checkbox" name="toWish" ${isNew || W.inWish(x) ? "checked" : ""} /> <span>♡ ${t("m.toWish")}</span></label>
         <div class="form-actions"><button type="button" class="btn-ghost" data-cancel>${t("cancel")}</button><button type="submit" class="btn-primary">${t("save")}</button></div>
       </form>`);
     const f = sh.querySelector("form");
@@ -376,12 +399,16 @@
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
       const el = f.elements, c = f.querySelector("input[name=cat]:checked");
-      const d = { name: el.name.value.trim(), cat: c ? c.value : "", price: K.num(el.price.value), cur: el.cur.value, links: readLinks(f).map((l) => l.url), note: el.note.value.trim(), photoPos: ph.get().pos };
+      const d = { name: el.name.value.trim(), cat: c ? c.value : "", price: K.num(el.price.value), cur: el.cur.value, links: readLinks(f).map((l) => l.url), note: el.note.value.trim(), photoPos: ph.get().pos,
+        inFashion: true, inWishlist: el.toWish.checked };
       if (!d.name) return;
       let it = x;
-      if (isNew) { it = { id: K.uid(), at: Date.now(), bought: false, ...d }; db.shop.push(it); } else Object.assign(it, d);
+      if (isNew) { it = { id: K.uid(), at: Date.now(), bought: false, prio: 2, tags: [], ...d }; W.db.items.push(it); } else Object.assign(it, d);
+      // Wishlist'te de görünecekse ve etiketi yoksa kategorisine uyan moda etiketini ver (Ayakkabı, Çanta…)
+      if (it.inWishlist && !(it.tags || []).length) { const g = W.fashionTagFor(it.cat); if (g) it.tags = [g]; }
+      if (W.hasFashionTag(it.tags)) delete it.inFashion;
       await K.applyPhoto(skey(it.id), ph.get());
-      S.save(); tab = "shop"; shopFilter = it.bought ? "bought" : "want"; render(); shopDetail(it);
+      W.save(); tab = "shop"; shopFilter = it.bought ? "bought" : "want"; render(); shopDetail(it);
     });
   }
 
@@ -394,7 +421,7 @@
       else if (b.dataset.fav != null) { favOnly = !favOnly; cat = ""; render(); }
       else if (b.dataset.new != null) ({ outfits: () => outfitForm(null), ideas: () => ideaForm(null), shop: () => shopForm(null) }[tab] || (() => itemForm(null)))();
       else if (b.dataset.idea) ideaDetail(db.ideas.find((x) => x.id === b.dataset.idea));
-      else if (b.dataset.shop) shopDetail(db.shop.find((x) => x.id === b.dataset.shop));
+      else if (b.dataset.shop) shopDetail(W.db.items.find((x) => x.id === b.dataset.shop));
       else if (b.dataset.shopf) { shopFilter = b.dataset.shopf; render(); }
       else if (b.dataset.item) itemDetail(item(b.dataset.item));
       else if (b.dataset.outfit) outfitDetail(db.outfits.find((o) => o.id === b.dataset.outfit));
@@ -404,8 +431,8 @@
       if (e.target.matches("[data-addcolor]")) { if (!db.palette.includes(e.target.value)) db.palette.push(e.target.value); S.save(); render(); }
     });
   }
-  window.AureaFashion = { counts: () => ({ items: db.items.length, outfits: db.outfits.length, ideas: db.ideas.length, shop: db.shop.filter((x) => !x.bought).length }) };
+  window.AureaFashion = { counts: () => ({ items: db.items.length, outfits: db.outfits.length, ideas: db.ideas.length, shop: shopList().filter((x) => !x.bought).length }) };
   window.renderFashion = render;
-  Promise.all(["cloth:", "idea:", "shop:"].map((p) => K.loadPhotos(p))).then(render);
+  Promise.all(["cloth:", "idea:", "wish:"].map((p) => K.loadPhotos(p))).then(render);
   render();
 })();
