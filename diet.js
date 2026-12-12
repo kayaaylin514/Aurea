@@ -42,6 +42,8 @@
   }
   if (migrated) save();
   let week = mondayOf(new Date());
+  // Diyet arşivi (diyetisyen listelerindeki bütün seçenekler): habit tracker'daki "Yıllık" gibi ayrı görünüm
+  let libMode = false, libMeal = "kahvalti", libWeek = 0, libQ = "";
   const fileURLs = new Map(); // dosya id -> görüntülenebilir adres
 
   function load() {
@@ -196,6 +198,48 @@
     </select>`;
   }
 
+  // ---------- diyet arşivi ----------
+  const libNorm = (s) => String(s || "").toLocaleLowerCase("tr").replace(/[^a-zçğıöşü0-9½¼]+/g, " ").trim();
+  function libList(meal) {
+    const lib = window.AureaDietLib;
+    if (!lib) return [];
+    const q = libNorm(libQ);
+    return lib.items.filter((e) => e.meal === meal
+      && (!libWeek || e.weeks.some((x) => x.w === libWeek))
+      && (!q || libNorm(e.name + " " + e.items.join(" ")).includes(q)));
+  }
+  function libraryCard(w) {
+    const lib = window.AureaDietLib;
+    if (!lib) return "";
+    const have = new Set(MEALS.flatMap((k) => (optsOf(w)[k] || []).map((o) => k + "|" + libNorm(o.name))));
+    const list = libList(libMeal);
+    return `
+      <section class="d-card d-lib">
+        <div class="d-head"><h3>${t("d.libTitle")}</h3></div>
+        <p class="d-hint">${t("d.libHint", { week: weekLabel() })}</p>
+        <div class="d-libtabs" role="tablist">
+          ${MEALS.map((k) => `<button class="d-libchip ${k === libMeal ? "on" : ""}" data-lib-meal="${k}" role="tab" aria-selected="${k === libMeal}">${t("meal." + k)} <small>${libList(k).length}</small></button>`).join("")}
+        </div>
+        <div class="d-libweeks">
+          <button class="d-libchip sm ${libWeek ? "" : "on"}" data-lib-week="0">${t("d.libAllWeeks")}</button>
+          ${lib.weeks.map((n) => `<button class="d-libchip sm ${libWeek === n ? "on" : ""}" data-lib-week="${n}">${t("d.libWeek", { n })}</button>`).join("")}
+        </div>
+        <input class="d-libsearch" type="search" data-lib-q value="${esc(libQ)}" placeholder="${t("d.libSearch")}" aria-label="${t("d.libSearch")}" />
+        ${list.length ? `<div class="d-libgrid">${list.map((e) => {
+          const added = have.has(e.meal + "|" + libNorm(e.name));
+          return `
+          <div class="d-opt d-libopt">
+            <div class="d-opt-top"><b>${esc(e.name)}</b></div>
+            ${e.items.length ? `<ul class="d-opt-items">${e.items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+            <div class="d-libfoot">
+              <div class="d-libtags">${e.weeks.map((x) => `<span>${t("d.libWeek", { n: x.w })}${x.times ? ` · ${t("d.libDays", { n: x.times })}` : ""}</span>`).join("")}</div>
+              ${added ? `<span class="d-libadded">${t("d.libAdded")}</span>` : `<button class="btn-ghost d-libadd" data-lib-add="${e.id}">${t("d.libAdd")}</button>`}
+            </div>
+          </div>`;
+        }).join("")}</div>` : `<p class="d-empty">${t("d.libNone")}</p>`}
+      </section>`;
+  }
+
   function weekLabel() {
     const loc = I18N.locale();
     const end = addDays(week, 6);
@@ -227,7 +271,9 @@
         <div class="d-weeklabel"><small>${t("d.week")}</small><b>${weekLabel()}</b></div>
         <button class="d-arrow" data-week="1" aria-label="${t("d.nextWeek")}">›</button>
         ${isThisWeek ? "" : `<button class="btn-ghost d-today" data-week="0">${t("d.thisWeek")}</button>`}
+        <button class="d-libbtn ${libMode ? "on" : ""}" data-lib-toggle aria-pressed="${libMode}">${t("d.libBtn")}</button>
       </div>
+      ${libMode ? libraryCard(w) : `
 
       ${optionsCard(w, prevWeek)}
 
@@ -279,7 +325,7 @@
             </div>`).join("")
           : `<p class="d-empty">${t("d.emptyFiles")}</p>`}
         </div>
-      </section>`;
+      </section>`}`;
 
     root.querySelectorAll("textarea").forEach(autoGrow);
     w.files.forEach(async (f) => {
@@ -304,6 +350,14 @@
   // ---------- events ----------
   root.addEventListener("input", (e) => {
     const el = e.target;
+    if ("libQ" in el.dataset) {
+      libQ = el.value;
+      const pos = el.selectionStart;
+      render();
+      const inp = root.querySelector("[data-lib-q]");
+      if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch {} }
+      return;
+    }
     const optEl = el.closest("[data-opt]");
     if (optEl && el.dataset.f) {
       const w = getWeek(true);
@@ -365,6 +419,21 @@
     if (btn.dataset.week !== undefined) {
       week = btn.dataset.week === "0" ? mondayOf(new Date()) : addDays(week, 7 * +btn.dataset.week);
       render();
+    } else if ("libToggle" in btn.dataset) {
+      libMode = !libMode; editingOpts = false;
+      render();
+    } else if (btn.dataset.libMeal) {
+      libMeal = btn.dataset.libMeal; render();
+    } else if (btn.dataset.libWeek !== undefined) {
+      libWeek = +btn.dataset.libWeek; render();
+    } else if (btn.dataset.libAdd) {
+      const e = (window.AureaDietLib.items || []).find((x) => x.id === btn.dataset.libAdd);
+      if (!e) return;
+      const w = getWeek(true);
+      w.options = w.options || {};
+      const times = e.weeks[e.weeks.length - 1].times; // en son haftadaki gün sayısı
+      (w.options[e.meal] = w.options[e.meal] || []).push({ id: uid(), name: e.name, detail: e.items.join("\n"), times });
+      save(); render();
     } else if ("copyPrev" in btn.dataset) {
       const prev = db.weeks[keyOf(addDays(week, -7))];
       const w = getWeek(true);

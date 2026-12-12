@@ -83,7 +83,7 @@ window.I18N = (() => {
 
       // diyet
       "d.title": "Diyet", "d.week": "Hafta", "d.prevWeek": "Önceki hafta", "d.nextWeek": "Sonraki hafta",
-      "d.thisWeek": "Bu hafta", "d.list": "Diyetisyenimin listesi", "d.upload": "+ Fotoğraf / PDF ekle",
+      "d.thisWeek": "Bu hafta", "d.libBtn": "★ Diyet arşivi", "d.libTitle": "Diyet arşivi", "d.libHint": "Diyetisyeninin 1–10. hafta listelerindeki bütün seçenekler. \"+ Bu haftaya\" ile istediğini seçili haftanın ({week}) seçeneklerine ekleyebilirsin.", "d.libAllWeeks": "Tüm haftalar", "d.libWeek": "{n}. hafta", "d.libDays": "{n} gün", "d.libSearch": "Ara: balık, yulaf, kefir…", "d.libAdd": "+ Bu haftaya", "d.libAdded": "✓ Bu haftada", "d.libNone": "Bu aramaya uyan seçenek yok.", "d.list": "Diyetisyenimin listesi", "d.upload": "+ Fotoğraf / PDF ekle",
       "d.emptyFiles": "Diyetisyeninin bu hafta gönderdiği listenin fotoğrafını, ekran görüntüsünü ya da PDF'ini buraya ekleyebilirsin.",
       "d.open": "{name} aç", "d.plan": "Haftalık plan", "d.copyPrev": "Geçen haftanın planını kopyala",
       "d.today": "Bugün", "d.notes": "Notlar",
@@ -192,7 +192,7 @@ window.I18N = (() => {
       "r.notesLabel": "Notes",
 
       "d.title": "Diet", "d.week": "Week", "d.prevWeek": "Previous week", "d.nextWeek": "Next week",
-      "d.thisWeek": "This week", "d.list": "My dietitian's plan", "d.upload": "+ Add photo / PDF",
+      "d.thisWeek": "This week", "d.libBtn": "★ Diet archive", "d.libTitle": "Diet archive", "d.libHint": "Every option from your dietitian's week 1–10 lists. Use \"+ This week\" to add one to the selected week's options ({week}).", "d.libAllWeeks": "All weeks", "d.libWeek": "Week {n}", "d.libDays": "{n} days", "d.libSearch": "Search: fish, oats, kefir…", "d.libAdd": "+ This week", "d.libAdded": "✓ In this week", "d.libNone": "No options match this search.", "d.list": "My dietitian's plan", "d.upload": "+ Add photo / PDF",
       "d.emptyFiles": "Add a photo, screenshot or PDF of the plan your dietitian sent this week.",
       "d.open": "Open {name}", "d.plan": "Weekly plan", "d.copyPrev": "Copy last week's plan",
       "d.today": "Today", "d.notes": "Notes",
