@@ -59,7 +59,7 @@
         ${list.length ? list.map((x) => `
           <button class="card k-card ${x.bought ? "bought" : ""}" data-open="${x.id}">
             <div class="card-art">${K.url(pkey(x.id)) ? `<img src="${K.url(pkey(x.id))}" alt="" loading="lazy" style="object-position:${(x.photoPos || {}).x ?? 50}% ${(x.photoPos || {}).y ?? 50}%" />` : ""}
-              ${x.prio === 3 ? `<span class="k-badge">♥ ${t("wl.p3")}</span>` : ""}${x.bought ? `<span class="k-badge done">✓ ${t("wl.bought")}</span>` : ""}</div>
+              ${K.photoBadge(pkey(x.id), x.extra)}${x.prio === 3 ? `<span class="k-badge">♥ ${t("wl.p3")}</span>` : ""}${x.bought ? `<span class="k-badge done">✓ ${t("wl.bought")}</span>` : ""}</div>
             <div class="card-body">
               <h3 class="card-name">${esc(x.name)}</h3>
               <div class="card-meta">${x.price ? `<span class="k-price">${K.money(x.price, x.cur)}</span>` : ""}${K.linkChips(x.links)}</div>
@@ -75,7 +75,7 @@
       <div class="detail-bar"><div class="detail-tools"><button class="bubble-btn" data-edit title="${t("edit")}" aria-label="${t("edit")}">✎</button>
         <button class="bubble-btn del" data-del title="${t("delete")}" aria-label="${t("delete")}">✕</button></div>
         <button class="close-x" data-close aria-label="${t("close")}">✕</button></div>
-      ${src ? `<img class="detail-photo" src="${src}" alt="" style="object-position:${pos.x}% ${pos.y}%" />` : ""}
+      ${K.gallery(pkey(x.id), x.extra, { pos })}
       <div class="detail-head ${src ? "has-photo" : ""}">
         ${x.prio || (x.tags || []).length || inFashion(x) ? `<div class="detail-tags">${x.prio ? `<span>${t("wl.p" + x.prio)}</span>` : ""}${(x.tags || []).map(tagName).filter(Boolean).map((n) => `<span>${esc(n)}</span>`).join("")}${inFashion(x) ? `<span>👗 ${t("wl.alsoFashion")}</span>` : ""}</div>` : ""}
         <h3>${esc(x.name)}</h3>
@@ -87,12 +87,13 @@
         <div class="detail-actions"><button class="${x.bought ? "btn-ghost" : "btn-primary"}" data-toggle>${x.bought ? t("wl.unbuy") : "✓ " + t("wl.buy")}</button></div>
       </div>`, "k-detail");
     sh.querySelector("[data-close]").onclick = K.close;
+    K.wireGallery(sh);
     sh.querySelector("[data-edit]").onclick = () => form(x);
     const del = sh.querySelector("[data-del]");
     // Moda'da da görünüyorsa sadece Wishlist'ten kaldır; değilse tamamen sil
     del.onclick = () => K.confirmDel(del, async () => {
       if (inFashion(x)) x.inWishlist = false;
-      else { db.items = db.items.filter((y) => y.id !== x.id); await K.delBlob("photos", pkey(x.id)); }
+      else { db.items = db.items.filter((y) => y.id !== x.id); await K.delBlob("photos", pkey(x.id)); await K.delExtra(pkey(x.id), x.extra); }
       S.save(); K.close(); render();
     });
     sh.querySelector("[data-toggle]").onclick = () => { x.bought = !x.bought; S.save(); render(); detail(x); };
@@ -105,7 +106,7 @@
     const sh = K.open(`
       <form class="kit-form">
         <h3>${isNew ? t("wl.add") : t("wl.edit")}</h3>
-        <div class="k-photo-slot"></div>
+        <div class="k-photo-slot"></div><div class="k-extra-slot"></div>
         <label><span>${t("wl.name")}</span><input name="name" required value="${esc(x.name)}" autocomplete="off" /></label>
         <div class="row">
           <label class="grow"><span>${t("wl.price")}</span><input name="price" inputmode="decimal" value="${x.price || ""}" autocomplete="off" /></label>
@@ -124,6 +125,8 @@
       </form>`);
     const f = sh.querySelector("form");
     const ph = K.photoField(f.querySelector(".k-photo-slot"), { src: isNew ? "" : K.url(pkey(x.id)), pos: x.photoPos, ratio: "4 / 3" });
+    const ex = K.extraField(f.querySelector(".k-extra-slot"), isNew ? "" : pkey(x.id), x.extra);
+    K.wireCover(f, ph, ex, isNew ? "" : pkey(x.id));
     f.querySelector("[data-cancel]").onclick = () => (isNew ? K.close() : detail(x));
     // Moda etiketi seçilince "Moda'da da göster" kendiliğinden işaretlenir (elle değiştirmediysen)
     let touched = false;
@@ -154,6 +157,7 @@
       if (isNew) { item = { id: K.uid(), at: Date.now(), bought: false, ...d }; db.items.push(item); }
       else Object.assign(item, d);
       await K.applyPhoto(pkey(item.id), ph.get());
+      item.extra = await K.saveExtra(pkey(item.id), ex.get());
       S.save(); render(); detail(item);
     });
   }

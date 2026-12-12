@@ -29,7 +29,7 @@
   delete db.shop; S.save();
   const TABS = ["wardrobe", "outfits", "ideas", "shop", "style"];
   let shopFilter = "want"; // want | bought
-  const CATS = ["ust", "alt", "elbise", "dis", "ayakkabi", "canta", "aksesuar", "diger"];
+  const CATS = ["ust", "alt", "elbise", "body", "dis", "ayakkabi", "canta", "aksesuar", "diger"];
   const SEASONS = ["ilkbahar", "yaz", "sonbahar", "kis"];
   const OCC = ["gunluk", "is", "davet", "gece", "spor", "tatil"];
   let tab = "wardrobe", cat = "", favOnly = false;
@@ -89,7 +89,7 @@
         </div>
         <div class="cards k-cards m-cards">
           ${list.length ? list.map((x) => `<button class="card k-card m-card" data-item="${x.id}">
-            <div class="card-art">${img(x)}${x.fav ? `<span class="k-badge">♥</span>` : ""}</div>
+            <div class="card-art">${img(x)}${K.photoBadge(pkey(x.id), x.extra)}${x.fav ? `<span class="k-badge">♥</span>` : ""}</div>
             <div class="card-body"><h3 class="card-name">${esc(x.name)}</h3><div class="card-meta"><span>${t("m.cat." + x.cat)}</span>${x.color ? `<span>${esc(x.color)}</span>` : ""}</div></div>
           </button>`).join("") : `<div class="empty" style="grid-column:1/-1"><p>${t(db.items.length ? "m.noneFilter" : "m.empty")}</p></div>`}
         </div>`;
@@ -108,7 +108,7 @@
       body = list.length ? `<p class="w-left m-tabhint">${t("m.ideasHint")}</p><div class="m-board">${list.map((x) => {
         const im = photoImg(ikey(x.id));
         return `<button class="m-idea" data-idea="${x.id}">
-          ${im ? `<div class="m-idea-img">${im}</div>` : `<div class="m-idea-img empty"><span>🔗</span></div>`}
+          ${im ? `<div class="m-idea-img">${im}${K.photoBadge(ikey(x.id), x.extra)}</div>` : `<div class="m-idea-img empty"><span>🔗</span></div>`}
           ${x.title || x.links.length ? `<div class="m-idea-body">${x.title ? `<b>${esc(x.title)}</b>` : ""}${K.linkChips(x.links, linkKind)}</div>` : ""}
         </button>`;
       }).join("")}</div>` : `<div class="empty"><p>${t("m.ideasEmpty")}</p></div>`;
@@ -123,7 +123,7 @@
           ${list.length ? list.map((x) => {
             const im = photoImg(skey(x.id), x.photoPos);
             return `<button class="card k-card m-card ${x.bought ? "bought" : ""}" data-shop="${x.id}">
-            <div class="card-art">${im || `<span class="m-noimg">${esc(x.name.slice(0, 1).toUpperCase())}</span>`}${x.bought ? `<span class="k-badge done">✓ ${t("m.boughtTag")}</span>` : ""}</div>
+            <div class="card-art">${im || `<span class="m-noimg">${esc(x.name.slice(0, 1).toUpperCase())}</span>`}${K.photoBadge(skey(x.id), x.extra)}${x.bought ? `<span class="k-badge done">✓ ${t("m.boughtTag")}</span>` : ""}</div>
             <div class="card-body"><h3 class="card-name">${esc(x.name)}</h3><div class="card-meta">${x.price ? `<span class="k-price">${K.money(x.price, x.cur)}</span>` : ""}${x.cat ? `<span>${t("m.cat." + x.cat)}</span>` : ""}${K.linkChips(x.links)}</div></div>
           </button>`;
           }).join("") : `<div class="empty" style="grid-column:1/-1"><p>${t(shopFilter === "bought" ? "m.shopEmptyBought" : "m.shopEmpty")}</p></div>`}
@@ -161,7 +161,7 @@
     const sh = K.open(`
       <div class="detail-bar"><div class="detail-tools"><button class="bubble-btn" data-edit aria-label="${t("edit")}">✎</button>
         <button class="bubble-btn del" data-del aria-label="${t("delete")}">✕</button></div><button class="close-x" data-close aria-label="${t("close")}">✕</button></div>
-      ${src ? `<img class="detail-photo m-tall" src="${src}" alt="" style="object-position:${pos.x}% ${pos.y}%" />` : ""}
+      ${K.gallery(pkey(x.id), x.extra, { pos, cls: "detail-photo m-tall" })}
       <div class="detail-head ${src ? "has-photo" : ""}">
         <div class="detail-tags"><span>${t("m.cat." + x.cat)}</span>${(x.seasons || []).map((s) => `<span>${t("m.season." + s)}</span>`).join("")}</div>
         <h3>${esc(x.name)}</h3>${x.color ? `<p class="w-left">${esc(x.color)}</p>` : ""}
@@ -174,6 +174,7 @@
         <div class="detail-actions"><button class="btn-primary" data-combo>＋ ${t("m.comboWith")}</button></div>
       </div>`, "k-detail");
     sh.querySelector("[data-close]").onclick = K.close;
+    K.wireGallery(sh);
     sh.querySelector("[data-edit]").onclick = () => itemForm(x);
     sh.querySelector("[data-fav]").onclick = () => { x.fav = !x.fav; S.save(); render(); itemDetail(x); };
     sh.querySelector("[data-combo]").onclick = () => outfitForm(null, [x.id]);
@@ -183,7 +184,7 @@
       db.items = db.items.filter((y) => y.id !== x.id);
       db.outfits.forEach((o) => { o.items = o.items.filter((i) => i !== x.id); });
       db.outfits = db.outfits.filter((o) => o.items.length);
-      S.save(); await K.delBlob("photos", pkey(x.id)); K.close(); render();
+      S.save(); await K.delBlob("photos", pkey(x.id)); await K.delExtra(pkey(x.id), x.extra); K.close(); render();
     });
   }
   function itemForm(x) {
@@ -192,7 +193,7 @@
     const sh = K.open(`
       <form class="kit-form">
         <h3>${isNew ? t("m.newItem") : t("m.editItem")}</h3>
-        <div class="k-photo-slot"></div>
+        <div class="k-photo-slot"></div><div class="k-extra-slot"></div>
         <label><span>${t("m.name")}</span><input name="name" required value="${esc(x.name)}" placeholder="${t("m.namePh")}" autocomplete="off" /></label>
         <div><span class="field-label">${t("m.catLabel")}</span>
           <div class="f-chips">${CATS.map((c) => `<label><input type="radio" name="cat" value="${c}" ${c === x.cat ? "checked" : ""} /><span>${t("m.cat." + c)}</span></label>`).join("")}</div></div>
@@ -205,6 +206,8 @@
       </form>`);
     const f = sh.querySelector("form");
     const ph = K.photoField(f.querySelector(".k-photo-slot"), { src: isNew ? "" : K.url(pkey(x.id)), pos: x.photoPos, ratio: "3 / 4" });
+    const ex = K.extraField(f.querySelector(".k-extra-slot"), isNew ? "" : pkey(x.id), x.extra);
+    K.wireCover(f, ph, ex, isNew ? "" : pkey(x.id));
     f.querySelector("[data-cancel]").onclick = () => (isNew ? K.close() : itemDetail(x));
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -215,6 +218,7 @@
       let it = x;
       if (isNew) { it = { id: K.uid(), at: Date.now(), ...d }; db.items.push(it); } else Object.assign(it, d);
       await K.applyPhoto(pkey(it.id), ph.get());
+      it.extra = await K.saveExtra(pkey(it.id), ex.get());
       S.save(); render(); itemDetail(it);
     });
   }
@@ -235,6 +239,7 @@
         ${o.note ? `<h4>${t("m.note")}</h4><p class="notes">${esc(o.note)}</p>` : ""}
       </div>`, "k-detail");
     sh.querySelector("[data-close]").onclick = K.close;
+    K.wireGallery(sh);
     sh.querySelector("[data-edit]").onclick = () => outfitForm(o);
     sh.querySelectorAll("[data-item]").forEach((b) => (b.onclick = () => itemDetail(item(b.dataset.item))));
     const del = sh.querySelector("[data-del]");
@@ -283,7 +288,7 @@
     const sh = K.open(`
       <div class="detail-bar"><div class="detail-tools"><button class="bubble-btn" data-edit aria-label="${t("edit")}">✎</button>
         <button class="bubble-btn del" data-del aria-label="${t("delete")}">✕</button></div><button class="close-x" data-close aria-label="${t("close")}">✕</button></div>
-      ${src ? `<img class="m-idea-full" src="${src}" alt="" />` : ""}
+      ${K.gallery(ikey(x.id), x.extra, { cls: "m-idea-full" })}
       ${x.title ? `<div class="detail-head"><h3>${esc(x.title)}</h3></div>` : ""}
       <div class="detail-body">
         ${x.links.length ? `<h4>${t("m.links")}</h4><div class="m-idealinks">${x.links.map((l) => `<a class="m-idealink" href="${esc(l.url)}" target="_blank" rel="noopener"><b>${esc(l.label || linkKind(l.url))}</b>${l.label ? `<small>${esc(linkKind(l.url))}</small>` : ""}</a>`).join("")}</div>` : ""}
@@ -291,10 +296,11 @@
         <div class="detail-actions"><button class="btn-primary" data-toshop>＋ ${t("m.toShop")}</button></div>
       </div>`, "k-detail");
     sh.querySelector("[data-close]").onclick = K.close;
+    K.wireGallery(sh);
     sh.querySelector("[data-edit]").onclick = () => ideaForm(x);
     sh.querySelector("[data-toshop]").onclick = () => shopForm(null, x);
     const del = sh.querySelector("[data-del]");
-    del.onclick = () => K.confirmDel(del, async () => { db.ideas = db.ideas.filter((y) => y.id !== x.id); S.save(); await K.delBlob("photos", ikey(x.id)); K.close(); render(); });
+    del.onclick = () => K.confirmDel(del, async () => { db.ideas = db.ideas.filter((y) => y.id !== x.id); S.save(); await K.delBlob("photos", ikey(x.id)); await K.delExtra(ikey(x.id), x.extra); K.close(); render(); });
   }
   function ideaForm(x) {
     const isNew = !x;
@@ -302,7 +308,7 @@
     const sh = K.open(`
       <form class="kit-form">
         <h3>${isNew ? t("m.newIdea") : t("m.editIdea")}</h3>
-        <div class="k-photo-slot"></div>
+        <div class="k-photo-slot"></div><div class="k-extra-slot"></div>
         <label><span>${t("m.ideaTitle")}</span><input name="title" value="${esc(x.title || "")}" placeholder="${t("m.ideaTitlePh")}" autocomplete="off" /></label>
         ${linkField(x.links, true)}
         <p class="w-left m-formhint">${t("m.ideaLinksHint")}</p>
@@ -311,17 +317,20 @@
       </form>`);
     const f = sh.querySelector("form");
     const ph = K.photoField(f.querySelector(".k-photo-slot"), { src: isNew ? "" : K.url(ikey(x.id)), ratio: "3 / 4", label: t("m.ideaPhoto") });
+    const ex = K.extraField(f.querySelector(".k-extra-slot"), isNew ? "" : ikey(x.id), x.extra);
+    K.wireCover(f, ph, ex, isNew ? "" : ikey(x.id));
     wireLinks(f, true);
     f.querySelector("[data-cancel]").onclick = () => (isNew ? K.close() : ideaDetail(x));
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
       const p = ph.get();
       const d = { title: f.elements.title.value.trim(), links: readLinks(f), note: f.elements.note.value.trim() };
-      const hasPhoto = p.blob || (!isNew && K.url(ikey(x.id)) && !p.removed);
+      const hasPhoto = p.blob || (!isNew && K.url(ikey(x.id)) && !p.removed) || ex.get().list.length;
       if (!d.title && !d.links.length && !hasPhoto) { f.querySelector(".k-photo-slot").classList.add("shake"); return; }
       let it = x;
       if (isNew) { it = { id: K.uid(), at: Date.now(), ...d }; db.ideas.push(it); } else Object.assign(it, d);
       await K.applyPhoto(ikey(it.id), p);
+      it.extra = await K.saveExtra(ikey(it.id), ex.get());
       S.save(); tab = "ideas"; render(); ideaDetail(it);
     });
   }
@@ -338,7 +347,7 @@
     const sh = K.open(`
       <div class="detail-bar"><div class="detail-tools"><button class="bubble-btn" data-edit aria-label="${t("edit")}">✎</button>
         <button class="bubble-btn del" data-del aria-label="${t("delete")}">✕</button></div><button class="close-x" data-close aria-label="${t("close")}">✕</button></div>
-      ${src ? `<img class="detail-photo m-tall" src="${src}" alt="" style="object-position:${pos.x}% ${pos.y}%" />` : ""}
+      ${K.gallery(skey(x.id), x.extra, { pos, cls: "detail-photo m-tall" })}
       <div class="detail-head ${src ? "has-photo" : ""}">
         ${x.cat ? `<div class="detail-tags"><span>${t("m.cat." + x.cat)}</span></div>` : ""}
         <h3>${esc(x.name)}</h3>
@@ -353,6 +362,7 @@
         </div>
       </div>`, "k-detail");
     sh.querySelector("[data-close]").onclick = K.close;
+    K.wireGallery(sh);
     sh.querySelector("[data-edit]").onclick = () => shopForm(x);
     sh.querySelector("[data-toggle]").onclick = () => { x.bought = !x.bought; W.save(); render(); shopDetail(x); };
     const tw = sh.querySelector("[data-towardrobe]");
@@ -361,6 +371,7 @@
       const it = { id: K.uid(), at: Date.now(), name: x.name, cat: x.cat || "diger", color: "", seasons: [], note: x.note || "", fav: false, photoPos: x.photoPos };
       const blob = await K.getBlob("photos", skey(x.id));
       if (blob) await K.putBlob("photos", pkey(it.id), blob);
+      await K.copyExtra(skey(x.id), pkey(it.id), x.extra); it.extra = [...(x.extra || [])];
       db.items.push(it); x.clothId = it.id; S.save(); W.save(); render(); shopDetail(x);
     };
     const gi = sh.querySelector("[data-goitem]");
@@ -369,7 +380,7 @@
     // Wishlist'te de görünüyorsa sadece Moda'dan kaldır; değilse tamamen sil
     del.onclick = () => K.confirmDel(del, async () => {
       if (W.inWish(x)) x.inFashion = false;
-      else { W.db.items = W.db.items.filter((y) => y.id !== x.id); await K.delBlob("photos", skey(x.id)); }
+      else { W.db.items = W.db.items.filter((y) => y.id !== x.id); await K.delBlob("photos", skey(x.id)); await K.delExtra(skey(x.id), x.extra); }
       W.save(); K.close(); render();
     });
   }
@@ -379,7 +390,7 @@
     const sh = K.open(`
       <form class="kit-form">
         <h3>${isNew ? t("m.newShop") : t("m.editShop")}</h3>
-        <div class="k-photo-slot"></div>
+        <div class="k-photo-slot"></div><div class="k-extra-slot"></div>
         <label><span>${t("m.shopName")}</span><input name="name" required value="${esc(x.name)}" placeholder="${t("m.shopNamePh")}" autocomplete="off" /></label>
         <div><span class="field-label">${t("m.catLabel")}</span>
           <div class="f-chips">${CATS.map((c) => `<label><input type="radio" name="cat" value="${c}" ${c === x.cat ? "checked" : ""} /><span>${t("m.cat." + c)}</span></label>`).join("")}</div></div>
@@ -394,6 +405,8 @@
       </form>`);
     const f = sh.querySelector("form");
     const ph = K.photoField(f.querySelector(".k-photo-slot"), { src: isNew ? "" : K.url(skey(x.id)), pos: x.photoPos, ratio: "3 / 4" });
+    const ex = K.extraField(f.querySelector(".k-extra-slot"), isNew ? "" : skey(x.id), x.extra);
+    K.wireCover(f, ph, ex, isNew ? "" : skey(x.id));
     wireLinks(f, false);
     f.querySelector("[data-cancel]").onclick = () => (isNew ? (fromIdea ? ideaDetail(fromIdea) : K.close()) : shopDetail(x));
     f.addEventListener("submit", async (e) => {
@@ -408,6 +421,7 @@
       if (it.inWishlist && !(it.tags || []).length) { const g = W.fashionTagFor(it.cat); if (g) it.tags = [g]; }
       if (W.hasFashionTag(it.tags)) delete it.inFashion;
       await K.applyPhoto(skey(it.id), ph.get());
+      it.extra = await K.saveExtra(skey(it.id), ex.get());
       W.save(); tab = "shop"; shopFilter = it.bought ? "bought" : "want"; render(); shopDetail(it);
     });
   }

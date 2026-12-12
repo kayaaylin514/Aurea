@@ -94,13 +94,98 @@ window.AureaKit = (() => {
       drag.img.style.objectPosition = `${cur.x}% ${cur.y}%`;
     });
     ["pointerup", "pointercancel"].forEach((ev) => el.addEventListener(ev, () => { drag = null; }));
-    return { get: () => ({ blob, removed, pos: { ...cur } }) };
+    return { get: () => ({ blob, removed, pos: { ...cur } }), set(b) { blob = b; removed = false; cur = { x: 50, y: 50 }; shown = URL.createObjectURL(b); draw(); } };
   }
 
   // Formdan seçilen fotoğrafı kaydet / kaldır
   async function applyPhoto(key, ph) {
     if (ph.blob) await putBlob("photos", key, ph.blob);
     else if (ph.removed) await delBlob("photos", key);
+  }
+
+  // ---- ek fotoğraflar (bir karta birden fazla fotoğraf) ----
+  // Kapak fotoğrafı eskisi gibi <key>'de durur; ekler <key>:<pid> anahtarlarında, kayıtta extra: [pid] listesi.
+  const xkey = (key, pid) => key + ":" + pid;
+  function extraField(el, key, extra = []) {
+    let list = (extra || []).map((pid) => ({ pid, src: key ? url(xkey(key, pid)) : "" })).filter((x) => x.src);
+    const removed = [];
+    el.classList.add("kit-extra");
+    const draw = () => {
+      el.innerHTML = `<span class="field-label">${t("kit.morePhotos")}</span>
+        <div class="kit-extra-row">
+          ${list.map((x, i) => `<div class="kit-extra-th"><img src="${esc(x.src)}" alt="" /><button type="button" class="tag-x" data-xrm="${i}" aria-label="${t("delete")}">✕</button>
+            <button type="button" class="kit-extra-cover" data-xcover="${i}" title="${t("kit.makeCover")}">★</button></div>`).join("")}
+          <label class="kit-extra-add"><b>＋</b><small>${t("kit.addPhotos")}</small><input type="file" accept="image/*" multiple hidden /></label>
+        </div>`;
+    };
+    draw();
+    let cover = null; // kapak yapılmak istenen ek fotoğraf
+    el.addEventListener("click", (e) => {
+      const rm = e.target.closest("[data-xrm]");
+      if (rm) { const [x] = list.splice(+rm.dataset.xrm, 1); if (x && !x.blob) removed.push(x.pid); draw(); return; }
+      const cv = e.target.closest("[data-xcover]");
+      if (cv) { cover = list[+cv.dataset.xcover]; el.dispatchEvent(new CustomEvent("kit-cover", { bubbles: true, detail: cover })); }
+    });
+    el.addEventListener("change", async (e) => {
+      const files = [...(e.target.files || [])];
+      e.target.value = "";
+      for (const f of files) {
+        try { const blob = await shrinkImage(f); list.push({ pid: uid().slice(0, 8), blob, src: URL.createObjectURL(blob) }); } catch {}
+      }
+      draw();
+    });
+    return { get: () => ({ list, removed, cover }),
+      add(blob) { list.push({ pid: uid().slice(0, 8), blob, src: URL.createObjectURL(blob) }); draw(); },
+      take(x) { const i = list.indexOf(x); if (i >= 0) { list.splice(i, 1); if (!x.blob) removed.push(x.pid); draw(); } } };
+  }
+  // Ek fotoğrafları kaydeder; yeni pid listesini döner. Kapak yoksa ilk ek fotoğraf kapak olur.
+  async function saveExtra(key, st) {
+    for (const pid of st.removed) await delBlob("photos", xkey(key, pid));
+    const pids = [];
+    for (const x of st.list) {
+      if (x.blob) await putBlob("photos", xkey(key, x.pid), x.blob);
+      pids.push(x.pid);
+    }
+    if (!url(key) && pids.length) {
+      const pid = pids.shift();
+      const b = await getBlob("photos", xkey(key, pid));
+      if (b) await putBlob("photos", key, b);
+      await delBlob("photos", xkey(key, pid));
+    }
+    return pids;
+  }
+  // Formda ★ ile bir ek fotoğraf kapak yapılır; eski kapak eklere geçer
+  function wireCover(form, ph, ex, key) {
+    form.addEventListener("kit-cover", async (e) => {
+      const x = e.detail, cur = ph.get();
+      const oldMain = cur.blob || (!cur.removed && key && url(key) ? await getBlob("photos", key) : null);
+      const nb = x.blob || await getBlob("photos", xkey(key, x.pid));
+      if (!nb) return;
+      ex.take(x); ph.set(nb);
+      if (oldMain) ex.add(oldMain);
+    });
+  }
+  async function delExtra(key, extra) { for (const pid of extra || []) await delBlob("photos", xkey(key, pid)); }
+  async function copyExtra(from, to, extra) {
+    for (const pid of extra || []) { const b = await getBlob("photos", xkey(from, pid)); if (b) await putBlob("photos", xkey(to, pid), b); }
+  }
+  const photoBadge = (key, extra) => { const n = photoCount(key, extra); return n > 1 ? `<span class="kit-pbadge">📷 ${n}</span>` : ""; };
+  const photoCount = (key, extra) => (url(key) ? 1 : 0) + (extra || []).filter((pid) => url(xkey(key, pid))).length;
+  // Ayrıntı penceresinde büyük fotoğraf + altında küçük resimler (dokununca büyükte gösterilir)
+  function gallery(key, extra, { pos = { x: 50, y: 50 }, cls = "detail-photo" } = {}) {
+    const srcs = [url(key), ...(extra || []).map((pid) => url(xkey(key, pid)))].filter(Boolean);
+    if (!srcs.length) return "";
+    const p0 = `${pos.x ?? 50}% ${pos.y ?? 50}%`;
+    return `<div class="kit-gal"><img class="${cls}" data-galmain src="${srcs[0]}" alt="" style="object-position:${p0}" />
+      ${srcs.length > 1 ? `<span class="kit-gal-n">${t("kit.nPhotos", { n: srcs.length })}</span>
+      <div class="kit-gal-row">${srcs.map((s, i) => `<button type="button" class="kit-gal-th ${i ? "" : "on"}" data-gal="${i}" data-pos="${i ? "50% 50%" : p0}"><img src="${s}" alt="" /></button>`).join("")}</div>` : ""}</div>`;
+  }
+  function wireGallery(root) {
+    root.querySelectorAll("[data-gal]").forEach((b) => (b.onclick = () => {
+      const m = root.querySelector("[data-galmain]");
+      m.src = b.querySelector("img").src; m.style.objectPosition = b.dataset.pos;
+      root.querySelectorAll("[data-gal]").forEach((x) => x.classList.toggle("on", x === b));
+    }));
   }
 
   // ---- para ----
@@ -140,5 +225,5 @@ window.AureaKit = (() => {
     setTimeout(() => { if (btn.isConnected) { delete btn.dataset.sure; btn.classList.remove("confirm"); btn.innerHTML = old; } }, 4000);
   }
 
-  return { uid, esc, host, linkChips, goLink, pad, keyOf, monthKey, store, url, putBlob, getBlob, delBlob, loadPhotos, applyPhoto, open, close, sheet, photoField, money, num, CURRENCIES, confirmDel };
+  return { uid, esc, host, linkChips, goLink, xkey, extraField, wireCover, saveExtra, delExtra, copyExtra, photoCount, photoBadge, gallery, wireGallery, pad, keyOf, monthKey, store, url, putBlob, getBlob, delBlob, loadPhotos, applyPhoto, open, close, sheet, photoField, money, num, CURRENCIES, confirmDel };
 })();
