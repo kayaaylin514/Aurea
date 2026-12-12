@@ -62,7 +62,7 @@
               ${x.prio === 3 ? `<span class="k-badge">♥ ${t("wl.p3")}</span>` : ""}${x.bought ? `<span class="k-badge done">✓ ${t("wl.bought")}</span>` : ""}</div>
             <div class="card-body">
               <h3 class="card-name">${esc(x.name)}</h3>
-              <div class="card-meta">${x.price ? `<span class="k-price">${K.money(x.price, x.cur)}</span>` : ""}${(x.links || []).length ? `<span>🔗 ${x.links.length > 1 ? t("wl.nLinks", { n: x.links.length }) : esc(host(x.links[0]))}</span>` : ""}</div>
+              <div class="card-meta">${x.price ? `<span class="k-price">${K.money(x.price, x.cur)}</span>` : ""}${K.linkChips(x.links)}</div>
             </div>
           </button>`).join("")
         : `<div class="empty" style="grid-column:1/-1"><p>${t(tagF && base.length ? "wl.emptyTag" : filter === "bought" ? "wl.emptyBought" : "wl.empty")}</p></div>`}
@@ -160,6 +160,7 @@
 
   if (root) {
     root.addEventListener("click", (e) => {
+      if (K.goLink(e)) return;
       const b = e.target.closest("button");
       if (!b) return;
       if (b.dataset.filter) { filter = b.dataset.filter; render(); }

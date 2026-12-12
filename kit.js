@@ -112,6 +112,26 @@ window.AureaKit = (() => {
   }
   const num = (v) => { const n = parseFloat(String(v).replace(/\s/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".")); return isFinite(n) ? n : 0; };
 
+  // ---- kartın üstünden link açma ----
+  // Kartlar <button> olduğu için içlerine <a> konamaz; link etiketleri span'dır, tıklanınca kart açılmadan link açılır.
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
+  function linkChips(links, kind) {
+    const list = (links || []).filter(Boolean);
+    const icon = kind ? "" : "🔗 ", label = kind || host; // kind kendi simgesini koyar (📹 Instagram Reels…)
+    if (!list.length) return "";
+    return `<span class="k-golinks">${list.slice(0, 3).map((l) => { const u = typeof l === "string" ? l : l.url; return `<span class="k-golink" data-golink="${esc(u)}" title="${esc(u)}">${typeof l !== "string" && l.label ? esc(l.label) : icon + esc(label(u))}</span>`; }).join("")}${list.length > 3 ? `<span class="k-golink more">+${list.length - 3}</span>` : ""}</span>`;
+  }
+  // Kartın click olayında önce bunu çağır: link etiketine basıldıysa linki açar ve true döner
+  function goLink(e) {
+    const el = e.target.closest("[data-golink]");
+    if (!el) return false;
+    e.preventDefault(); e.stopPropagation();
+    const a = document.createElement("a");
+    a.href = el.dataset.golink; a.target = "_blank"; a.rel = "noopener";
+    document.body.appendChild(a); a.click(); a.remove();
+    return true;
+  }
+
   // ---- iki dokunuşla silme ----
   function confirmDel(btn, run) {
     if (btn.dataset.sure) { run(); return; }
@@ -120,5 +140,5 @@ window.AureaKit = (() => {
     setTimeout(() => { if (btn.isConnected) { delete btn.dataset.sure; btn.classList.remove("confirm"); btn.innerHTML = old; } }, 4000);
   }
 
-  return { uid, esc, pad, keyOf, monthKey, store, url, putBlob, getBlob, delBlob, loadPhotos, applyPhoto, open, close, sheet, photoField, money, num, CURRENCIES, confirmDel };
+  return { uid, esc, host, linkChips, goLink, pad, keyOf, monthKey, store, url, putBlob, getBlob, delBlob, loadPhotos, applyPhoto, open, close, sheet, photoField, money, num, CURRENCIES, confirmDel };
 })();

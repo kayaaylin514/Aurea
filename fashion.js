@@ -109,7 +109,7 @@
         const im = photoImg(ikey(x.id));
         return `<button class="m-idea" data-idea="${x.id}">
           ${im ? `<div class="m-idea-img">${im}</div>` : `<div class="m-idea-img empty"><span>🔗</span></div>`}
-          ${x.title || x.links.length ? `<div class="m-idea-body">${x.title ? `<b>${esc(x.title)}</b>` : ""}${x.links.length ? `<small>${x.links.length > 1 ? t("m.nLinks", { n: x.links.length }) : esc(linkKind(x.links[0].url))}</small>` : ""}</div>` : ""}
+          ${x.title || x.links.length ? `<div class="m-idea-body">${x.title ? `<b>${esc(x.title)}</b>` : ""}${K.linkChips(x.links, linkKind)}</div>` : ""}
         </button>`;
       }).join("")}</div>` : `<div class="empty"><p>${t("m.ideasEmpty")}</p></div>`;
     } else if (tab === "shop") {
@@ -124,7 +124,7 @@
             const im = photoImg(skey(x.id), x.photoPos);
             return `<button class="card k-card m-card ${x.bought ? "bought" : ""}" data-shop="${x.id}">
             <div class="card-art">${im || `<span class="m-noimg">${esc(x.name.slice(0, 1).toUpperCase())}</span>`}${x.bought ? `<span class="k-badge done">✓ ${t("m.boughtTag")}</span>` : ""}</div>
-            <div class="card-body"><h3 class="card-name">${esc(x.name)}</h3><div class="card-meta">${x.price ? `<span class="k-price">${K.money(x.price, x.cur)}</span>` : ""}${x.cat ? `<span>${t("m.cat." + x.cat)}</span>` : ""}${x.links.length ? `<span>🔗 ${x.links.length > 1 ? t("m.nLinks", { n: x.links.length }) : esc(host(x.links[0]))}</span>` : ""}</div></div>
+            <div class="card-body"><h3 class="card-name">${esc(x.name)}</h3><div class="card-meta">${x.price ? `<span class="k-price">${K.money(x.price, x.cur)}</span>` : ""}${x.cat ? `<span>${t("m.cat." + x.cat)}</span>` : ""}${K.linkChips(x.links)}</div></div>
           </button>`;
           }).join("") : `<div class="empty" style="grid-column:1/-1"><p>${t(shopFilter === "bought" ? "m.shopEmptyBought" : "m.shopEmpty")}</p></div>`}
         </div>`;
@@ -414,6 +414,7 @@
 
   if (root) {
     root.addEventListener("click", (e) => {
+      if (K.goLink(e)) return;
       const b = e.target.closest("button");
       if (!b) return;
       if (b.dataset.tab) { tab = b.dataset.tab; render(); }

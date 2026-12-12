@@ -308,3 +308,11 @@ body:has(.b-ghost) { cursor: grabbing; }
 .wl-fashtag { flex-shrink: 0; border: 1px solid var(--line); background: none; border-radius: 999px; width: 28px; height: 26px; font-size: 13px; cursor: pointer; opacity: .35; filter: grayscale(1); }
 .wl-fashtag.on { opacity: 1; filter: none; border-color: var(--accent); background: var(--accent-soft); }
 .wl-both { margin-top: 2px; }
+
+/* Kart üstünden açılan linkler */
+.k-golinks { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.k-golink { display: inline-flex; align-items: center; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 3px 9px; cursor: pointer; }
+.k-golink:hover { background: var(--accent); color: #fff; }
+.k-golink.more { cursor: default; color: var(--muted); background: none; padding-left: 2px; }
+.k-golink.more:hover { background: none; color: var(--muted); }
+.m-idea-body .k-golinks { margin-top: 3px; }
