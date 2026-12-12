@@ -1,17 +1,54 @@
 // ---------- Moda: gardırop, kombinler, sana yakışanlar ----------
 // localStorage "aurea.fashion": { items: [{ id, name, cat, color, seasons: [], note, fav, photoPos, at }],
-//   outfits: [{ id, name, items: [id], occasion, note, rating, at }], palette: ["#hex"] }
-// Kıyafet fotoğrafları IndexedDB "photos" deposunda "cloth:<id>" anahtarıyla.
+//   outfits: [{ id, name, items: [id], occasion, note, rating, at }], palette: ["#hex"],
+//   ideas: [{ id, title, links: [{ url, label }], note, at }]  (Pinterest / Instagram'dan bulunan görünümler),
+//   shop: [{ id, name, cat, price, cur, links: [url], note, bought, clothId, photoPos, at }]  (alınacaklar) }
+// Fotoğraflar IndexedDB "photos" deposunda: kıyafet "cloth:<id>", fikir "idea:<id>", alınacak "shop:<id>".
 (() => {
   const K = AureaKit, esc = K.esc;
   const root = document.getElementById("fashion-root");
-  const S = K.store("aurea.fashion", { items: [], outfits: [], palette: [] });
+  const S = K.store("aurea.fashion", { items: [], outfits: [], palette: [], ideas: [], shop: [] });
   const db = S.data;
+  db.ideas = db.ideas || []; db.shop = db.shop || [];
+  const TABS = ["wardrobe", "outfits", "ideas", "shop", "style"];
+  let shopFilter = "want"; // want | bought
   const CATS = ["ust", "alt", "elbise", "dis", "ayakkabi", "canta", "aksesuar", "diger"];
   const SEASONS = ["ilkbahar", "yaz", "sonbahar", "kis"];
   const OCC = ["gunluk", "is", "davet", "gece", "spor", "tatil"];
   let tab = "wardrobe", cat = "", favOnly = false;
   const pkey = (id) => "cloth:" + id;
+  const ikey = (id) => "idea:" + id, skey = (id) => "shop:" + id;
+  const fixURL = (u) => { u = String(u || "").trim(); if (!u) return ""; return /^https?:\/\//i.test(u) ? u : "https://" + u; };
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
+  // Linkin nereden olduğunu tanı: Instagram reels, Pinterest, TikTok…
+  function linkKind(u) {
+    const h = host(u);
+    if (/instagram\.com/.test(h)) return /\/reels?\//.test(u) ? "📹 Instagram Reels" : "📷 Instagram";
+    if (/pinterest\.|pin\.it/.test(h)) return "📌 Pinterest";
+    if (/tiktok\.com/.test(h)) return "🎵 TikTok";
+    if (/youtube\.com|youtu\.be/.test(h)) return "▶ YouTube";
+    return "🛍 " + h;
+  }
+  const photoImg = (key, pos, cls = "") => K.url(key) ? `<img class="${cls}" src="${K.url(key)}" alt="" loading="lazy" style="object-position:${(pos || {}).x ?? 50}% ${(pos || {}).y ?? 50}%" />` : "";
+  // Formlarda link satırları (fikirlerde her linkin yanında "ne?" etiketi var)
+  const linkRow = (l, withLabel) => `<div class="k-linkrow">${withLabel ? `<input name="llabel" class="m-llabel" placeholder="${t("m.linkLabel")}" value="${esc(l.label || "")}" autocomplete="off" />` : ""}<input name="link" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://…" value="${esc(l.url || "")}" autocomplete="off" /><button type="button" class="tag-x" data-rmlink aria-label="${t("delete")}">✕</button></div>`;
+  function linkField(links, withLabel) {
+    const list = links.length ? links : [{ url: "", label: "" }];
+    return `<div class="k-linkfield"><span class="field-label">${t("m.links")}</span>
+      <div class="k-linklist">${list.map((l) => linkRow(l, withLabel)).join("")}</div>
+      <button type="button" class="btn-ghost k-addlink" data-addlink>＋ ${t("m.addLink")}</button></div>`;
+  }
+  function wireLinks(f, withLabel) {
+    f.addEventListener("click", (e) => {
+      if (e.target.closest("[data-addlink]")) {
+        f.querySelector(".k-linklist").insertAdjacentHTML("beforeend", linkRow({}, withLabel));
+        const rows = f.querySelectorAll(".k-linkrow"); rows[rows.length - 1].querySelector("input").focus();
+      }
+      const rm = e.target.closest("[data-rmlink]");
+      if (rm) { if (f.querySelectorAll(".k-linkrow").length > 1) rm.parentElement.remove(); else rm.parentElement.querySelectorAll("input").forEach((i) => (i.value = "")); }
+    });
+  }
+  const readLinks = (f) => [...f.querySelectorAll(".k-linkrow")].map((r) => ({ url: fixURL(r.querySelector("input[name=link]").value), label: (r.querySelector("input[name=llabel]") || { value: "" }).value.trim() })).filter((l) => l.url);
   const item = (id) => db.items.find((x) => x.id === id);
   const img = (x, cls = "") => K.url(pkey(x.id)) ? `<img class="${cls}" src="${K.url(pkey(x.id))}" alt="" loading="lazy" style="object-position:${(x.photoPos || {}).x ?? 50}% ${(x.photoPos || {}).y ?? 50}%" />` : `<span class="m-noimg">${esc(x.name.slice(0, 1).toUpperCase())}</span>`;
 
@@ -49,6 +86,31 @@
             <div class="card-meta">${o.occasion ? `<span>${t("m.occ." + o.occasion)}</span>` : ""}<span>${t("m.nPieces", { n: o.items.length })}</span></div></div>
         </button>`).join("") : `<div class="empty" style="grid-column:1/-1"><p>${t(db.items.length >= 2 ? "m.noOutfits" : "m.needItems")}</p></div>`}
       </div>`;
+    } else if (tab === "ideas") {
+      const list = db.ideas.slice().sort((a, b) => b.at - a.at);
+      body = list.length ? `<p class="w-left m-tabhint">${t("m.ideasHint")}</p><div class="m-board">${list.map((x) => {
+        const im = photoImg(ikey(x.id));
+        return `<button class="m-idea" data-idea="${x.id}">
+          ${im ? `<div class="m-idea-img">${im}</div>` : `<div class="m-idea-img empty"><span>🔗</span></div>`}
+          ${x.title || x.links.length ? `<div class="m-idea-body">${x.title ? `<b>${esc(x.title)}</b>` : ""}${x.links.length ? `<small>${x.links.length > 1 ? t("m.nLinks", { n: x.links.length }) : esc(linkKind(x.links[0].url))}</small>` : ""}</div>` : ""}
+        </button>`;
+      }).join("")}</div>` : `<div class="empty"><p>${t("m.ideasEmpty")}</p></div>`;
+    } else if (tab === "shop") {
+      const want = db.shop.filter((x) => !x.bought), bought = db.shop.filter((x) => x.bought);
+      const list = (shopFilter === "want" ? want : bought).slice().sort((a, b) => b.at - a.at);
+      body = `
+        <div class="f-chips m-filter">
+          ${["want", "bought"].map((f) => `<button class="${shopFilter === f ? "on" : ""}" data-shopf="${f}">${t("m.shopf." + f)} <span>${f === "want" ? want.length : bought.length}</span></button>`).join("")}
+        </div>
+        <div class="cards k-cards m-cards">
+          ${list.length ? list.map((x) => {
+            const im = photoImg(skey(x.id), x.photoPos);
+            return `<button class="card k-card m-card ${x.bought ? "bought" : ""}" data-shop="${x.id}">
+            <div class="card-art">${im || `<span class="m-noimg">${esc(x.name.slice(0, 1).toUpperCase())}</span>`}${x.bought ? `<span class="k-badge done">✓ ${t("m.boughtTag")}</span>` : ""}</div>
+            <div class="card-body"><h3 class="card-name">${esc(x.name)}</h3><div class="card-meta">${x.price ? `<span class="k-price">${K.money(x.price, x.cur)}</span>` : ""}${x.cat ? `<span>${t("m.cat." + x.cat)}</span>` : ""}${x.links.length ? `<span>🔗 ${x.links.length > 1 ? t("m.nLinks", { n: x.links.length }) : esc(host(x.links[0]))}</span>` : ""}</div></div>
+          </button>`;
+          }).join("") : `<div class="empty" style="grid-column:1/-1"><p>${t(shopFilter === "bought" ? "m.shopEmptyBought" : "m.shopEmpty")}</p></div>`}
+        </div>`;
     } else {
       body = `
         <section class="d-card">
@@ -66,9 +128,9 @@
     }
     root.innerHTML = `
       <div class="k-toolbar">
-        <div class="k-seg">${["wardrobe", "outfits", "style"].map((x) => `<button class="${tab === x ? "on" : ""}" data-tab="${x}">${t("m.tab." + x)}${x === "wardrobe" ? ` <span>${db.items.length}</span>` : x === "outfits" ? ` <span>${db.outfits.length}</span>` : ""}</button>`).join("")}</div>
-        <span class="k-total"></span>
-        ${tab === "style" ? "" : `<button class="btn-primary" data-new>＋ ${t(tab === "outfits" ? "m.newOutfit" : "m.newItem")}</button>`}
+        <div class="k-seg">${TABS.map((x) => { const n = { wardrobe: db.items.length, outfits: db.outfits.length, ideas: db.ideas.length, shop: db.shop.filter((y) => !y.bought).length }[x]; return `<button class="${tab === x ? "on" : ""}" data-tab="${x}">${t("m.tab." + x)}${n != null ? ` <span>${n}</span>` : ""}</button>`; }).join("")}</div>
+        <span class="k-total">${tab === "shop" ? shopTotal() : ""}</span>
+        ${tab === "style" ? "" : `<button class="btn-primary" data-new>＋ ${t({ outfits: "m.newOutfit", ideas: "m.newIdea", shop: "m.newShop" }[tab] || "m.newItem")}</button>`}
       </div>
       ${body}`;
     const notes = document.querySelector("#view-fashion .page-notes");
@@ -198,6 +260,131 @@
     });
   }
 
+  // ---- fikirler ----
+  function ideaDetail(x) {
+    const src = K.url(ikey(x.id));
+    const sh = K.open(`
+      <div class="detail-bar"><div class="detail-tools"><button class="bubble-btn" data-edit aria-label="${t("edit")}">✎</button>
+        <button class="bubble-btn del" data-del aria-label="${t("delete")}">✕</button></div><button class="close-x" data-close aria-label="${t("close")}">✕</button></div>
+      ${src ? `<img class="m-idea-full" src="${src}" alt="" />` : ""}
+      ${x.title ? `<div class="detail-head"><h3>${esc(x.title)}</h3></div>` : ""}
+      <div class="detail-body">
+        ${x.links.length ? `<h4>${t("m.links")}</h4><div class="m-idealinks">${x.links.map((l) => `<a class="m-idealink" href="${esc(l.url)}" target="_blank" rel="noopener"><b>${esc(l.label || linkKind(l.url))}</b>${l.label ? `<small>${esc(linkKind(l.url))}</small>` : ""}</a>`).join("")}</div>` : ""}
+        ${x.note ? `<h4>${t("m.note")}</h4><p class="notes">${esc(x.note)}</p>` : ""}
+        <div class="detail-actions"><button class="btn-primary" data-toshop>＋ ${t("m.toShop")}</button></div>
+      </div>`, "k-detail");
+    sh.querySelector("[data-close]").onclick = K.close;
+    sh.querySelector("[data-edit]").onclick = () => ideaForm(x);
+    sh.querySelector("[data-toshop]").onclick = () => shopForm(null, x);
+    const del = sh.querySelector("[data-del]");
+    del.onclick = () => K.confirmDel(del, async () => { db.ideas = db.ideas.filter((y) => y.id !== x.id); S.save(); await K.delBlob("photos", ikey(x.id)); K.close(); render(); });
+  }
+  function ideaForm(x) {
+    const isNew = !x;
+    x = x || { title: "", links: [], note: "" };
+    const sh = K.open(`
+      <form class="kit-form">
+        <h3>${isNew ? t("m.newIdea") : t("m.editIdea")}</h3>
+        <div class="k-photo-slot"></div>
+        <label><span>${t("m.ideaTitle")}</span><input name="title" value="${esc(x.title || "")}" placeholder="${t("m.ideaTitlePh")}" autocomplete="off" /></label>
+        ${linkField(x.links, true)}
+        <p class="w-left m-formhint">${t("m.ideaLinksHint")}</p>
+        <label><span>${t("m.note")}</span><textarea name="note" rows="3" placeholder="${t("m.ideaNotePh")}">${esc(x.note || "")}</textarea></label>
+        <div class="form-actions"><button type="button" class="btn-ghost" data-cancel>${t("cancel")}</button><button type="submit" class="btn-primary">${t("save")}</button></div>
+      </form>`);
+    const f = sh.querySelector("form");
+    const ph = K.photoField(f.querySelector(".k-photo-slot"), { src: isNew ? "" : K.url(ikey(x.id)), ratio: "3 / 4", label: t("m.ideaPhoto") });
+    wireLinks(f, true);
+    f.querySelector("[data-cancel]").onclick = () => (isNew ? K.close() : ideaDetail(x));
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const p = ph.get();
+      const d = { title: f.elements.title.value.trim(), links: readLinks(f), note: f.elements.note.value.trim() };
+      const hasPhoto = p.blob || (!isNew && K.url(ikey(x.id)) && !p.removed);
+      if (!d.title && !d.links.length && !hasPhoto) { f.querySelector(".k-photo-slot").classList.add("shake"); return; }
+      let it = x;
+      if (isNew) { it = { id: K.uid(), at: Date.now(), ...d }; db.ideas.push(it); } else Object.assign(it, d);
+      await K.applyPhoto(ikey(it.id), p);
+      S.save(); tab = "ideas"; render(); ideaDetail(it);
+    });
+  }
+
+  // ---- alınacaklar ----
+  function shopTotal() {
+    const tt = {};
+    db.shop.filter((x) => !x.bought && x.price).forEach((x) => { tt[x.cur || "EUR"] = (tt[x.cur || "EUR"] || 0) + x.price; });
+    return Object.keys(tt).length ? t("m.shopTotal", { n: Object.entries(tt).map(([c, v]) => K.money(v, c)).join(" + ") }) : "";
+  }
+  function shopDetail(x) {
+    const src = K.url(skey(x.id)), pos = x.photoPos || { x: 50, y: 50 };
+    const inWardrobe = x.clothId && item(x.clothId);
+    const sh = K.open(`
+      <div class="detail-bar"><div class="detail-tools"><button class="bubble-btn" data-edit aria-label="${t("edit")}">✎</button>
+        <button class="bubble-btn del" data-del aria-label="${t("delete")}">✕</button></div><button class="close-x" data-close aria-label="${t("close")}">✕</button></div>
+      ${src ? `<img class="detail-photo m-tall" src="${src}" alt="" style="object-position:${pos.x}% ${pos.y}%" />` : ""}
+      <div class="detail-head ${src ? "has-photo" : ""}">
+        ${x.cat ? `<div class="detail-tags"><span>${t("m.cat." + x.cat)}</span></div>` : ""}
+        <h3>${esc(x.name)}</h3>
+        ${x.price ? `<p class="k-bigprice">${K.money(x.price, x.cur)}</p>` : ""}
+      </div>
+      <div class="detail-body">
+        ${x.links.length ? `<h4>${t("m.links")}</h4><div class="k-links">${x.links.map((u) => `<a class="btn-primary k-link" href="${esc(u)}" target="_blank" rel="noopener">🛍 ${esc(host(u))}</a>`).join("")}</div>` : ""}
+        ${x.note ? `<h4>${t("m.note")}</h4><p class="notes">${esc(x.note)}</p>` : ""}
+        <div class="detail-actions">
+          <button class="${x.bought ? "btn-ghost" : "btn-primary"}" data-toggle>${x.bought ? t("m.unbuy") : "✓ " + t("m.buy")}</button>
+          ${x.bought ? (inWardrobe ? `<button class="btn-ghost" data-goitem>${t("m.inWardrobe")}</button>` : `<button class="btn-primary" data-towardrobe>＋ ${t("m.toWardrobe")}</button>`) : ""}
+        </div>
+      </div>`, "k-detail");
+    sh.querySelector("[data-close]").onclick = K.close;
+    sh.querySelector("[data-edit]").onclick = () => shopForm(x);
+    sh.querySelector("[data-toggle]").onclick = () => { x.bought = !x.bought; S.save(); render(); shopDetail(x); };
+    const tw = sh.querySelector("[data-towardrobe]");
+    if (tw) tw.onclick = async () => {
+      // Alınan parçayı fotoğrafıyla birlikte gardıroba kopyala
+      const it = { id: K.uid(), at: Date.now(), name: x.name, cat: x.cat || "diger", color: "", seasons: [], note: x.note || "", fav: false, photoPos: x.photoPos };
+      const blob = await K.getBlob("photos", skey(x.id));
+      if (blob) await K.putBlob("photos", pkey(it.id), blob);
+      db.items.push(it); x.clothId = it.id; S.save(); render(); shopDetail(x);
+    };
+    const gi = sh.querySelector("[data-goitem]");
+    if (gi) gi.onclick = () => itemDetail(item(x.clothId));
+    const del = sh.querySelector("[data-del]");
+    del.onclick = () => K.confirmDel(del, async () => { db.shop = db.shop.filter((y) => y.id !== x.id); S.save(); await K.delBlob("photos", skey(x.id)); K.close(); render(); });
+  }
+  function shopForm(x, fromIdea) {
+    const isNew = !x;
+    x = x || { name: "", cat: "", price: 0, cur: "EUR", links: fromIdea ? fromIdea.links.filter((l) => !/instagram|pinterest|pin\.it|tiktok|youtu/.test(host(l.url))).map((l) => l.url) : [], note: "" };
+    const sh = K.open(`
+      <form class="kit-form">
+        <h3>${isNew ? t("m.newShop") : t("m.editShop")}</h3>
+        <div class="k-photo-slot"></div>
+        <label><span>${t("m.shopName")}</span><input name="name" required value="${esc(x.name)}" placeholder="${t("m.shopNamePh")}" autocomplete="off" /></label>
+        <div><span class="field-label">${t("m.catLabel")}</span>
+          <div class="f-chips">${CATS.map((c) => `<label><input type="radio" name="cat" value="${c}" ${c === x.cat ? "checked" : ""} /><span>${t("m.cat." + c)}</span></label>`).join("")}</div></div>
+        <div class="row">
+          <label class="grow"><span>${t("m.price")}</span><input name="price" inputmode="decimal" value="${x.price || ""}" autocomplete="off" /></label>
+          <label><span>${t("fin.currency")}</span><select name="cur">${K.CURRENCIES.map((c) => `<option ${c === (x.cur || "EUR") ? "selected" : ""}>${c}</option>`).join("")}</select></label>
+        </div>
+        ${linkField(x.links.map((u) => ({ url: u })), false)}
+        <label><span>${t("m.note")}</span><textarea name="note" rows="2" placeholder="${t("m.shopNotePh")}">${esc(x.note || "")}</textarea></label>
+        <div class="form-actions"><button type="button" class="btn-ghost" data-cancel>${t("cancel")}</button><button type="submit" class="btn-primary">${t("save")}</button></div>
+      </form>`);
+    const f = sh.querySelector("form");
+    const ph = K.photoField(f.querySelector(".k-photo-slot"), { src: isNew ? "" : K.url(skey(x.id)), pos: x.photoPos, ratio: "3 / 4" });
+    wireLinks(f, false);
+    f.querySelector("[data-cancel]").onclick = () => (isNew ? (fromIdea ? ideaDetail(fromIdea) : K.close()) : shopDetail(x));
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const el = f.elements, c = f.querySelector("input[name=cat]:checked");
+      const d = { name: el.name.value.trim(), cat: c ? c.value : "", price: K.num(el.price.value), cur: el.cur.value, links: readLinks(f).map((l) => l.url), note: el.note.value.trim(), photoPos: ph.get().pos };
+      if (!d.name) return;
+      let it = x;
+      if (isNew) { it = { id: K.uid(), at: Date.now(), bought: false, ...d }; db.shop.push(it); } else Object.assign(it, d);
+      await K.applyPhoto(skey(it.id), ph.get());
+      S.save(); tab = "shop"; shopFilter = it.bought ? "bought" : "want"; render(); shopDetail(it);
+    });
+  }
+
   if (root) {
     root.addEventListener("click", (e) => {
       const b = e.target.closest("button");
@@ -205,7 +392,10 @@
       if (b.dataset.tab) { tab = b.dataset.tab; render(); }
       else if (b.dataset.cat != null) { cat = b.dataset.cat; favOnly = false; render(); }
       else if (b.dataset.fav != null) { favOnly = !favOnly; cat = ""; render(); }
-      else if (b.dataset.new != null) (tab === "outfits" ? outfitForm(null) : itemForm(null));
+      else if (b.dataset.new != null) ({ outfits: () => outfitForm(null), ideas: () => ideaForm(null), shop: () => shopForm(null) }[tab] || (() => itemForm(null)))();
+      else if (b.dataset.idea) ideaDetail(db.ideas.find((x) => x.id === b.dataset.idea));
+      else if (b.dataset.shop) shopDetail(db.shop.find((x) => x.id === b.dataset.shop));
+      else if (b.dataset.shopf) { shopFilter = b.dataset.shopf; render(); }
       else if (b.dataset.item) itemDetail(item(b.dataset.item));
       else if (b.dataset.outfit) outfitDetail(db.outfits.find((o) => o.id === b.dataset.outfit));
       else if (b.dataset.rmcolor != null) { db.palette.splice(+b.dataset.rmcolor, 1); S.save(); render(); }
@@ -214,8 +404,8 @@
       if (e.target.matches("[data-addcolor]")) { if (!db.palette.includes(e.target.value)) db.palette.push(e.target.value); S.save(); render(); }
     });
   }
-  window.AureaFashion = { counts: () => ({ items: db.items.length, outfits: db.outfits.length }) };
+  window.AureaFashion = { counts: () => ({ items: db.items.length, outfits: db.outfits.length, ideas: db.ideas.length, shop: db.shop.filter((x) => !x.bought).length }) };
   window.renderFashion = render;
-  K.loadPhotos("cloth:").then(render);
+  Promise.all(["cloth:", "idea:", "shop:"].map((p) => K.loadPhotos(p))).then(render);
   render();
 })();
