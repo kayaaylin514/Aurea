@@ -29,7 +29,7 @@
   delete db.shop; S.save();
   const TABS = ["wardrobe", "outfits", "ideas", "shop", "style"];
   let shopFilter = "want"; // want | bought
-  const CATS = ["ust", "alt", "elbise", "body", "dis", "ayakkabi", "canta", "aksesuar", "diger"];
+  const CATS = ["ust", "alt", "elbise", "body", "set", "dis", "ayakkabi", "canta", "aksesuar", "diger"];
   const SEASONS = ["ilkbahar", "yaz", "sonbahar", "kis"];
   const OCC = ["gunluk", "is", "davet", "gece", "spor", "tatil"];
   let tab = "wardrobe", cat = "", favOnly = false;
