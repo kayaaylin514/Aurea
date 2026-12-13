@@ -32,8 +32,7 @@
   function render() {
     if (!root) return;
     const all = db.items.filter(inWish);
-    const want = all.filter((x) => !x.bought), bought = all.filter((x) => x.bought);
-    const base = filter === "want" ? want : filter === "bought" ? bought : all;
+    const want = all, base = all;
     if (tagF && !db.tags.some((g) => g.id === tagF)) tagF = "";
     const list = base.filter((x) => !tagF || (x.tags || []).includes(tagF)).slice().sort((a, b) => (b.prio || 1) - (a.prio || 1) || b.at - a.at);
     // para birimlerine göre toplam
@@ -41,7 +40,6 @@
     want.forEach((x) => { if (x.price) totals[x.cur || "EUR"] = (totals[x.cur || "EUR"] || 0) + x.price; });
     root.innerHTML = `
       <div class="k-toolbar">
-        <div class="k-seg">${["want", "bought", "all"].map((f) => `<button class="${filter === f ? "on" : ""}" data-filter="${f}">${t("wl.f." + f)} <span>${f === "want" ? want.length : f === "bought" ? bought.length : db.items.length}</span></button>`).join("")}</div>
         <span class="k-total">${Object.keys(totals).length ? t("wl.total", { n: Object.entries(totals).map(([c, v]) => K.money(v, c)).join(" + ") }) : ""}</span>
         <button class="btn-primary" data-new>＋ ${t("wl.add")}</button>
       </div>
@@ -57,15 +55,15 @@
       </section>` : ""}
       <div class="cards k-cards">
         ${list.length ? list.map((x) => `
-          <button class="card k-card ${x.bought ? "bought" : ""}" data-open="${x.id}">
+          <button class="card k-card" data-open="${x.id}">
             <div class="card-art">${K.url(pkey(x.id)) ? `<img src="${K.url(pkey(x.id))}" alt="" loading="lazy" style="object-position:${(x.photoPos || {}).x ?? 50}% ${(x.photoPos || {}).y ?? 50}%" />` : ""}
-              ${K.photoBadge(pkey(x.id), x.extra)}${x.prio === 3 ? `<span class="k-badge">♥ ${t("wl.p3")}</span>` : ""}${x.bought ? `<span class="k-badge done">✓ ${t("wl.bought")}</span>` : ""}</div>
+              ${K.photoBadge(pkey(x.id), x.extra)}${x.prio === 3 ? `<span class="k-badge">♥ ${t("wl.p3")}</span>` : ""}</div>
             <div class="card-body">
               <h3 class="card-name">${esc(x.name)}</h3>
               <div class="card-meta">${x.price ? `<span class="k-price">${K.money(x.price, x.cur)}</span>` : ""}${K.linkChips(x.links)}</div>
             </div>
           </button>`).join("")
-        : `<div class="empty" style="grid-column:1/-1"><p>${t(tagF && base.length ? "wl.emptyTag" : filter === "bought" ? "wl.emptyBought" : "wl.empty")}</p></div>`}
+        : `<div class="empty" style="grid-column:1/-1"><p>${t(tagF && base.length ? "wl.emptyTag" : "wl.empty")}</p></div>`}
       </div>`;
   }
 
@@ -84,7 +82,6 @@
       <div class="detail-body">
         ${(x.links || []).length ? `<h4>${t("wl.links")}</h4><div class="k-links">${x.links.map((u) => `<a class="btn-primary k-link" href="${esc(u)}" target="_blank" rel="noopener">🛍 ${esc(host(u))}</a>`).join("")}</div>` : ""}
         ${x.note ? `<h4>${t("wl.note")}</h4><p class="notes">${esc(x.note)}</p>` : ""}
-        <div class="detail-actions"><button class="${x.bought ? "btn-ghost" : "btn-primary"}" data-toggle>${x.bought ? t("wl.unbuy") : "✓ " + t("wl.buy")}</button></div>
       </div>`, "k-detail");
     sh.querySelector("[data-close]").onclick = K.close;
     K.wireGallery(sh);
@@ -96,7 +93,6 @@
       else { db.items = db.items.filter((y) => y.id !== x.id); await K.delBlob("photos", pkey(x.id)); await K.delExtra(pkey(x.id), x.extra); }
       S.save(); K.close(); render();
     });
-    sh.querySelector("[data-toggle]").onclick = () => { x.bought = !x.bought; S.save(); render(); detail(x); };
   }
 
   function form(x) {
@@ -207,7 +203,7 @@
   }
   window.AureaWishlist = {
     list: () => db.items.filter(inWish).map((x) => ({ ...x })),
-    total: () => { const tt = {}; db.items.filter((x) => inWish(x) && !x.bought && x.price).forEach((x) => { tt[x.cur || "EUR"] = (tt[x.cur || "EUR"] || 0) + x.price; }); return tt; },
+    total: () => { const tt = {}; db.items.filter((x) => inWish(x) && x.price).forEach((x) => { tt[x.cur || "EUR"] = (tt[x.cur || "EUR"] || 0) + x.price; }); return tt; },
     add(name, price) { const item = { id: K.uid(), at: Date.now(), bought: false, name, price: price || 0, cur: "EUR", links: [], note: "", prio: 2, photoPos: { x: 50, y: 50 } }; db.items.push(item); S.save(); render(); return item; },
     // Moda > Alınabilir için ortak veri
     db, save: () => S.save(), render: () => render(), pkey, inFashion, inWish, hasFashionTag,
