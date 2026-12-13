@@ -213,7 +213,7 @@
     db, save: () => S.save(), render: () => render(), pkey, inFashion, inWish, hasFashionTag,
     // Moda kategorisine uyan wishlist etiketi (ayakkabı → Ayakkabı …), yoksa ilk moda etiketi
     fashionTagFor(cat) {
-      const label = cat ? t("m.cat." + cat).toLocaleLowerCase("tr") : "";
+      const label = cat ? (window.AureaFashion ? AureaFashion.catName(cat) : t("m.cat." + cat)).toLocaleLowerCase("tr") : "";
       const g = db.tags.find((x) => isFashionTag(x.id) && x.name.toLocaleLowerCase("tr") === label)
         || db.tags.find((x) => isFashionTag(x.id) && t("wl.defFashion")[0].toLocaleLowerCase("tr") === x.name.toLocaleLowerCase("tr"))
         || db.tags.find((x) => isFashionTag(x.id));

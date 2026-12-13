@@ -29,7 +29,27 @@
   delete db.shop; S.save();
   const TABS = ["wardrobe", "outfits", "ideas", "shop", "style"];
   let shopFilter = "want"; // want | bought
-  const CATS = ["ust", "alt", "elbise", "body", "set", "dis", "ayakkabi", "canta", "aksesuar", "diger"];
+  // Türler (Üst, Alt…): kullanıcı ekleyebilir, adını değiştirebilir, silebilir. Hazır türlerin adı i18n'den gelir.
+  const BASE_CATS = ["ust", "alt", "elbise", "body", "set", "dis", "ayakkabi", "canta", "aksesuar", "diger"];
+  if (!Array.isArray(db.cats)) { db.cats = BASE_CATS.map((id) => ({ id })); S.save(); }
+  const catIds = () => db.cats.map((c) => c.id);
+  const catName = (id) => { const c = db.cats.find((x) => x.id === id); return (c && c.name) || (BASE_CATS.includes(id) ? t("m.cat." + id) : (c ? id : t("m.cat.diger"))); };
+  let editCats = false, shopCat = "";
+  // Tür filtresi + düzenleme paneli (Gardırop ve Alınabilir aynı türleri kullanır)
+  function catBar(list, cur, attr, extra = "", allOn = !cur) {
+    const n = {}; list.forEach((x) => { if (x.cat) n[x.cat] = (n[x.cat] || 0) + 1; });
+    const ids = catIds();
+    return `<div class="f-chips m-filter">
+        <button class="${allOn ? "on" : ""}" ${attr}="">${t("m.all")} <span>${list.length}</span></button>${extra}
+        ${ids.filter((c) => n[c]).map((c) => `<button class="${cur === c ? "on" : ""}" ${attr}="${c}">${esc(catName(c))} <span>${n[c]}</span></button>`).join("")}
+        <button class="wl-tagedit ${editCats ? "on" : ""}" data-editcats>✎ ${t("m.editCats")}</button>
+      </div>
+      ${editCats ? `<section class="d-card wl-tagpanel">
+        <div class="wl-taglist">${ids.map((c) => `<div class="wl-tagrow"><input data-catname="${c}" value="${esc(catName(c))}" aria-label="${t("m.catLabel")}" /><span class="wl-tagn">${(db.items.filter((x) => x.cat === c).length + shopList().filter((x) => x.cat === c).length) || ""}</span>${c === "diger" ? "" : `<button class="tag-x" data-catdel="${c}" aria-label="${t("delete")}">✕</button>`}</div>`).join("")}</div>
+        <form class="wl-tagadd" data-catadd><input name="cat" placeholder="${t("m.newCatPh")}" autocomplete="off" /><button class="btn-primary" type="submit">＋ ${t("wl.addTag")}</button></form>
+      </section>` : ""}`;
+  }
+  const catChips = (sel) => `<div class="f-chips">${catIds().map((c) => `<label><input type="radio" name="cat" value="${c}" ${c === sel ? "checked" : ""} /><span>${esc(catName(c))}</span></label>`).join("")}</div>`;
   const SEASONS = ["ilkbahar", "yaz", "sonbahar", "kis"];
   const OCC = ["gunluk", "is", "davet", "gece", "spor", "tatil"];
   let tab = "wardrobe", cat = "", favOnly = false;
@@ -80,17 +100,13 @@
     db.items.forEach((x) => { counts[x.cat] = (counts[x.cat] || 0) + 1; });
     let body = "";
     if (tab === "wardrobe") {
-      const list = db.items.filter((x) => (!cat || x.cat === cat) && (!favOnly || x.fav)).sort((a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat) || b.at - a.at);
+      const list = db.items.filter((x) => (!cat || x.cat === cat) && (!favOnly || x.fav)).sort((a, b) => catIds().indexOf(a.cat) - catIds().indexOf(b.cat) || b.at - a.at);
       body = `
-        <div class="f-chips m-filter">
-          <button class="${!cat && !favOnly ? "on" : ""}" data-cat="">${t("m.all")} <span>${db.items.length}</span></button>
-          <button class="${favOnly ? "on" : ""}" data-fav>♥ ${t("m.suits")}</button>
-          ${CATS.filter((c) => counts[c]).map((c) => `<button class="${cat === c ? "on" : ""}" data-cat="${c}">${t("m.cat." + c)} <span>${counts[c]}</span></button>`).join("")}
-        </div>
+        ${catBar(db.items, favOnly ? "" : cat, "data-cat", `<button class="${favOnly ? "on" : ""}" data-fav>♥ ${t("m.suits")}</button>`, !cat && !favOnly)}
         <div class="cards k-cards m-cards">
           ${list.length ? list.map((x) => `<button class="card k-card m-card" data-item="${x.id}">
             <div class="card-art">${img(x)}${K.photoBadge(pkey(x.id), x.extra)}${x.fav ? `<span class="k-badge">♥</span>` : ""}</div>
-            <div class="card-body"><h3 class="card-name">${esc(x.name)}</h3><div class="card-meta"><span>${t("m.cat." + x.cat)}</span>${x.color ? `<span>${esc(x.color)}</span>` : ""}</div></div>
+            <div class="card-body"><h3 class="card-name">${esc(x.name)}</h3><div class="card-meta"><span>${catName(x.cat)}</span>${x.color ? `<span>${esc(x.color)}</span>` : ""}</div></div>
           </button>`).join("") : `<div class="empty" style="grid-column:1/-1"><p>${t(db.items.length ? "m.noneFilter" : "m.empty")}</p></div>`}
         </div>`;
     } else if (tab === "outfits") {
@@ -114,17 +130,20 @@
       }).join("")}</div>` : `<div class="empty"><p>${t("m.ideasEmpty")}</p></div>`;
     } else if (tab === "shop") {
       const want = shopList().filter((x) => !x.bought), bought = shopList().filter((x) => x.bought);
-      const list = (shopFilter === "want" ? want : bought).slice().sort((a, b) => b.at - a.at);
+      const base = shopFilter === "want" ? want : bought;
+      if (shopCat && !base.some((x) => x.cat === shopCat)) shopCat = "";
+      const list = base.filter((x) => !shopCat || x.cat === shopCat).slice().sort((a, b) => b.at - a.at);
       body = `
         <div class="f-chips m-filter">
           ${["want", "bought"].map((f) => `<button class="${shopFilter === f ? "on" : ""}" data-shopf="${f}">${t("m.shopf." + f)} <span>${f === "want" ? want.length : bought.length}</span></button>`).join("")}
         </div>
+        ${catBar(base, shopCat, "data-shopcat")}
         <div class="cards k-cards m-cards">
           ${list.length ? list.map((x) => {
             const im = photoImg(skey(x.id), x.photoPos);
             return `<button class="card k-card m-card ${x.bought ? "bought" : ""}" data-shop="${x.id}">
             <div class="card-art">${im || `<span class="m-noimg">${esc(x.name.slice(0, 1).toUpperCase())}</span>`}${K.photoBadge(skey(x.id), x.extra)}${x.bought ? `<span class="k-badge done">✓ ${t("m.boughtTag")}</span>` : ""}</div>
-            <div class="card-body"><h3 class="card-name">${esc(x.name)}</h3><div class="card-meta">${x.price ? `<span class="k-price">${K.money(x.price, x.cur)}</span>` : ""}${x.cat ? `<span>${t("m.cat." + x.cat)}</span>` : ""}${K.linkChips(x.links)}</div></div>
+            <div class="card-body"><h3 class="card-name">${esc(x.name)}</h3><div class="card-meta">${x.price ? `<span class="k-price">${K.money(x.price, x.cur)}</span>` : ""}${x.cat ? `<span>${catName(x.cat)}</span>` : ""}${K.linkChips(x.links)}</div></div>
           </button>`;
           }).join("") : `<div class="empty" style="grid-column:1/-1"><p>${t(shopFilter === "bought" ? "m.shopEmptyBought" : "m.shopEmpty")}</p></div>`}
         </div>`;
@@ -163,7 +182,7 @@
         <button class="bubble-btn del" data-del aria-label="${t("delete")}">✕</button></div><button class="close-x" data-close aria-label="${t("close")}">✕</button></div>
       ${K.gallery(pkey(x.id), x.extra, { pos, cls: "detail-photo m-tall" })}
       <div class="detail-head ${src ? "has-photo" : ""}">
-        <div class="detail-tags"><span>${t("m.cat." + x.cat)}</span>${(x.seasons || []).map((s) => `<span>${t("m.season." + s)}</span>`).join("")}</div>
+        <div class="detail-tags"><span>${catName(x.cat)}</span>${(x.seasons || []).map((s) => `<span>${t("m.season." + s)}</span>`).join("")}</div>
         <h3>${esc(x.name)}</h3>${x.color ? `<p class="w-left">${esc(x.color)}</p>` : ""}
         <button class="m-favbtn ${x.fav ? "on" : ""}" data-fav>${x.fav ? "♥ " + t("m.suitsOn") : "♡ " + t("m.suitsOff")}</button>
       </div>
@@ -196,7 +215,7 @@
         <div class="k-photo-slot"></div><div class="k-extra-slot"></div>
         <label><span>${t("m.name")}</span><input name="name" required value="${esc(x.name)}" placeholder="${t("m.namePh")}" autocomplete="off" /></label>
         <div><span class="field-label">${t("m.catLabel")}</span>
-          <div class="f-chips">${CATS.map((c) => `<label><input type="radio" name="cat" value="${c}" ${c === x.cat ? "checked" : ""} /><span>${t("m.cat." + c)}</span></label>`).join("")}</div></div>
+          ${catChips(x.cat)}</div>
         <label><span>${t("m.color")}</span><input name="color" value="${esc(x.color || "")}" placeholder="${t("m.colorPh")}" autocomplete="off" /></label>
         <div><span class="field-label">${t("m.seasons")}</span>
           <div class="f-chips">${SEASONS.map((s) => `<label><input type="checkbox" name="season" value="${s}" ${(x.seasons || []).includes(s) ? "checked" : ""} /><span>${t("m.season." + s)}</span></label>`).join("")}</div></div>
@@ -250,14 +269,14 @@
     o = o || { name: "", items: pre, occasion: "", note: "", rating: 0 };
     let rating = o.rating || 0;
     const sel = new Set(o.items);
-    const groups = CATS.map((c) => [c, db.items.filter((x) => x.cat === c)]).filter(([, l]) => l.length);
+    const groups = catIds().map((c) => [c, db.items.filter((x) => x.cat === c)]).filter(([, l]) => l.length);
     const sh = K.open(`
       <form class="kit-form">
         <h3>${isNew ? t("m.newOutfit") : t("m.editOutfit")}</h3>
         <div class="m-preview"></div>
         <label><span>${t("m.outfitName")}</span><input name="name" value="${esc(o.name || "")}" placeholder="${t("m.outfitPh")}" autocomplete="off" /></label>
         <div><span class="field-label">${t("m.pick")}</span>
-          ${groups.length ? groups.map(([c, l]) => `<div class="m-pickgroup"><small>${t("m.cat." + c)}</small><div class="m-pickrow">${l.map((x) => `<label class="m-pick"><input type="checkbox" name="it" value="${x.id}" ${sel.has(x.id) ? "checked" : ""} /><div>${img(x)}</div><small>${esc(x.name)}</small></label>`).join("")}</div></div>`).join("") : `<p class="w-left">${t("m.needItems")}</p>`}</div>
+          ${groups.length ? groups.map(([c, l]) => `<div class="m-pickgroup"><small>${catName(c)}</small><div class="m-pickrow">${l.map((x) => `<label class="m-pick"><input type="checkbox" name="it" value="${x.id}" ${sel.has(x.id) ? "checked" : ""} /><div>${img(x)}</div><small>${esc(x.name)}</small></label>`).join("")}</div></div>`).join("") : `<p class="w-left">${t("m.needItems")}</p>`}</div>
         <div><span class="field-label">${t("m.occasion")}</span>
           <div class="f-chips">${OCC.map((c) => `<label><input type="radio" name="occ" value="${c}" ${c === o.occasion ? "checked" : ""} /><span>${t("m.occ." + c)}</span></label>`).join("")}</div></div>
         <div class="rating-field"><span class="field-label">${t("r.rating")}</span><div class="stars rate m-rate">${starsHTML(rating, true)}</div></div>
@@ -349,7 +368,7 @@
         <button class="bubble-btn del" data-del aria-label="${t("delete")}">✕</button></div><button class="close-x" data-close aria-label="${t("close")}">✕</button></div>
       ${K.gallery(skey(x.id), x.extra, { pos, cls: "detail-photo m-tall" })}
       <div class="detail-head ${src ? "has-photo" : ""}">
-        ${x.cat ? `<div class="detail-tags"><span>${t("m.cat." + x.cat)}</span></div>` : ""}
+        ${x.cat ? `<div class="detail-tags"><span>${catName(x.cat)}</span></div>` : ""}
         <h3>${esc(x.name)}</h3>
         ${x.price ? `<p class="k-bigprice">${K.money(x.price, x.cur)}</p>` : ""}
       </div>
@@ -393,7 +412,7 @@
         <div class="k-photo-slot"></div><div class="k-extra-slot"></div>
         <label><span>${t("m.shopName")}</span><input name="name" required value="${esc(x.name)}" placeholder="${t("m.shopNamePh")}" autocomplete="off" /></label>
         <div><span class="field-label">${t("m.catLabel")}</span>
-          <div class="f-chips">${CATS.map((c) => `<label><input type="radio" name="cat" value="${c}" ${c === x.cat ? "checked" : ""} /><span>${t("m.cat." + c)}</span></label>`).join("")}</div></div>
+          ${catChips(x.cat)}</div>
         <div class="row">
           <label class="grow"><span>${t("m.price")}</span><input name="price" inputmode="decimal" value="${x.price || ""}" autocomplete="off" /></label>
           <label><span>${t("fin.currency")}</span><select name="cur">${K.CURRENCIES.map((c) => `<option ${c === (x.cur || "EUR") ? "selected" : ""}>${c}</option>`).join("")}</select></label>
@@ -437,16 +456,51 @@
       else if (b.dataset.new != null) ({ outfits: () => outfitForm(null), ideas: () => ideaForm(null), shop: () => shopForm(null) }[tab] || (() => itemForm(null)))();
       else if (b.dataset.idea) ideaDetail(db.ideas.find((x) => x.id === b.dataset.idea));
       else if (b.dataset.shop) shopDetail(W.db.items.find((x) => x.id === b.dataset.shop));
-      else if (b.dataset.shopf) { shopFilter = b.dataset.shopf; render(); }
+      else if (b.dataset.shopf) { shopFilter = b.dataset.shopf; shopCat = ""; render(); }
+      else if (b.dataset.shopcat != null) { shopCat = b.dataset.shopcat; render(); }
+      else if (b.dataset.editcats != null) { editCats = !editCats; render(); }
+      else if (b.dataset.catdel) {
+        const id = b.dataset.catdel;
+        K.confirmDel(b, () => {
+          db.cats = db.cats.filter((c) => c.id !== id);
+          db.items.forEach((x) => { if (x.cat === id) x.cat = "diger"; });
+          shopList().forEach((x) => { if (x.cat === id) x.cat = "diger"; });
+          if (cat === id) cat = ""; if (shopCat === id) shopCat = "";
+          S.save(); W.save(); render();
+        });
+      }
       else if (b.dataset.item) itemDetail(item(b.dataset.item));
       else if (b.dataset.outfit) outfitDetail(db.outfits.find((o) => o.id === b.dataset.outfit));
       else if (b.dataset.rmcolor != null) { db.palette.splice(+b.dataset.rmcolor, 1); S.save(); render(); }
     });
+    // Tür adını değiştirme (yazdıkça kaydedilir, çıkınca düğmeler güncellenir)
+    root.addEventListener("input", (e) => {
+      const id = e.target.dataset.catname;
+      if (!id) return;
+      const c = db.cats.find((x) => x.id === id), v = e.target.value.trim();
+      if (!c || !v) return;
+      if (BASE_CATS.includes(id) && v === t("m.cat." + id)) delete c.name; else c.name = v;
+      S.save();
+    });
+    root.addEventListener("submit", (e) => {
+      if (!e.target.matches("[data-catadd]")) return;
+      e.preventDefault();
+      const name = e.target.elements.cat.value.trim();
+      if (!name) return;
+      if (!catIds().some((c) => catName(c).toLocaleLowerCase() === name.toLocaleLowerCase())) {
+        const i = catIds().indexOf("diger");
+        db.cats.splice(i < 0 ? db.cats.length : i, 0, { id: "c" + K.uid(), name });
+        S.save();
+      }
+      render();
+      const inp = root.querySelector("[data-catadd] input"); if (inp) inp.focus();
+    });
     root.addEventListener("change", (e) => {
+      if (e.target.dataset.catname) { render(); return; }
       if (e.target.matches("[data-addcolor]")) { if (!db.palette.includes(e.target.value)) db.palette.push(e.target.value); S.save(); render(); }
     });
   }
-  window.AureaFashion = { counts: () => ({ items: db.items.length, outfits: db.outfits.length, ideas: db.ideas.length, shop: shopList().filter((x) => !x.bought).length }) };
+  window.AureaFashion = { catName, counts: () => ({ items: db.items.length, outfits: db.outfits.length, ideas: db.ideas.length, shop: shopList().filter((x) => !x.bought).length }) };
   window.renderFashion = render;
   Promise.all(["cloth:", "idea:", "wish:"].map((p) => K.loadPhotos(p))).then(render);
   render();
