@@ -39,15 +39,17 @@
   function catBar(list, cur, attr, extra = "", allOn = !cur) {
     const n = {}; list.forEach((x) => { if (x.cat) n[x.cat] = (n[x.cat] || 0) + 1; });
     const ids = catIds();
+    // Düzenleme modunda baloncuklar yerinde yazılabilir olur (✕ ile silinir), sonda yeni tür kutusu + ✓
+    if (editCats) return `<div class="f-chips m-filter m-catedit">
+        ${ids.map((c) => `<span class="m-catpill"><input data-catname="${c}" value="${esc(catName(c))}" size="${Math.max(3, catName(c).length)}" aria-label="${t("m.catLabel")}" />${c === "diger" ? "" : `<button class="tag-x" data-catdel="${c}" aria-label="${t("delete")}">✕</button>`}</span>`).join("")}
+        <form class="m-catadd" data-catadd><input name="cat" placeholder="${t("m.newCatPh")}" autocomplete="off" /><button type="submit" aria-label="${t("wl.addTag")}">＋</button></form>
+        <button class="m-catbtn on" data-editcats aria-label="${t("m.doneCats")}">✓</button>
+      </div>`;
     return `<div class="f-chips m-filter">
         <button class="${allOn ? "on" : ""}" ${attr}="">${t("m.all")} <span>${list.length}</span></button>${extra}
         ${ids.filter((c) => n[c]).map((c) => `<button class="${cur === c ? "on" : ""}" ${attr}="${c}">${esc(catName(c))} <span>${n[c]}</span></button>`).join("")}
-        <button class="wl-tagedit ${editCats ? "on" : ""}" data-editcats>✎ ${t("m.editCats")}</button>
-      </div>
-      ${editCats ? `<section class="d-card wl-tagpanel">
-        <div class="wl-taglist">${ids.map((c) => `<div class="wl-tagrow"><input data-catname="${c}" value="${esc(catName(c))}" aria-label="${t("m.catLabel")}" /><span class="wl-tagn">${(db.items.filter((x) => x.cat === c).length + shopList().filter((x) => x.cat === c).length) || ""}</span>${c === "diger" ? "" : `<button class="tag-x" data-catdel="${c}" aria-label="${t("delete")}">✕</button>`}</div>`).join("")}</div>
-        <form class="wl-tagadd" data-catadd><input name="cat" placeholder="${t("m.newCatPh")}" autocomplete="off" /><button class="btn-primary" type="submit">＋ ${t("wl.addTag")}</button></form>
-      </section>` : ""}`;
+        <button class="m-catbtn" data-editcats aria-label="${t("m.editCats")}" title="${t("m.editCats")}">＋</button>
+      </div>`;
   }
   const catChips = (sel) => `<div class="f-chips">${catIds().map((c) => `<label><input type="radio" name="cat" value="${c}" ${c === sel ? "checked" : ""} /><span>${esc(catName(c))}</span></label>`).join("")}</div>`;
   const SEASONS = ["ilkbahar", "yaz", "sonbahar", "kis"];
@@ -458,7 +460,7 @@
       else if (b.dataset.shop) shopDetail(W.db.items.find((x) => x.id === b.dataset.shop));
       else if (b.dataset.shopf) { shopFilter = b.dataset.shopf; shopCat = ""; render(); }
       else if (b.dataset.shopcat != null) { shopCat = b.dataset.shopcat; render(); }
-      else if (b.dataset.editcats != null) { editCats = !editCats; render(); }
+      else if (b.dataset.editcats != null) { editCats = !editCats; render(); if (editCats) { const i = root.querySelector("[data-catadd] input"); if (i) i.focus(); } }
       else if (b.dataset.catdel) {
         const id = b.dataset.catdel;
         K.confirmDel(b, () => {
@@ -480,6 +482,7 @@
       const c = db.cats.find((x) => x.id === id), v = e.target.value.trim();
       if (!c || !v) return;
       if (BASE_CATS.includes(id) && v === t("m.cat." + id)) delete c.name; else c.name = v;
+      e.target.size = Math.max(3, v.length);
       S.save();
     });
     root.addEventListener("submit", (e) => {
@@ -496,7 +499,7 @@
       const inp = root.querySelector("[data-catadd] input"); if (inp) inp.focus();
     });
     root.addEventListener("change", (e) => {
-      if (e.target.dataset.catname) { render(); return; }
+      if (e.target.dataset.catname) return;
       if (e.target.matches("[data-addcolor]")) { if (!db.palette.includes(e.target.value)) db.palette.push(e.target.value); S.save(); render(); }
     });
   }

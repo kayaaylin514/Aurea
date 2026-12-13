@@ -125,6 +125,21 @@
 
 /* ---------- Moda ---------- */
 .m-filter { margin-bottom: 16px; }
+.m-catbtn { min-width: 36px; padding-left: 10px !important; padding-right: 10px !important; border-style: dashed !important; color: var(--accent) !important; font-size: 16px; line-height: 1; }
+.m-catbtn.on { background: var(--accent) !important; color: #fff !important; border-style: solid !important; }
+.m-catedit { align-items: center; }
+.m-catedit input { position: static; opacity: 1; pointer-events: auto; }
+.m-catpill { display: inline-flex; align-items: center; gap: 2px; border: 1px dashed var(--accent); border-radius: 999px; padding: 2px 4px 2px 12px; background: var(--surface); }
+.m-catpill:focus-within { border-style: solid; }
+.m-catpill input { border: 0; background: none; color: inherit; font: inherit; font-size: 14px; padding: 5px 0; min-width: 0; }
+.m-catpill input:focus { outline: none; }
+.m-catpill .tag-x { position: static; width: 24px; height: 24px; color: var(--accent); }
+.m-catpill .tag-x.confirm { width: auto; padding: 0 8px; }
+.m-catadd { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 3px 2px 12px; background: var(--surface); }
+.m-catadd:focus-within { border-color: var(--accent); }
+.m-catadd input { border: 0; background: none; color: inherit; font: inherit; font-size: 14px; padding: 5px 0; width: 110px; }
+.m-catadd input:focus { outline: none; }
+.m-catadd button { width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; font-size: 16px; flex: none; }
 .m-cards .card-art { height: auto; aspect-ratio: 3 / 4; }
 .m-cards .card-art img { object-fit: contain; }
 .m-cards .card:hover .card-art img { transform: none; }
