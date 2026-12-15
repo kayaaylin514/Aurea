@@ -1,5 +1,5 @@
 // ---------- Diyet arşivi ----------
-// Diyetisyen listelerindeki (1.–10. hafta) bütün öğün seçenekleri: kahvaltı, ara öğün, akşam.
+// Diyetisyen listelerindeki (1.–11. hafta) bütün öğün seçenekleri: kahvaltı, ara öğün, akşam.
 // Her satır: [hafta, öğün, ad, maddeler, haftada kaç gün (akşamlarda)]
 (() => {
   const K = "kahvalti", A = "ara1", D = "aksam";
@@ -205,6 +205,24 @@
     [10, D, "Antioksidan brokoli salata", ["½ bardak elma sirkeli su ile başla", "1 baş brokoli (çiğ olarak)", "Yarım kırmızı soğan, yarım turp, 1 havuç", "1 avuç dereotu", "2 yk yoğurt, 1 yk zeytinyağı, ½ çk kimyon", "2 dilim tam tahıllı ekmek"], 2],
     [10, D, "Peynirli kabak salatası ve köfte", ["½ bardak elma sirkeli su ile başla", "5 yk kinoa", "½ kapya biber, 1 adet sotelenmiş kabak", "Dereotu, yeşil soğan", "30 gr keçi peyniri", "4 adet ızgara köfte", "1 dilim tam tahıllı ekmek"], 2],
     [10, D, "Ispanak yemeği", ["½ bardak tarçınlı su ile başla", "7-8 yk yumurtalı ya da yumurtasız ıspanak yemeği", "2 dilim tam tahıllı ekmek", "Bol salata"], 2],
+    // ---- 11. hafta ----
+    [11, K, "Peynirli tost", ["4 parmak peynir ve tam tahıllı ekmekle tost", "Sınırsız zeytin ya da zeytin ezmesi", "Sınırsız sebze", "1 bardak tarçınlı yeşil çay"]],
+    [11, K, "Yeşil sebzeli omlet", ["Yeşil sebzeli omlet", "Sınırsız sebze", "Tarçınlı şekersiz çay", "1 tk tahin", "1 dilim tam tahıllı ekmek", "Sınırsız zeytin"]],
+    [11, K, "Keten tohumlu yoğurt kahvaltısı", ["4 yk yoğurt + öğütülmüş keten tohumu", "Çiğ sebze (her gün çeşitlendir)", "Şekersiz tarçınlı çay", "1 el kadar patila", "Sınırsız zeytin"]],
+    [11, K, "Zeytinyağlı menemen", ["Zeytinyağında bol sebzeli menemen", "1 dilim tam tahıllı ekmek", "Taze yeşillikler", "2-3 ceviz veya 10 badem", "2 yk lor peyniri"]],
+    [11, A, "Salatalık ve badem", ["1 küçük salatalık", "10 badem"]],
+    [11, A, "1 çay bardağı kabak çekirdeği", []],
+    [11, A, "Limonlu ılık su ve badem", ["1 bardak ılık su + ½ limon suyu", "10 badem"]],
+    [11, A, "Zencefil çayı ve meyve", ["1 bardak zencefil çayı", "1 porsiyon meyve"]],
+    [11, A, "Mandalina ve ceviz", ["1 mandalina", "2 ceviz"]],
+    [11, A, "Tarçınlı yoğurt", ["1 kase yoğurt + tarçın"]],
+    [11, A, "Zeytin ve grisini", ["10 zeytin", "1 grisini"]],
+    [11, A, "Leblebi ve ayran", ["1 çay bardağı leblebi", "1 bardak ayran"]],
+    [11, A, "Fındık ve küçük meyve", ["5-6 fındık", "1 küçük meyve (dilediğin)"]],
+    [11, D, "Balık", ["1 bardak elma sirkeli su ile başla", "1.5 porsiyon balık", "2 dilim tam tahıllı ekmek", "Salata"], 1],
+    [11, D, "Patatesli kabak yemeği", ["1 bardak elma sirkeli su ile başla", "1 orta boy patates ve soğanla kabak yemeği", "1 dilim tam tahıllı ekmek", "Salata", "4 yk yoğurt"], 2],
+    [11, D, "Pırasa yemeği", ["1 bardak elma sirkeli su ile başla", "7-8 yk pırasa yemeği", "2 dilim tam tahıllı ekmek", "Bol salata", "4-5 yk yoğurt ya da 1.5 su bardağı ayran"], 2],
+    [11, D, "Karnabahar yemeği", ["1 bardak elma sirkeli su ile başla", "1 dal karnabaharla karnabahar yemeği", "2 dilim tam tahıllı ekmek", "Bol salata", "4-5 yk yoğurt ya da 1.5 su bardağı ayran"], 2],
   ];
 
   // Aynı seçenek birden fazla haftada geçiyorsa tek kartta toplanır (haftalarıyla birlikte)
