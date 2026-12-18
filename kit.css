@@ -356,3 +356,24 @@ body:has(.b-ghost) { cursor: grabbing; }
 .kit-gal-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .kit-pbadge { position: absolute; bottom: 8px; right: 8px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; z-index: 1; }
 .m-idea-img { position: relative; }
+
+/* Besin değerleri (1 porsiyon) */
+.k-nutri { display: flex; flex-direction: column; gap: 8px; }
+.k-nutri .field-label small { color: var(--muted); font-weight: 400; margin-left: 4px; }
+.k-nutrirow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.k-nutrirow label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.k-nutriin { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 0 8px 0 0; }
+.k-nutriin:focus-within { border-color: var(--accent); }
+.k-nutriin input { flex: 1; min-width: 0; border: 0 !important; background: none !important; padding: 9px 4px 9px 10px !important; font: inherit; font-size: 15px; color: var(--ink); outline: none; box-shadow: none !important; }
+.k-nutriin em { font-style: normal; font-size: 12px; color: var(--muted); }
+.k-nutriview { margin: 4px 0 14px; }
+.k-nutriview > small { display: block; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+.k-nutriview > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.k-nutribox { background: var(--accent-soft); border-radius: 12px; padding: 10px 6px; text-align: center; }
+.k-nutribox b { display: block; font-size: 18px; color: var(--accent); font-weight: 700; }
+.k-nutribox b i { font-style: normal; font-size: 12px; font-weight: 600; }
+.k-nutribox span { font-size: 12px; color: var(--muted); }
+.k-nutribox.kcal { background: var(--accent); }
+.k-nutribox.kcal b, .k-nutribox.kcal span { color: #fff; }
+@media (max-width: 520px) { .k-nutrirow, .k-nutriview > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.detail-body > .k-nutriview:first-child { margin-top: 0; }

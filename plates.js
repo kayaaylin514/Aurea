@@ -65,6 +65,7 @@
         <button class="m-favbtn ${x.fav ? "on" : ""}" data-fav>${x.fav ? "♥ " + t("pl.favOn") : "♡ " + t("pl.favOff")}</button>
       </div>
       <div class="detail-body">
+        ${K.nutriView(x.nutrition)}
         ${x.items ? `<h4>${t("pl.items")}</h4><ul class="pl-items">${x.items.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
         ${x.links.length ? `<h4>${t("m.links")}</h4><div class="m-idealinks">${x.links.map((l) => `<a class="m-idealink" href="${esc(l.url)}" target="_blank" rel="noopener"><b>${esc(kind(l.url))}</b></a>`).join("")}</div>` : ""}
         ${x.note ? `<h4>${t("m.note")}</h4><p class="notes">${esc(x.note)}</p>` : ""}
@@ -100,6 +101,7 @@
           <div class="f-chips">${MEALS.map((m) => `<label><input type="checkbox" name="meal" value="${m}" ${(x.meals || []).includes(m) ? "checked" : ""} /><span>${t("pl.meal." + m)}</span></label>`).join("")}</div></div>
         <label><span>${t("pl.name")}</span><input name="title" value="${esc(x.title || "")}" placeholder="${t("pl.namePh")}" autocomplete="off" /></label>
         <label><span>${t("pl.items")}</span><textarea name="items" rows="4" placeholder="${t("pl.itemsPh")}">${esc(x.items || "")}</textarea></label>
+        ${K.nutriFields(x.nutrition)}
         <div><span class="field-label">${t("pl.balance")}</span>
           <div class="f-chips">${TAGS.map(([k, ic]) => `<label><input type="checkbox" name="tag" value="${k}" ${(x.tags || []).includes(k) ? "checked" : ""} /><span>${ic} ${t("pl.tag." + k)}</span></label>`).join("")}</div></div>
         <div class="k-linkfield"><span class="field-label">${t("m.links")}</span>
@@ -124,7 +126,7 @@
       const d = {
         title: el2.title.value.trim(), meals: [...f.querySelectorAll("input[name=meal]:checked")].map((i) => i.value),
         items: el2.items.value.trim(), tags: [...f.querySelectorAll("input[name=tag]:checked")].map((i) => i.value),
-        links: [...f.querySelectorAll("input[name=link]")].map((i) => fixURL(i.value)).filter(Boolean).map((url) => ({ url })), note: el2.note.value.trim(),
+        nutrition: K.readNutri(f), links: [...f.querySelectorAll("input[name=link]")].map((i) => fixURL(i.value)).filter(Boolean).map((url) => ({ url })), note: el2.note.value.trim(),
       };
       const hasPhoto = p.blob || (!isNew && K.url(pkey(x.id)) && !p.removed) || ex.get().list.length;
       if (!d.title && !d.items && !d.links.length && !hasPhoto) { f.querySelector(".k-photo-slot").classList.add("shake"); return; }

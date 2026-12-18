@@ -244,6 +244,25 @@ window.AureaKit = (() => {
     items.forEach((it) => it.querySelectorAll("img").forEach((im) => { if (!im.complete) im.addEventListener("load", lay, { once: true }); }));
   }
 
+  // ---- Besin değerleri (1 porsiyon): kalori, karbonhidrat, protein, yağ ----
+  const NUTRI = [["kcal", "kcal"], ["carb", "g"], ["protein", "g"], ["fat", "g"]];
+  const nfmt = (v) => (Math.round(v * 10) / 10).toLocaleString(I18N.locale());
+  function nutriFields(n) {
+    n = n || {};
+    return `<div class="k-nutri"><span class="field-label">${t("nu.title")} <small>${t("nu.perServing")}</small></span>
+      <div class="k-nutrirow">${NUTRI.map(([k, u]) => `<label><span>${t("nu." + k)}</span><div class="k-nutriin"><input name="nu_${k}" inputmode="decimal" autocomplete="off" value="${n[k] != null ? String(n[k]).replace(".", I18N.lang === "tr" ? "," : ".") : ""}" placeholder="–" /><em>${u}</em></div></label>`).join("")}</div></div>`;
+  }
+  function readNutri(form) {
+    const o = {};
+    NUTRI.forEach(([k]) => { const el = form.elements["nu_" + k]; const v = el && el.value.trim(); if (v) { const x = num(v); if (x >= 0) o[k] = x; } });
+    return Object.keys(o).length ? o : null;
+  }
+  function nutriView(n) {
+    if (!n || !NUTRI.some(([k]) => n[k] != null)) return "";
+    return `<div class="k-nutriview"><small>${t("nu.title")} · ${t("nu.perServing")}</small>
+      <div>${NUTRI.map(([k, u]) => `<div class="k-nutribox ${k}"><b>${n[k] != null ? nfmt(n[k]) : "–"}<i>${n[k] != null ? " " + u : ""}</i></b><span>${t("nu." + k)}</span></div>`).join("")}</div></div>`;
+  }
+
   function confirmDel(btn, run) {
     if (btn.dataset.sure) { run(); return; }
     btn.dataset.sure = "1"; btn.classList.add("confirm");
@@ -251,5 +270,5 @@ window.AureaKit = (() => {
     setTimeout(() => { if (btn.isConnected) { delete btn.dataset.sure; btn.classList.remove("confirm"); btn.innerHTML = old; } }, 4000);
   }
 
-  return { masonry, uid, esc, host, linkChips, goLink, xkey, extraField, wireCover, saveExtra, delExtra, copyExtra, photoCount, photoBadge, gallery, wireGallery, pad, keyOf, monthKey, store, url, putBlob, getBlob, delBlob, loadPhotos, applyPhoto, open, close, sheet, photoField, money, num, CURRENCIES, confirmDel };
+  return { nutriFields, readNutri, nutriView, masonry, uid, esc, host, linkChips, goLink, xkey, extraField, wireCover, saveExtra, delExtra, copyExtra, photoCount, photoBadge, gallery, wireGallery, pad, keyOf, monthKey, store, url, putBlob, getBlob, delBlob, loadPhotos, applyPhoto, open, close, sheet, photoField, money, num, CURRENCIES, confirmDel };
 })();

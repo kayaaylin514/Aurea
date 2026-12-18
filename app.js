@@ -404,6 +404,7 @@ function openDetail(id, viaAssistant) {
       <div class="stat"><b>${r.ingredients.filter((i) => !isSubhead(i)).length}</b><small>${t("r.ingredientCount")}</small></div>
     </div>
     <div class="detail-body">
+      ${AureaKit.nutriView(r.nutrition)}
       <h4>${t("r.ingredients")}</h4>
       <ul class="ingredients">
         ${r.ingredients.map((i) => isSubhead(i)
@@ -685,6 +686,7 @@ function openForm(r = null, viaAssistant = false) {
   renderTagPicker();
   formRating = r ? r.rating || 0 : 0;
   renderRatingPicker();
+  form.querySelector(".nutri-slot").innerHTML = AureaKit.nutriFields(r && r.nutrition);
   if (r) {
     form.elements.name.value = r.name;
     form.elements.emoji.value = r.emoji || "";
@@ -723,6 +725,8 @@ form.addEventListener("submit", async (e) => {
     notes: form.elements.notes.value.trim(),
     photoPos: { ...photoPos },
   };
+  const nu = AureaKit.readNutri(form);
+  if (nu) data.nutrition = nu;
   const old = editingId && recipes.find((r) => r.id === editingId);
   if (pendingPhoto === null) data.photo = ""; // kaldırıldı: Notion fotoğrafı da geri gelmesin
   else if (old && old.photo !== undefined) data.photo = old.photo;
