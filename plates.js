@@ -1,12 +1,16 @@
 // ---------- Sağlıklı Beslenme › Tabak fikirleri ----------
 // Pinterest vb. yerlerden bulunan dengeli tabak fotoğrafları: öğüne göre, denge etiketleriyle.
-// localStorage "aurea.plates": { items: [{ id, title, meal, items, tags: [], links: [{ url }], note, fav, extra, at }] }
+// localStorage "aurea.plates": { items: [{ id, title, meals: [], items, tags: [], links: [{ url }], note, fav, extra, at }] }
 // Fotoğraflar IndexedDB "photos" deposunda: "plate:<id>" (+ ek fotoğraflar).
 (() => {
   const K = AureaKit, esc = K.esc;
   const S = K.store("aurea.plates", { items: [] });
   const db = S.data;
   if (!Array.isArray(db.items)) db.items = [];
+  // Eski kayıtlarda tek öğün vardı (meal); artık bir tabak birden çok öğüne ait olabilir (meals)
+  let mig = false;
+  db.items.forEach((x) => { if (!Array.isArray(x.meals)) { x.meals = x.meal ? [x.meal] : []; delete x.meal; mig = true; } });
+  if (mig) S.save();
   const MEALS = ["kahvalti", "ara", "ogle", "aksam"];
   const TAGS = [["protein", "🥩"], ["sebze", "🥦"], ["karb", "🍞"], ["yag", "🥑"], ["meyve", "🍓"]];
   const DIET_MEAL = { kahvalti: "kahvalti", ara: "ara1", ogle: "aksam", aksam: "aksam" };
@@ -15,13 +19,15 @@
   const kind = (u) => { const h = K.host(u); return /pinterest\.|pin\.it/.test(h) ? "📌 Pinterest" : /instagram\.com/.test(h) ? "📷 Instagram" : /tiktok\.com/.test(h) ? "🎵 TikTok" : /youtube\.com|youtu\.be/.test(h) ? "▶ YouTube" : "🔗 " + h; };
   const tagLabel = (k) => { const g = TAGS.find(([x]) => x === k); return g ? g[1] + " " + t("pl.tag." + k) : k; };
 
+  const mealsOf = (x) => MEALS.filter((m) => (x.meals || []).includes(m));
+  const mealText = (x) => mealsOf(x).map((m) => t("pl.meal." + m)).join(" · ");
   let el = null, meal = "", tagF = new Set(), favOnly = false, loaded = false;
 
   function render() {
     if (!el) return;
-    const base = db.items.filter((x) => (!meal || x.meal === meal) && (!favOnly || x.fav));
+    const base = db.items.filter((x) => (!meal || (x.meals || []).includes(meal)) && (!favOnly || x.fav));
     const list = base.filter((x) => [...tagF].every((k) => (x.tags || []).includes(k))).sort((a, b) => b.at - a.at);
-    const n = (m) => db.items.filter((x) => x.meal === m).length;
+    const n = (m) => db.items.filter((x) => (x.meals || []).includes(m)).length;
     el.innerHTML = `
       <section class="d-card pl-card">
         <div class="d-head"><h3>${t("pl.title")}</h3><button class="btn-primary" data-pl-new>＋ ${t("pl.add")}</button></div>
@@ -37,7 +43,7 @@
           return `<button class="m-idea" data-pl-open="${x.id}">
             ${src ? `<div class="m-idea-img"><img src="${src}" alt="" decoding="async" />${K.photoBadge(pkey(x.id), x.extra)}${x.fav ? `<span class="k-badge">♥</span>` : ""}</div>` : `<div class="m-idea-img empty"><span>🍽</span></div>`}
             <div class="m-idea-body">
-              <small class="pl-mealtag">${t("pl.meal." + x.meal)}</small>
+              ${mealsOf(x).length ? `<small class="pl-mealtag">${mealText(x)}</small>` : ""}
               ${x.title ? `<b>${esc(x.title)}</b>` : ""}
               ${(x.tags || []).length ? `<span class="pl-icons" title="${(x.tags || []).map((k) => t("pl.tag." + k)).join(", ")}">${(x.tags || []).map((k) => (TAGS.find(([g]) => g === k) || ["", ""])[1]).join(" ")}</span>` : ""}
               ${K.linkChips(x.links, kind)}
@@ -54,7 +60,7 @@
         <button class="bubble-btn del" data-del aria-label="${t("delete")}">✕</button></div><button class="close-x" data-close aria-label="${t("close")}">✕</button></div>
       ${K.gallery(pkey(x.id), x.extra, { cls: "m-idea-full" })}
       <div class="detail-head">
-        <div class="detail-tags"><span>${t("pl.meal." + x.meal)}</span>${(x.tags || []).map((k) => `<span>${tagLabel(k)}</span>`).join("")}</div>
+        <div class="detail-tags">${mealsOf(x).map((m) => `<span>${t("pl.meal." + m)}</span>`).join("")}${(x.tags || []).map((k) => `<span>${tagLabel(k)}</span>`).join("")}</div>
         ${x.title ? `<h3>${esc(x.title)}</h3>` : ""}
         <button class="m-favbtn ${x.fav ? "on" : ""}" data-fav>${x.fav ? "♥ " + t("pl.favOn") : "♡ " + t("pl.favOff")}</button>
       </div>
@@ -63,7 +69,7 @@
         ${x.links.length ? `<h4>${t("m.links")}</h4><div class="m-idealinks">${x.links.map((l) => `<a class="m-idealink" href="${esc(l.url)}" target="_blank" rel="noopener"><b>${esc(kind(l.url))}</b></a>`).join("")}</div>` : ""}
         ${x.note ? `<h4>${t("m.note")}</h4><p class="notes">${esc(x.note)}</p>` : ""}
         ${window.AureaDietAdd ? `<h4>${t("pl.toWeek")}</h4><p class="d-hint pl-weekhint">${t("pl.toWeekHint", { week: window.AureaDietAdd.weekLabel() })}</p>
-          <div class="pl-weekbtns">${["kahvalti", "ara1", "aksam"].map((m) => `<button class="${DIET_MEAL[x.meal] === m ? "btn-primary" : "btn-ghost"}" data-toweek="${m}">＋ ${t("meal." + m)}</button>`).join("")}</div>` : ""}
+          <div class="pl-weekbtns">${["kahvalti", "ara1", "aksam"].map((m) => `<button class="${mealsOf(x).some((k) => DIET_MEAL[k] === m) ? "btn-primary" : "btn-ghost"}" data-toweek="${m}">＋ ${t("meal." + m)}</button>`).join("")}</div>` : ""}
       </div>`, "k-detail");
     sh.querySelector("[data-close]").onclick = K.close;
     K.wireGallery(sh);
@@ -71,7 +77,7 @@
     sh.querySelector("[data-fav]").onclick = () => { x.fav = !x.fav; S.save(); render(); detail(x); };
     sh.querySelectorAll("[data-toweek]").forEach((b) => {
       b.onclick = () => {
-        const name = x.title || t("pl.meal." + x.meal);
+        const name = x.title || mealText(x) || t("pl.title");
         const ok = window.AureaDietAdd.add(b.dataset.toweek, name, x.items || "");
         b.textContent = ok ? "✓ " + t("pl.added") : "✓ " + t("pl.already");
         b.disabled = true;
@@ -85,13 +91,13 @@
 
   function form(x) {
     const isNew = !x;
-    x = x || { title: "", meal: meal || "kahvalti", items: "", tags: [], links: [], note: "" };
+    x = x || { title: "", meals: [meal || "kahvalti"], items: "", tags: [], links: [], note: "" };
     const sh = K.open(`
       <form class="kit-form">
         <h3>${isNew ? t("pl.new") : t("pl.edit")}</h3>
         <div class="k-photo-slot"></div><div class="k-extra-slot"></div>
         <div><span class="field-label">${t("pl.mealLabel")}</span>
-          <div class="f-chips">${MEALS.map((m) => `<label><input type="radio" name="meal" value="${m}" ${m === x.meal ? "checked" : ""} /><span>${t("pl.meal." + m)}</span></label>`).join("")}</div></div>
+          <div class="f-chips">${MEALS.map((m) => `<label><input type="checkbox" name="meal" value="${m}" ${(x.meals || []).includes(m) ? "checked" : ""} /><span>${t("pl.meal." + m)}</span></label>`).join("")}</div></div>
         <label><span>${t("pl.name")}</span><input name="title" value="${esc(x.title || "")}" placeholder="${t("pl.namePh")}" autocomplete="off" /></label>
         <label><span>${t("pl.items")}</span><textarea name="items" rows="4" placeholder="${t("pl.itemsPh")}">${esc(x.items || "")}</textarea></label>
         <div><span class="field-label">${t("pl.balance")}</span>
@@ -116,7 +122,7 @@
       e.preventDefault();
       const p = ph.get(), el2 = f.elements;
       const d = {
-        title: el2.title.value.trim(), meal: (f.querySelector("input[name=meal]:checked") || { value: "kahvalti" }).value,
+        title: el2.title.value.trim(), meals: [...f.querySelectorAll("input[name=meal]:checked")].map((i) => i.value),
         items: el2.items.value.trim(), tags: [...f.querySelectorAll("input[name=tag]:checked")].map((i) => i.value),
         links: [...f.querySelectorAll("input[name=link]")].map((i) => fixURL(i.value)).filter(Boolean).map((url) => ({ url })), note: el2.note.value.trim(),
       };
