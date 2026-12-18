@@ -67,7 +67,7 @@
     if (/youtube\.com|youtu\.be/.test(h)) return "▶ YouTube";
     return "🛍 " + h;
   }
-  const photoImg = (key, pos, cls = "") => K.url(key) ? `<img class="${cls}" src="${K.url(key)}" alt="" loading="lazy" style="object-position:${(pos || {}).x ?? 50}% ${(pos || {}).y ?? 50}%" />` : "";
+  const photoImg = (key, pos, cls = "") => K.url(key) ? `<img class="${cls}" src="${K.url(key)}" alt="" decoding="async" style="object-position:${(pos || {}).x ?? 50}% ${(pos || {}).y ?? 50}%" />` : "";
   // Formlarda link satırları (fikirlerde her linkin yanında "ne?" etiketi var)
   const linkRow = (l, withLabel) => `<div class="k-linkrow">${withLabel ? `<input name="llabel" class="m-llabel" placeholder="${t("m.linkLabel")}" value="${esc(l.label || "")}" autocomplete="off" />` : ""}<input name="link" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://…" value="${esc(l.url || "")}" autocomplete="off" /><button type="button" class="tag-x" data-rmlink aria-label="${t("delete")}">✕</button></div>`;
   function linkField(links, withLabel) {

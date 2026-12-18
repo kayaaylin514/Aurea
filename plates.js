@@ -35,7 +35,7 @@
         ${list.length ? `<div class="m-board pl-board">${list.map((x) => {
           const src = K.url(pkey(x.id));
           return `<button class="m-idea" data-pl-open="${x.id}">
-            ${src ? `<div class="m-idea-img"><img src="${src}" alt="" loading="lazy" />${K.photoBadge(pkey(x.id), x.extra)}${x.fav ? `<span class="k-badge">♥</span>` : ""}</div>` : `<div class="m-idea-img empty"><span>🍽</span></div>`}
+            ${src ? `<div class="m-idea-img"><img src="${src}" alt="" decoding="async" />${K.photoBadge(pkey(x.id), x.extra)}${x.fav ? `<span class="k-badge">♥</span>` : ""}</div>` : `<div class="m-idea-img empty"><span>🍽</span></div>`}
             <div class="m-idea-body">
               <small class="pl-mealtag">${t("pl.meal." + x.meal)}</small>
               ${x.title ? `<b>${esc(x.title)}</b>` : ""}
