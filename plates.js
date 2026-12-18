@@ -45,6 +45,7 @@
           </button>`;
         }).join("")}</div>` : `<div class="empty"><p>${t(db.items.length ? "pl.noneFilter" : "pl.empty")}</p></div>`}
       </section>`;
+    K.masonry(el.querySelector(".m-board"));
   }
 
   function detail(x) {

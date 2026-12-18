@@ -166,6 +166,7 @@
         ${tab === "style" ? "" : `<button class="btn-primary" data-new>＋ ${t({ outfits: "m.newOutfit", ideas: "m.newIdea", shop: "m.newShop" }[tab] || "m.newItem")}</button>`}
       </div>
       ${body}`;
+    K.masonry(root.querySelector(".m-board"));
     const notes = document.querySelector("#view-fashion .page-notes");
     if (notes) notes.hidden = tab !== "style";
   }

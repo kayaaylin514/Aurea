@@ -218,6 +218,32 @@ window.AureaKit = (() => {
   }
 
   // ---- iki dokunuşla silme ----
+  // Pinterest tarzı pano: kartları en kısa sütuna yerleştirir (CSS columns Safari'de üstüne gelince titriyordu)
+  function masonry(board, min = 220, gap = 12) {
+    if (!board) return;
+    const items = board._items || (board._items = [...board.children]);
+    const lay = () => {
+      if (!board.isConnected) return;
+      const w = board.clientWidth || board.getBoundingClientRect().width;
+      const cols = Math.max(1, Math.min(4, Math.floor((w + gap) / (min + gap)) || 1));
+      board.style.setProperty("--mcols", cols);
+      const cs = Array.from({ length: cols }, () => { const c = document.createElement("div"); c.className = "m-col"; return c; });
+      board.replaceChildren(...cs);
+      const h = new Array(cols).fill(0);
+      items.forEach((it) => {
+        let i = 0; for (let j = 1; j < cols; j++) if (h[j] < h[i] - 1) i = j;
+        cs[i].appendChild(it);
+        h[i] += it.offsetHeight + gap;
+      });
+    };
+    lay();
+    if (board._ro) board._ro.disconnect();
+    let last = board.clientWidth;
+    board._ro = new ResizeObserver(() => { if (Math.abs(board.clientWidth - last) > 4) { last = board.clientWidth; lay(); } });
+    board._ro.observe(board);
+    items.forEach((it) => it.querySelectorAll("img").forEach((im) => { if (!im.complete) im.addEventListener("load", lay, { once: true }); }));
+  }
+
   function confirmDel(btn, run) {
     if (btn.dataset.sure) { run(); return; }
     btn.dataset.sure = "1"; btn.classList.add("confirm");
@@ -225,5 +251,5 @@ window.AureaKit = (() => {
     setTimeout(() => { if (btn.isConnected) { delete btn.dataset.sure; btn.classList.remove("confirm"); btn.innerHTML = old; } }, 4000);
   }
 
-  return { uid, esc, host, linkChips, goLink, xkey, extraField, wireCover, saveExtra, delExtra, copyExtra, photoCount, photoBadge, gallery, wireGallery, pad, keyOf, monthKey, store, url, putBlob, getBlob, delBlob, loadPhotos, applyPhoto, open, close, sheet, photoField, money, num, CURRENCIES, confirmDel };
+  return { masonry, uid, esc, host, linkChips, goLink, xkey, extraField, wireCover, saveExtra, delExtra, copyExtra, photoCount, photoBadge, gallery, wireGallery, pad, keyOf, monthKey, store, url, putBlob, getBlob, delBlob, loadPhotos, applyPhoto, open, close, sheet, photoField, money, num, CURRENCIES, confirmDel };
 })();
