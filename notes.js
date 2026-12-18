@@ -116,10 +116,10 @@
     const list = sorted().filter((n) => !f || (n.title + " " + n.text).toLocaleLowerCase("tr").includes(f));
     if (!db.notes.length) return "";
     if (!list.length) return `<div class="n-empty"><p>${t("n.noMatch")}</p></div>`;
-    return list.map((n) => `<button class="n-item ${cur && cur.id === n.id ? "on" : ""}" data-nopen="${n.id}">
+    return list.map((n) => `<div class="n-itemwrap"><button class="n-item ${cur && cur.id === n.id ? "on" : ""}" data-nopen="${n.id}">
         <b>${n.pin ? `<span class="n-pin">📌</span>` : ""}${esc(n.title || t("n.untitled"))}</b>
         <small><span>${fmtDate(n.at)}</span>${esc((n.text || "").slice(0, 90))}</small>
-      </button>`).join("");
+      </button><button class="n-x" data-nxdel="${n.id}" title="${t("delete")}" aria-label="${t("delete")}: ${esc(n.title || t("n.untitled"))}">✕</button></div>`).join("");
   }
   function renderList() {
     const l = root.querySelector(".n-list");
@@ -161,7 +161,7 @@
         ${tb("insertUnorderedList", "•≡", "n.bullets")}${tb("insertOrderedList", "1≡", "n.numbers")}${tb("check", "☑", "n.check")}
         ${tb("outdent", "⇤", "n.outdent")}${tb("indent", "⇥", "n.indent")}
         <span class="n-sep"></span>
-        ${tb("justifyLeft", `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg>`, "n.left")}${tb("justifyCenter", `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg>`, "n.center")}${tb("justifyRight", `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg>`, "n.right")}
+        ${tb("justifyLeft", `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg>`, "n.left")}${tb("justifyCenter", `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg>`, "n.center")}${tb("justifyRight", `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg>`, "n.right")}${tb("justifyFull", `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>`, "n.justify")}
         <span class="n-sep"></span>
         ${tb("insertHorizontalRule", "―", "n.hr")}${tb("removeFormat", "⌫", "n.clear")}${tb("undo", "↶", "n.undo")}${tb("redo", "↷", "n.redo")}
       </div>
@@ -195,7 +195,7 @@
   function saveNow() {
     if (!cur) return;
     const b = body();
-    if (b) { cur.html = b.innerHTML; cur.text = stripText(cur.html); }
+    if (b) { if (b.querySelector("[style*='color']")) cleanInk(); cur.html = b.innerHTML; cur.text = stripText(cur.html); }
     cur.at = Date.now();
     S.save(); renderList(); updateWords(); if (cur.pin) renderHome();
     const s = root.querySelector(".n-saved");
@@ -267,7 +267,19 @@
       list().classList.remove("n-check");
     } else if (cmd === "formatBlock") document.execCommand("formatBlock", false, "<" + val + ">");
     else document.execCommand(cmd, false, val);
+    if (!/^(foreColor|hiliteColor)$/.test(cmd)) cleanInk();
     saveSoon(); syncState();
+  }
+  // Tarayıcı satırı taşırken (hizalama vb.) temanın yazı rengini sabitleyebiliyor; onu temizle ki tema değişince yazı kaybolmasın
+  function cleanInk() {
+    const b = body();
+    if (!b) return;
+    const ink = getComputedStyle(b).color;
+    b.querySelectorAll("[style]").forEach((el) => {
+      if (el.style.color && (el.style.color === ink || el.style.color === "rgb(42, 31, 34)" || el.style.color === "rgb(242, 242, 242)")) el.style.removeProperty("color");
+      if (!el.getAttribute("style")) el.removeAttribute("style");
+      if (el.tagName === "SPAN" && !el.attributes.length) el.replaceWith(...el.childNodes);
+    });
   }
   function syncState() {
     const b = body();
@@ -275,7 +287,7 @@
     root.querySelectorAll(".n-tb[data-cmd]").forEach((x) => {
       const c = x.dataset.cmd;
       let on = false;
-      try { if (/^(bold|italic|underline|strikeThrough|insertUnorderedList|insertOrderedList|justifyCenter|justifyRight)$/.test(c)) on = document.queryCommandState(c); } catch {}
+      try { if (/^(bold|italic|underline|strikeThrough|insertUnorderedList|insertOrderedList|justifyCenter|justifyRight|justifyFull)$/.test(c)) on = document.queryCommandState(c); } catch {}
       if (c === "check" || c === "insertUnorderedList") {
         const s = getSelection(), n = s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement);
         const inCheck = !!(n && b.contains(n) && n.closest(".n-check"));
@@ -332,6 +344,12 @@
     if (x.dataset.nnew != null) create();
     else if (x.dataset.nopen) open(x.dataset.nopen);
     else if (x.dataset.nback != null) { clearTimeout(timer); saveNow(); dropIfEmpty(); cur = null; render(); }
+    else if (x.dataset.nxdel) K.confirmDel(x, () => {
+      const id = x.dataset.nxdel, was = db.notes.find((n) => n.id === id);
+      db.notes = db.notes.filter((n) => n.id !== id); S.save();
+      if (cur && cur.id === id) { cur = null; render(); } else renderList();
+      if (was && was.pin) renderHome();
+    });
     else if (x.dataset.ndel != null) K.confirmDel(x, () => { db.notes = db.notes.filter((n) => n.id !== cur.id); cur = null; S.save(); render(); renderHome(); });
     else if (x.dataset.cmd) exec(x.dataset.cmd);
     else if (x.dataset.pop) {
