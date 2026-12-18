@@ -20,8 +20,57 @@
   ];
   const SIZES = [["2", "s"], ["3", "m"], ["4", "l"], ["5", "xl"], ["6", "xxl"]];
   const BLOCKS = [["p", "p"], ["h2", "h1"], ["h3", "h2"], ["blockquote", "quote"]];
-  const COLORS = ["#2a1f22", "#7b1e3a", "#b0476a", "#857479", "#2f6b4f", "#2f5a8a", "#b4631c"];
-  const MARKS = ["#fff3a8", "#f7d6e0", "#d8f0dc", "#d7e8fb", "transparent"];
+  // ---- Renk paneli (Word gibi): tema renkleri + açık/koyu tonları, standart renkler, son kullanılanlar,
+  //      kendi paletlerin (db.palettes) ve renk kodu ile özel renk ----
+  const AUTO = "#2a1f22";
+  const THEME = ["#ffffff", "#000000", "#7b1e3a", "#b0476a", "#e8a0b4", "#857479", "#2f5a8a", "#2f6b4f", "#b4631c", "#6b3fa0"];
+  const STANDARD = ["#c00000", "#ff0000", "#ffc000", "#ffff00", "#92d050", "#00b050", "#00b0f0", "#0070c0", "#002060", "#7030a0"];
+  const MARKS = ["#fff3a8", "#ffe08a", "#f7d6e0", "#f4b6c8", "#d8f0dc", "#b9e4c2", "#d7e8fb", "#b8d4f5", "#e6dcf5", "#ffd9b3"];
+  if (!Array.isArray(db.palettes)) db.palettes = [{ id: "mine", name: "", colors: [] }];
+  if (!Array.isArray(db.recent)) db.recent = [];
+  let editPal = null;
+  const hex2 = (h) => { h = h.replace("#", ""); if (h.length === 3) h = h.split("").map((c) => c + c).join(""); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); };
+  const toHex = (rgb) => "#" + rgb.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+  const mix = (h, p) => toHex(hex2(h).map((v) => (p > 0 ? v + (255 - v) * p : v * (1 + p)))); // p>0 açık, p<0 koyu
+  const normHex = (v) => { v = String(v || "").trim().replace(/^#?/, "#").toLowerCase(); return /^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(v) ? (v.length === 4 ? toHex(hex2(v)) : v) : ""; };
+  const sw = (c, extra = "") => `<button type="button" class="n-sw" data-pick="${c}" style="background:${c}" title="${c}" aria-label="${c}">${extra}</button>`;
+  function colorPanel(mode) {
+    const base = mode === "mark" ? MARKS : THEME;
+    const tints = mode === "mark" ? [0] : [0, 0.8, 0.6, 0.4, -0.25, -0.5];
+    const palName = (p, i) => p.name || (i === 0 ? t("n.myColors") : t("n.palette") + " " + (i + 1));
+    return `
+      <div class="n-cp">
+        <button type="button" class="n-cpauto" data-pick="auto"><span class="n-sw ${mode === "mark" ? "none" : ""}" style="background:${mode === "mark" ? "transparent" : "var(--ink)"}"></span>${t(mode === "mark" ? "n.noFill" : "n.autoColor")}</button>
+        <small>${t("n.themeColors")}</small>
+        <div class="n-cpgrid">${tints.map((p, r) => base.map((c) => sw(!p ? c : c === "#ffffff" ? mix(c, -[0, .05, .15, .25, .35, .5][r]) : c === "#000000" ? mix(c, [0, .5, .35, .25, .15, .05][r]) : mix(c, p))).join("")).join("")}</div>
+        ${mode === "mark" ? "" : `<small>${t("n.stdColors")}</small><div class="n-cpgrid">${STANDARD.map((c) => sw(c)).join("")}</div>`}
+        ${db.recent.length ? `<small>${t("n.recent")}</small><div class="n-cpgrid">${db.recent.slice(0, 10).map((c) => sw(c)).join("")}</div>` : ""}
+        ${db.palettes.map((p, i) => `<div class="n-pal ${editPal === p.id ? "editing" : ""}">
+          <div class="n-palhead">${editPal === p.id ? `<input class="n-palname" data-palname="${p.id}" value="${esc(palName(p, i))}" aria-label="${t("n.paletteName")}" />` : `<small>${esc(palName(p, i))}</small>`}
+            <span><button type="button" class="n-palbtn" data-paledit="${p.id}" title="${t("n.editPalette")}" aria-label="${t("n.editPalette")}">${editPal === p.id ? "✓" : "✎"}</button>${editPal === p.id && db.palettes.length > 1 ? `<button type="button" class="n-palbtn" data-paldel="${p.id}" title="${t("n.delPalette")}" aria-label="${t("n.delPalette")}">🗑</button>` : ""}</span></div>
+          <div class="n-cpgrid">${p.colors.map((c) => editPal === p.id ? `<button type="button" class="n-sw del" data-palrm="${p.id}|${c}" style="background:${c}" title="${t("delete")}" aria-label="${t("delete")} ${c}">✕</button>` : sw(c)).join("")}
+            <button type="button" class="n-sw add" data-paladd="${p.id}" title="${t("n.addToPalette")}" aria-label="${t("n.addToPalette")}">＋</button></div>
+        </div>`).join("")}
+        <button type="button" class="n-palnew" data-palnew>＋ ${t("n.newPalette")}</button>
+        <div class="n-cphex">
+          <input type="color" data-hexpick value="${db.recent[0] || "#7b1e3a"}" aria-label="${t("n.pickColor")}" />
+          <input class="n-hexin" data-hexin value="${db.recent[0] || "#7b1e3a"}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="${t("n.hexCode")}" placeholder="#7b1e3a" />
+          <button type="button" class="btn-primary n-hexok" data-hexapply>${t("n.apply")}</button>
+        </div>
+        <p class="n-cphint">${t("n.paletteHint")}</p>
+      </div>`;
+  }
+  function fillPop(mode) { const box = root.querySelector(`[data-box="${mode}"]`); if (box) { const h = box.querySelector("[data-hexin]"); const keep = h ? h.value : ""; box.innerHTML = colorPanel(mode); if (keep) { box.querySelector("[data-hexin]").value = keep; const n = normHex(keep); if (n) box.querySelector("[data-hexpick]").value = n; } } }
+  function applyColor(mode, c) {
+    if (mode === "mark") exec("hiliteColor", c === "auto" ? "transparent" : c);
+    else {
+      exec("foreColor", c === "auto" ? AUTO : c);
+      // "Otomatik": açık/koyu temaya uysun diye sabit rengi kaldır
+      if (c === "auto") { body().querySelectorAll("[style]").forEach((el) => { if (el.style.color === "rgb(42, 31, 34)") el.style.removeProperty("color"); if (!el.getAttribute("style")) el.removeAttribute("style"); }); saveSoon(); }
+    }
+    if (c !== "auto") { db.recent = [c, ...db.recent.filter((x) => x !== c)].slice(0, 10); S.save(); }
+    root.querySelectorAll(".n-popbox").forEach((p) => { p.hidden = true; });
+  }
 
   const stripText = (html) => { const d = document.createElement("div"); d.innerHTML = html; d.querySelectorAll("li,p,div,h2,h3,blockquote,ul,ol,br").forEach((n) => { n.before(" "); n.append(" "); }); return d.textContent.replace(/\s+/g, " ").trim(); };
   const fmtDate = (ms) => {
@@ -105,9 +154,9 @@
         ${tb("bold", "<b>B</b>", "n.bold")}${tb("italic", "<i>I</i>", "n.italic")}${tb("underline", "<u>U</u>", "n.underline")}${tb("strikeThrough", "<s>S</s>", "n.strike")}
         <span class="n-sep"></span>
         <span class="n-pop"><button type="button" class="n-tb" data-pop="color" title="${t("n.color")}" aria-label="${t("n.color")}"><span class="n-a">A</span></button>
-          <span class="n-popbox" data-box="color" hidden>${COLORS.map((c) => `<button type="button" class="n-sw" data-color="${c}" style="background:${c}" aria-label="${c}"></button>`).join("")}</span></span>
+          <span class="n-popbox" data-box="color" hidden></span></span>
         <span class="n-pop"><button type="button" class="n-tb" data-pop="mark" title="${t("n.mark")}" aria-label="${t("n.mark")}"><span class="n-hl">ab</span></button>
-          <span class="n-popbox" data-box="mark" hidden>${MARKS.map((c) => `<button type="button" class="n-sw ${c === "transparent" ? "none" : ""}" data-mark="${c}" style="background:${c}" aria-label="${c}"></button>`).join("")}</span></span>
+          <span class="n-popbox" data-box="mark" hidden></span></span>
         <span class="n-sep"></span>
         ${tb("insertUnorderedList", "•≡", "n.bullets")}${tb("insertOrderedList", "1≡", "n.numbers")}${tb("check", "☑", "n.check")}
         ${tb("outdent", "⇤", "n.outdent")}${tb("indent", "⇥", "n.indent")}
@@ -279,20 +328,49 @@
   root.addEventListener("click", (e) => {
     const x = e.target.closest("button");
     if (!x || !root.contains(x)) return;
-    if (!x.closest(".n-pop")) root.querySelectorAll(".n-popbox").forEach((p) => { p.hidden = true; });
+    if (!x.closest(".n-pop") && x.isConnected) root.querySelectorAll(".n-popbox").forEach((p) => { p.hidden = true; });
     if (x.dataset.nnew != null) create();
     else if (x.dataset.nopen) open(x.dataset.nopen);
     else if (x.dataset.nback != null) { clearTimeout(timer); saveNow(); dropIfEmpty(); cur = null; render(); }
     else if (x.dataset.ndel != null) K.confirmDel(x, () => { db.notes = db.notes.filter((n) => n.id !== cur.id); cur = null; S.save(); render(); renderHome(); });
     else if (x.dataset.cmd) exec(x.dataset.cmd);
-    else if (x.dataset.pop) { const box = root.querySelector(`[data-box="${x.dataset.pop}"]`); const was = box.hidden; root.querySelectorAll(".n-popbox").forEach((p) => { p.hidden = true; }); box.hidden = !was; }
-    else if (x.dataset.color) {
-      exec("foreColor", x.dataset.color);
-      // İlk renk "varsayılan": açık/koyu temaya uysun diye sabit rengi kaldır
-      if (x.dataset.color === COLORS[0]) { body().querySelectorAll("[style]").forEach((el) => { if (el.style.color === "rgb(42, 31, 34)") el.style.removeProperty("color"); if (!el.getAttribute("style")) el.removeAttribute("style"); }); saveSoon(); }
-      x.closest(".n-popbox").hidden = true;
+    else if (x.dataset.pop) {
+      const box = root.querySelector(`[data-box="${x.dataset.pop}"]`), was = box.hidden;
+      root.querySelectorAll(".n-popbox").forEach((p) => { p.hidden = true; });
+      if (was) { editPal = null; box.innerHTML = colorPanel(x.dataset.pop); box.hidden = false; }
+    } else if (x.closest(".n-popbox")) {
+      const mode = x.closest(".n-popbox").dataset.box, box = x.closest(".n-popbox");
+      const hexNow = () => normHex(box.querySelector("[data-hexin]").value);
+      if (x.dataset.pick) applyColor(mode, x.dataset.pick);
+      else if (x.dataset.hexapply != null) { const c = hexNow(); if (c) applyColor(mode, c); else box.querySelector("[data-hexin]").classList.add("bad"); }
+      else if (x.dataset.paladd) {
+        const c = hexNow(), p = db.palettes.find((y) => y.id === x.dataset.paladd);
+        if (!c) { box.querySelector("[data-hexin]").classList.add("bad"); box.querySelector("[data-hexin]").focus(); return; }
+        if (p && !p.colors.includes(c)) { p.colors.push(c); S.save(); }
+        fillPop(mode);
+      } else if (x.dataset.palrm) {
+        const [id, c] = x.dataset.palrm.split("|"), p = db.palettes.find((y) => y.id === id);
+        if (p) { p.colors = p.colors.filter((y) => y !== c); S.save(); }
+        fillPop(mode);
+      } else if (x.dataset.paledit) { editPal = editPal === x.dataset.paledit ? null : x.dataset.paledit; fillPop(mode); }
+      else if (x.dataset.paldel) { db.palettes = db.palettes.filter((y) => y.id !== x.dataset.paldel); editPal = null; S.save(); fillPop(mode); }
+      else if (x.dataset.palnew != null) {
+        const id = K.uid(); db.palettes.push({ id, name: t("n.palette") + " " + (db.palettes.length + 1), colors: [] }); editPal = id; S.save(); fillPop(mode);
+        const inp = box.querySelector(`[data-palname="${id}"]`); if (inp) { inp.focus(); inp.select(); }
+      }
     }
-    else if (x.dataset.mark) { exec("hiliteColor", x.dataset.mark); x.closest(".n-popbox").hidden = true; }
+  });
+  // Renk kodu yazınca / renk seçiciden seçince ikisi birbirini izlesin; palet adı yazdıkça kaydedilsin
+  root.addEventListener("input", (e) => {
+    const box = e.target.closest(".n-popbox");
+    if (!box) return;
+    if (e.target.matches("[data-hexin]")) { const n = normHex(e.target.value); e.target.classList.toggle("bad", !n && e.target.value.length > 3); if (n) box.querySelector("[data-hexpick]").value = n; }
+    else if (e.target.matches("[data-hexpick]")) { const h = box.querySelector("[data-hexin]"); h.value = e.target.value; h.classList.remove("bad"); }
+    else if (e.target.matches("[data-palname]")) { const p = db.palettes.find((y) => y.id === e.target.dataset.palname); if (p) { p.name = e.target.value.trim(); S.save(); } }
+  });
+  root.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.matches("[data-hexin]")) { e.preventDefault(); e.target.closest(".n-popbox").querySelector("[data-hexapply]").click(); }
+    if (e.key === "Enter" && e.target.matches("[data-palname]")) { e.preventDefault(); editPal = null; fillPop(e.target.closest(".n-popbox").dataset.box); }
   });
   root.addEventListener("change", (e) => {
     if (e.target.matches("[data-npin]") && cur) { cur.pin = e.target.checked; S.save(); renderList(); renderHome(); }
@@ -300,7 +378,7 @@
   root.addEventListener("input", (e) => {
     if (e.target.matches("[data-nq]")) { q = e.target.value; renderList(); }
   });
-  document.addEventListener("click", (e) => { if (!e.target.closest(".n-pop")) root.querySelectorAll(".n-popbox").forEach((p) => { p.hidden = true; }); });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".n-pop") && e.target.isConnected) root.querySelectorAll(".n-popbox").forEach((p) => { p.hidden = true; }); });
   window.addEventListener("beforeunload", () => { if (cur) { clearTimeout(timer); saveNow(); } });
 
   // ---- ana sayfaya sabitlenen notlar ----
