@@ -15,12 +15,12 @@
   const kind = (u) => { const h = K.host(u); return /pinterest\.|pin\.it/.test(h) ? "📌 Pinterest" : /instagram\.com/.test(h) ? "📷 Instagram" : /tiktok\.com/.test(h) ? "🎵 TikTok" : /youtube\.com|youtu\.be/.test(h) ? "▶ YouTube" : "🔗 " + h; };
   const tagLabel = (k) => { const g = TAGS.find(([x]) => x === k); return g ? g[1] + " " + t("pl.tag." + k) : k; };
 
-  let el = null, meal = "", tagF = "", favOnly = false, loaded = false;
+  let el = null, meal = "", tagF = new Set(), favOnly = false, loaded = false;
 
   function render() {
     if (!el) return;
     const base = db.items.filter((x) => (!meal || x.meal === meal) && (!favOnly || x.fav));
-    const list = base.filter((x) => !tagF || (x.tags || []).includes(tagF)).sort((a, b) => b.at - a.at);
+    const list = base.filter((x) => [...tagF].every((k) => (x.tags || []).includes(k))).sort((a, b) => b.at - a.at);
     const n = (m) => db.items.filter((x) => x.meal === m).length;
     el.innerHTML = `
       <section class="d-card pl-card">
@@ -31,7 +31,7 @@
           ${MEALS.map((m) => `<button class="${meal === m ? "on" : ""}" data-pl-meal="${m}">${t("pl.meal." + m)} <span>${n(m)}</span></button>`).join("")}
           ${db.items.some((x) => x.fav) ? `<button class="${favOnly ? "on" : ""}" data-pl-fav>♥ ${t("pl.favs")}</button>` : ""}
         </div>
-        ${db.items.length ? `<div class="f-chips pl-tagfilter">${TAGS.map(([k, ic]) => `<button class="${tagF === k ? "on" : ""}" data-pl-tag="${k}">${ic} ${t("pl.tag." + k)}</button>`).join("")}</div>` : ""}
+        ${db.items.length ? `<div class="f-chips pl-tagfilter">${TAGS.map(([k, ic]) => `<button class="${tagF.has(k) ? "on" : ""}" data-pl-tag="${k}" aria-pressed="${tagF.has(k)}">${ic} ${t("pl.tag." + k)}</button>`).join("")}${tagF.size ? `<button class="pl-tagclear" data-pl-tagclear>✕ ${t("pl.clearTags")}</button>` : ""}</div>` : ""}
         ${list.length ? `<div class="m-board pl-board">${list.map((x) => {
           const src = K.url(pkey(x.id));
           return `<button class="m-idea" data-pl-open="${x.id}">
@@ -137,7 +137,8 @@
     if (b.dataset.plNew != null) form(null);
     else if (b.dataset.plMeal != null) { meal = b.dataset.plMeal; favOnly = false; render(); }
     else if (b.dataset.plFav != null) { favOnly = !favOnly; meal = ""; render(); }
-    else if (b.dataset.plTag) { tagF = tagF === b.dataset.plTag ? "" : b.dataset.plTag; render(); }
+    else if (b.dataset.plTag) { const k = b.dataset.plTag; if (tagF.has(k)) tagF.delete(k); else tagF.add(k); render(); }
+    else if (b.dataset.plTagclear != null) { tagF.clear(); render(); }
     else if (b.dataset.plOpen) { const x = db.items.find((y) => y.id === b.dataset.plOpen); if (x) detail(x); }
   }
 

@@ -151,3 +151,4 @@
 .pl-items li::marker { color: var(--accent); }
 .pl-weekhint { margin: 0 0 8px; }
 .pl-weekbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+.pl-tagclear { border-style: dashed !important; color: var(--accent) !important; font-size: 12px !important; padding: 4px 10px !important; }
