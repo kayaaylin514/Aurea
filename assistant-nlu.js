@@ -453,6 +453,7 @@
     ["mealprep", /meal ?prep/], ["habits", /aliskanlik|habit/], ["weight", /kilo sayfa|kilo bolum|kilo takib|weight/], ["water", /su sayfa|su bolum|water/],
     ["finance", /giderler|harcamalar|gider sayfa|birikim sayfa|butce|expenses|finance|budget/], ["wishlist", /wish ?list|istek listesi|dilek listesi|alisveris listesi/],
     ["fashion", /moda|gardirop|kombinler|dolabim|wardrobe|fashion|outfits/], ["books", /kitaplik|kitaplar|library|my books/],
+    ["notes", /notlar|notlarim|not defter|notes|notebook/],
     ["ideas", /eklenebilecek|ideas/],
   ];
 

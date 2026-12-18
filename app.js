@@ -118,7 +118,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---------- Navigation ----------
-const VIEWS = ["home", "recipes", "diet", "mealprep", "workout", "habits", "weight", "water", "finance", "wishlist", "fashion", "books", "ideas"];
+const VIEWS = ["home", "recipes", "diet", "mealprep", "workout", "habits", "weight", "water", "finance", "wishlist", "fashion", "books", "notes", "ideas"];
 const viewFromHash = () => { const h = location.hash.slice(1) === "wellness" ? "habits" : location.hash.slice(1); return VIEWS.includes(h) ? h : "home"; };
 
 function show(view) {
@@ -129,7 +129,7 @@ function show(view) {
   if (view === "diet" && window.renderDiet) window.renderDiet();
   if (view === "mealprep" && window.renderMealPrep) window.renderMealPrep();
   if (view === "water" && window.renderWater) window.renderWater();
-  const R = { finance: "renderFinance", wishlist: "renderWishlist", fashion: "renderFashion", books: "renderBooks" }[view];
+  const R = { finance: "renderFinance", wishlist: "renderWishlist", fashion: "renderFashion", books: "renderBooks", notes: "renderNotes" }[view];
   if (R && window[R]) window[R]();
   if (view === "ideas" && window.renderIdeas) window.renderIdeas();
   window.scrollTo({ top: 0 });
