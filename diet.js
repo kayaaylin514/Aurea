@@ -43,7 +43,7 @@
   if (migrated) save();
   let week = mondayOf(new Date());
   // Diyet arşivi (diyetisyen listelerindeki bütün seçenekler): habit tracker'daki "Yıllık" gibi ayrı görünüm
-  let libMode = false, libMeal = "kahvalti", libWeek = 0, libQ = "";
+  let platesMode = false, libMode = false, libMeal = "kahvalti", libWeek = 0, libQ = "";
   const fileURLs = new Map(); // dosya id -> görüntülenebilir adres
 
   function load() {
@@ -271,9 +271,10 @@
         <div class="d-weeklabel"><small>${t("d.week")}</small><b>${weekLabel()}</b></div>
         <button class="d-arrow" data-week="1" aria-label="${t("d.nextWeek")}">›</button>
         ${isThisWeek ? "" : `<button class="btn-ghost d-today" data-week="0">${t("d.thisWeek")}</button>`}
-        <button class="d-libbtn ${libMode ? "on" : ""}" data-lib-toggle aria-pressed="${libMode}">${t("d.libBtn")}</button>
+        <span class="d-modebtns"><button class="d-libbtn ${platesMode ? "on" : ""}" data-plates-toggle aria-pressed="${platesMode}">${t("pl.btn")}</button>
+        <button class="d-libbtn ${libMode ? "on" : ""}" data-lib-toggle aria-pressed="${libMode}">${t("d.libBtn")}</button></span>
       </div>
-      ${libMode ? libraryCard(w) : `
+      ${platesMode ? `<div class="pl-root"></div>` : libMode ? libraryCard(w) : `
 
       ${optionsCard(w, prevWeek)}
 
@@ -327,6 +328,8 @@
         </div>
       </section>`}`;
 
+    const pr = root.querySelector(".pl-root");
+    if (pr && window.AureaPlates) window.AureaPlates.mount(pr);
     root.querySelectorAll("textarea").forEach(autoGrow);
     w.files.forEach(async (f) => {
       if (f.type === "application/pdf") return;
@@ -420,7 +423,10 @@
       week = btn.dataset.week === "0" ? mondayOf(new Date()) : addDays(week, 7 * +btn.dataset.week);
       render();
     } else if ("libToggle" in btn.dataset) {
-      libMode = !libMode; editingOpts = false;
+      libMode = !libMode; platesMode = false; editingOpts = false;
+      render();
+    } else if ("platesToggle" in btn.dataset) {
+      platesMode = !platesMode; libMode = false; editingOpts = false;
       render();
     } else if (btn.dataset.libMeal) {
       libMeal = btn.dataset.libMeal; render();
@@ -517,6 +523,18 @@
   }
 
   window.renderDiet = render;
+  // Tabak fikirlerinden seçili haftanın öğün seçeneklerine ekleme
+  window.AureaDietAdd = {
+    weekLabel,
+    add(meal, name, detail) {
+      const w = getWeek(true);
+      w.options = w.options || {};
+      const list = (w.options[meal] = w.options[meal] || []);
+      if (list.some((o) => libNorm(o.name) === libNorm(name))) return false;
+      list.push({ id: uid(), name, detail });
+      save(); return true;
+    },
+  };
   // Sesli asistan için: bir günün öğününe yazı ekler / okur (tarih "YYYY-AA-GG")
   const dayRef = (dateKey, create) => {
     const [y, m, d] = dateKey.split("-").map(Number);

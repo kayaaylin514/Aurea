@@ -120,7 +120,8 @@
 .mp-star { font-size: 11px; vertical-align: 2px; margin-left: 2px; color: inherit; }
 
 /* Diyet arşivi */
-.d-libbtn { margin-left: auto; border: 1px solid var(--accent); color: var(--accent); background: var(--surface); border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.d-modebtns { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.d-libbtn { border: 1px solid var(--accent); color: var(--accent); background: var(--surface); border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
 .d-libbtn.on { background: var(--accent); color: #fff; }
 .d-libtabs, .d-libweeks { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 .d-libchip { border: 1px solid var(--line); background: var(--surface); color: inherit; border-radius: 999px; padding: 7px 14px; font-size: 14px; cursor: pointer; }
@@ -136,3 +137,17 @@
 .d-libtags span { font-size: 11px; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
 .d-libadd { padding: 5px 11px; font-size: 12.5px; }
 .d-libadded { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+
+/* Tabak fikirleri */
+.pl-card .d-head { gap: 10px; }
+.pl-filter { margin-bottom: 8px; }
+.pl-tagfilter { margin-bottom: 14px; }
+.pl-tagfilter button { font-size: 12px !important; padding: 4px 10px !important; }
+.pl-board { margin-top: 4px; }
+.pl-mealtag { color: var(--accent) !important; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; font-size: 10.5px !important; }
+.pl-icons { font-size: 14px; letter-spacing: 2px; }
+.pl-items { margin: 0 0 8px; padding-left: 20px; }
+.pl-items li { margin: 2px 0; }
+.pl-items li::marker { color: var(--accent); }
+.pl-weekhint { margin: 0 0 8px; }
+.pl-weekbtns { display: flex; flex-wrap: wrap; gap: 8px; }
