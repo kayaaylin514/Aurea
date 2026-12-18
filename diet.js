@@ -43,7 +43,7 @@
   if (migrated) save();
   let week = mondayOf(new Date());
   // Diyet arşivi (diyetisyen listelerindeki bütün seçenekler): habit tracker'daki "Yıllık" gibi ayrı görünüm
-  let platesMode = false, libMode = false, libMeal = "kahvalti", libWeek = 0, libQ = "";
+  let mpMode = false, platesMode = false, libMode = false, libMeal = "kahvalti", libWeek = 0, libQ = "";
   const fileURLs = new Map(); // dosya id -> görüntülenebilir adres
 
   function load() {
@@ -259,6 +259,7 @@
 
   // ---------- render ----------
   function render() {
+    if (window.__dietMode) { mpMode = window.__dietMode === "mealprep"; platesMode = window.__dietMode === "plates"; libMode = false; delete window.__dietMode; }
     const w = getWeek();
     const todayKey = keyOf(new Date());
     const isThisWeek = keyOf(week) === keyOf(mondayOf(new Date()));
@@ -271,10 +272,11 @@
         <div class="d-weeklabel"><small>${t("d.week")}</small><b>${weekLabel()}</b></div>
         <button class="d-arrow" data-week="1" aria-label="${t("d.nextWeek")}">›</button>
         ${isThisWeek ? "" : `<button class="btn-ghost d-today" data-week="0">${t("d.thisWeek")}</button>`}
-        <span class="d-modebtns"><button class="d-libbtn ${platesMode ? "on" : ""}" data-plates-toggle aria-pressed="${platesMode}">${t("pl.btn")}</button>
+        <span class="d-modebtns"><button class="d-libbtn ${mpMode ? "on" : ""}" data-mp-toggle aria-pressed="${mpMode}">${t("mp.btn")}</button>
+        <button class="d-libbtn ${platesMode ? "on" : ""}" data-plates-toggle aria-pressed="${platesMode}">${t("pl.btn")}</button>
         <button class="d-libbtn ${libMode ? "on" : ""}" data-lib-toggle aria-pressed="${libMode}">${t("d.libBtn")}</button></span>
       </div>
-      ${platesMode ? `<div class="pl-root"></div>` : libMode ? libraryCard(w) : `
+      ${mpMode ? "" : platesMode ? `<div class="pl-root"></div>` : libMode ? libraryCard(w) : `
 
       ${optionsCard(w, prevWeek)}
 
@@ -328,6 +330,9 @@
         </div>
       </section>`}`;
 
+    const mpw = document.getElementById("mp-wrap");
+    if (mpw) mpw.hidden = !mpMode;
+    if (mpMode && window.AureaMealPrep) window.AureaMealPrep.show(week);
     const pr = root.querySelector(".pl-root");
     if (pr && window.AureaPlates) window.AureaPlates.mount(pr);
     root.querySelectorAll("textarea").forEach(autoGrow);
@@ -423,10 +428,13 @@
       week = btn.dataset.week === "0" ? mondayOf(new Date()) : addDays(week, 7 * +btn.dataset.week);
       render();
     } else if ("libToggle" in btn.dataset) {
-      libMode = !libMode; platesMode = false; editingOpts = false;
+      libMode = !libMode; platesMode = false; mpMode = false; editingOpts = false;
       render();
     } else if ("platesToggle" in btn.dataset) {
-      platesMode = !platesMode; libMode = false; editingOpts = false;
+      platesMode = !platesMode; libMode = false; mpMode = false; editingOpts = false;
+      render();
+    } else if ("mpToggle" in btn.dataset) {
+      mpMode = !mpMode; libMode = false; platesMode = false; editingOpts = false;
       render();
     } else if (btn.dataset.libMeal) {
       libMeal = btn.dataset.libMeal; render();

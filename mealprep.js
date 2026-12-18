@@ -1,4 +1,4 @@
-// ---------- Meal Prep ----------
+// ---------- Meal Prep (Sağlıklı Beslenme sayfasının içinde) ----------
 // Her hafta için haftalık plan: her gün öğle ve akşam yemeği (hafta sonu sadece akşam).
 // Yıldızlı günler (Salı, Perşembe, Pazar) hazırlık günleri.
 (() => {
@@ -59,13 +59,8 @@
   function render() {
     const w = getWeek();
     const isThisWeek = keyOf(week) === keyOf(mondayOf(new Date()));
+    // Hafta seçimi Sağlıklı Beslenme sayfasının üst çubuğundan gelir (AureaMealPrep.show)
     root.innerHTML = `
-      <div class="d-weekbar">
-        <button class="d-arrow" data-week="-1" aria-label="${t("d.prevWeek")}">‹</button>
-        <div class="d-weeklabel"><small>${t("d.week")}</small><b>${weekLabel()}</b></div>
-        <button class="d-arrow" data-week="1" aria-label="${t("d.nextWeek")}">›</button>
-        ${isThisWeek ? "" : `<button class="btn-ghost d-today" data-week="0">${t("d.thisWeek")}</button>`}
-      </div>
       ${TABLES.map((tb) => table(w, tb)).join("")}`;
     root.querySelectorAll("textarea").forEach(autoGrow);
   }
@@ -88,5 +83,6 @@
   });
 
   window.renderMealPrep = render;
+  window.AureaMealPrep = { show(d) { week = mondayOf(d); render(); } };
   render();
 })();

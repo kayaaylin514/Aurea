@@ -118,8 +118,12 @@ const $ = (s) => document.querySelector(s);
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---------- Navigation ----------
-const VIEWS = ["home", "recipes", "diet", "mealprep", "workout", "habits", "weight", "water", "finance", "wishlist", "fashion", "books", "notes", "ideas"];
-const viewFromHash = () => { const h = location.hash.slice(1) === "wellness" ? "habits" : location.hash.slice(1); return VIEWS.includes(h) ? h : "home"; };
+const VIEWS = ["home", "recipes", "diet", "workout", "habits", "weight", "water", "finance", "wishlist", "fashion", "books", "notes", "ideas"];
+const viewFromHash = () => {
+  let h = location.hash.slice(1) === "wellness" ? "habits" : location.hash.slice(1);
+  // Meal Prep artık Sağlıklı Beslenme sayfasının içinde
+  if (h === "mealprep") { window.__dietMode = "mealprep"; h = "diet"; }
+  return VIEWS.includes(h) ? h : "home"; };
 
 function show(view) {
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
@@ -127,7 +131,6 @@ function show(view) {
   closeMenu();
   if (view === "habits" || view === "weight") window.renderWellness();
   if (view === "diet" && window.renderDiet) window.renderDiet();
-  if (view === "mealprep" && window.renderMealPrep) window.renderMealPrep();
   if (view === "water" && window.renderWater) window.renderWater();
   const R = { finance: "renderFinance", wishlist: "renderWishlist", fashion: "renderFashion", books: "renderBooks", notes: "renderNotes" }[view];
   if (R && window[R]) window[R]();
