@@ -152,11 +152,13 @@
 .pl-weekhint { margin: 0 0 8px; }
 .pl-weekbtns { display: flex; flex-wrap: wrap; gap: 8px; }
 .pl-tagclear { border-style: dashed !important; color: var(--accent) !important; font-size: 12px !important; padding: 4px 10px !important; }
-/* Tabak kartları daha küçük */
-.pl-board { gap: 10px; }
-.pl-board .m-col { gap: 10px; }
-.pl-board .m-idea { border-radius: 12px; }
-.pl-board .m-idea-body { padding: 7px 9px; gap: 2px; }
-.pl-board .m-idea-body b { font-size: 13px; }
+/* Tabak kartları: hepsi aynı boyda, fotoğraf kartı tamamen doldurur */
+.pl-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
+.pl-board .m-idea { display: flex; flex-direction: column; height: 100%; border-radius: 12px; }
+.pl-board .m-idea-img { aspect-ratio: 4 / 5; overflow: hidden; flex: none; }
+.pl-board .m-idea-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pl-board .m-idea-img.empty { aspect-ratio: 4 / 5; }
+.pl-board .m-idea-body { padding: 7px 9px; gap: 2px; flex: 1; }
+.pl-board .m-idea-body b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl-board .pl-icons { font-size: 12px; }
 .pl-board .k-golink { font-size: 11px; padding: 2px 7px; }

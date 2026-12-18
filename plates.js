@@ -32,7 +32,7 @@
           ${db.items.some((x) => x.fav) ? `<button class="${favOnly ? "on" : ""}" data-pl-fav>♥ ${t("pl.favs")}</button>` : ""}
         </div>
         ${db.items.length ? `<div class="f-chips pl-tagfilter">${TAGS.map(([k, ic]) => `<button class="${tagF.has(k) ? "on" : ""}" data-pl-tag="${k}" aria-pressed="${tagF.has(k)}">${ic} ${t("pl.tag." + k)}</button>`).join("")}${tagF.size ? `<button class="pl-tagclear" data-pl-tagclear>✕ ${t("pl.clearTags")}</button>` : ""}</div>` : ""}
-        ${list.length ? `<div class="m-board pl-board">${list.map((x) => {
+        ${list.length ? `<div class="pl-board">${list.map((x) => {
           const src = K.url(pkey(x.id));
           return `<button class="m-idea" data-pl-open="${x.id}">
             ${src ? `<div class="m-idea-img"><img src="${src}" alt="" decoding="async" />${K.photoBadge(pkey(x.id), x.extra)}${x.fav ? `<span class="k-badge">♥</span>` : ""}</div>` : `<div class="m-idea-img empty"><span>🍽</span></div>`}
@@ -45,7 +45,7 @@
           </button>`;
         }).join("")}</div>` : `<div class="empty"><p>${t(db.items.length ? "pl.noneFilter" : "pl.empty")}</p></div>`}
       </section>`;
-    K.masonry(el.querySelector(".m-board"), 160, 10, 7);
+    
   }
 
   function detail(x) {
