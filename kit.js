@@ -219,13 +219,13 @@ window.AureaKit = (() => {
 
   // ---- iki dokunuşla silme ----
   // Pinterest tarzı pano: kartları en kısa sütuna yerleştirir (CSS columns Safari'de üstüne gelince titriyordu)
-  function masonry(board, min = 220, gap = 12) {
+  function masonry(board, min = 220, gap = 12, max = 4) {
     if (!board) return;
     const items = board._items || (board._items = [...board.children]);
     const lay = () => {
       if (!board.isConnected) return;
       const w = board.clientWidth || board.getBoundingClientRect().width;
-      const cols = Math.max(1, Math.min(4, Math.floor((w + gap) / (min + gap)) || 1));
+      const cols = Math.max(1, Math.min(max, Math.floor((w + gap) / (min + gap)) || 1));
       board.style.setProperty("--mcols", cols);
       const cs = Array.from({ length: cols }, () => { const c = document.createElement("div"); c.className = "m-col"; return c; });
       board.replaceChildren(...cs);
