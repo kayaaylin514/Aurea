@@ -291,8 +291,8 @@ body:has(.b-ghost) { cursor: grabbing; }
 /* Moda: fikir panosu (Pinterest gibi) ve alınacaklar */
 .m-tabhint { margin: -6px 0 14px; }
 .m-board { columns: 4 220px; column-gap: 12px; }
-.m-idea { display: block; width: 100%; break-inside: avoid; margin: 0 0 12px; padding: 0; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); text-align: left; color: inherit; font: inherit; cursor: pointer; box-shadow: var(--shadow); transition: transform .15s; }
-.m-idea:hover { transform: translateY(-2px); }
+.m-idea { display: inline-block; vertical-align: top; width: 100%; break-inside: avoid; -webkit-column-break-inside: avoid; page-break-inside: avoid; transform: translateZ(0); margin: 0 0 12px; padding: 0; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); text-align: left; color: inherit; font: inherit; cursor: pointer; box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s; }
+.m-idea:hover { border-color: var(--accent); box-shadow: 0 10px 30px rgba(90, 20, 40, .16); }
 .m-idea-img img { display: block; width: 100%; height: auto; }
 .m-idea-img.empty { aspect-ratio: 4 / 3; display: grid; place-items: center; background: var(--accent-soft); font-size: 34px; }
 .m-idea-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
