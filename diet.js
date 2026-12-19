@@ -5,6 +5,7 @@
   const MEALS = ["kahvalti", "ara1", "aksam"]; // öğle, 2. ara öğün ve gece kaldırıldı
 
   const root = document.getElementById("diet-root");
+  const libRoot = document.getElementById("dietlib-root"); // Wellness › Diyet Arşivi sekmesi
   const pad = (n) => String(n).padStart(2, "0");
   const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -43,7 +44,7 @@
   if (migrated) save();
   let week = mondayOf(new Date());
   // Diyet arşivi (diyetisyen listelerindeki bütün seçenekler): habit tracker'daki "Yıllık" gibi ayrı görünüm
-  let platesMode = false, libMode = false, libMeal = "kahvalti", libWeek = 0, libQ = "", libFav = false;
+  let platesMode = false, libMeal = "kahvalti", libWeek = 0, libQ = "", libFav = false;
   const fileURLs = new Map(); // dosya id -> görüntülenebilir adres
 
   function load() {
@@ -346,10 +347,24 @@
   }
 
   // ---------- render ----------
-  function render() {
+  function render() { renderMain(); renderLib(); }
+  // Diyet arşivi artık ayrı sekmede: seçili hafta çubuğu + arşiv kartı
+  function renderLib() {
+    if (!libRoot) return;
+    if (window.__dietLib) { libMeal = window.__dietLib.meal || libMeal; libQ = window.__dietLib.q || ""; libWeek = 0; libFav = false; delete window.__dietLib; }
+    const isThisWeek = keyOf(week) === keyOf(mondayOf(new Date()));
+    libRoot.innerHTML = `
+      <div class="d-weekbar">
+        <button class="d-arrow" data-week="-1" aria-label="${t("d.prevWeek")}">‹</button>
+        <div class="d-weeklabel"><small>${t("d.libTarget")}</small><b>${weekLabel()}</b></div>
+        <button class="d-arrow" data-week="1" aria-label="${t("d.nextWeek")}">›</button>
+        ${isThisWeek ? "" : `<button class="btn-ghost d-today" data-week="0">${t("d.thisWeek")}</button>`}
+      </div>
+      ${libraryCard(getWeek())}`;
+  }
+  function renderMain() {
     if (window.__dietMode) {
-      const m = window.__dietMode; platesMode = m === "plates"; libMode = m === "lib"; delete window.__dietMode;
-      if (window.__dietLib) { libMeal = window.__dietLib.meal || libMeal; libQ = window.__dietLib.q || ""; libWeek = 0; delete window.__dietLib; }
+      const m = window.__dietMode; platesMode = m === "plates"; delete window.__dietMode;
     }
     const w = getWeek();
     const todayKey = keyOf(new Date());
@@ -363,10 +378,9 @@
         <div class="d-weeklabel"><small>${t("d.week")}</small><b>${weekLabel()}</b></div>
         <button class="d-arrow" data-week="1" aria-label="${t("d.nextWeek")}">›</button>
         ${isThisWeek ? "" : `<button class="btn-ghost d-today" data-week="0">${t("d.thisWeek")}</button>`}
-        <span class="d-modebtns"><button class="d-libbtn ${platesMode ? "on" : ""}" data-plates-toggle aria-pressed="${platesMode}">${t("pl.btn")}</button>
-        <button class="d-libbtn ${libMode ? "on" : ""}" data-lib-toggle aria-pressed="${libMode}">${t("d.libBtn")}</button></span>
+        <span class="d-modebtns"><button class="d-libbtn ${platesMode ? "on" : ""}" data-plates-toggle aria-pressed="${platesMode}">${t("pl.btn")}</button></span>
       </div>
-      ${platesMode ? `<div class="pl-root"></div>` : libMode ? libraryCard(w) : `
+      ${platesMode ? `<div class="pl-root"></div>` : `
 
       ${optionsCard(w, prevWeek)}
 
@@ -443,13 +457,14 @@
   }
 
   // ---------- events ----------
-  root.addEventListener("input", (e) => {
+  const on = (type, fn) => [root, libRoot].forEach((r) => r && r.addEventListener(type, fn));
+  on("input", (e) => {
     const el = e.target;
     if ("libQ" in el.dataset) {
       libQ = el.value;
       const pos = el.selectionStart;
       render();
-      const inp = root.querySelector("[data-lib-q]");
+      const inp = (libRoot || root).querySelector("[data-lib-q]");
       if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch {} }
       return;
     }
@@ -476,7 +491,7 @@
     save();
   });
 
-  root.addEventListener("change", async (e) => {
+  on("change", async (e) => {
     const sel = e.target.closest("[data-pick-day]");
     if (sel) {
       const w = getWeek(true);
@@ -508,17 +523,14 @@
     render();
   });
 
-  root.addEventListener("click", async (e) => {
+  on("click", async (e) => {
     const btn = e.target.closest("button");
     if (!btn) return;
     if (btn.dataset.week !== undefined) {
       week = btn.dataset.week === "0" ? mondayOf(new Date()) : addDays(week, 7 * +btn.dataset.week);
       render();
-    } else if ("libToggle" in btn.dataset) {
-      libMode = !libMode; platesMode = false; editingOpts = false;
-      render();
     } else if ("platesToggle" in btn.dataset) {
-      platesMode = !platesMode; libMode = false; editingOpts = false;
+      platesMode = !platesMode; editingOpts = false;
       render();
     } else if (btn.dataset.libMeal) {
       libMeal = btn.dataset.libMeal; render();

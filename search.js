@@ -33,7 +33,7 @@
 
     // Sayfalar
     const pages = [["home", "nav.home"], ["wellness", "nav.wellness"], ["kitchen", "nav.kitchen"], ["recipes", "nav.recipes"], ["mealprep", "nav.mealplan"],
-      ["weight", "nav.weight"], ["water", "nav.water"], ["workout", "nav.workout"], ["diet", "nav.diet"], ["habits", "nav.habits"], ["finance", "nav.finance"],
+      ["weight", "nav.weight"], ["water", "nav.water"], ["workout", "nav.workout"], ["diet", "nav.diet"], ["sleep", "nav.sleep"], ["period", "nav.period"], ["dietlib", "nav.dietlib"], ["habits", "nav.habits"], ["finance", "nav.finance"],
       ["wishlist", "nav.wishlist"], ["fashion", "nav.fashion"], ["books", "nav.books"], ["notes", "nav.notes"], ["ideas", "nav.ideas"]];
     add("pages", pages.map(([v, k]) => ({ title: t(k), text: t(k) + " " + v, go: () => { location.hash = v; } })));
 
@@ -82,7 +82,7 @@
     if (G.AureaDietLib) add("diet", G.AureaDietLib.items.map((o) => (dlx[o.id] ? { ...o, ...dlx[o.id] } : o)).map((e) => ({
       title: e.name, sub: t("meal." + e.meal) + " · " + e.items.slice(0, 3).join(", "),
       text: [e.name, ...e.items].join(" "),
-      go: () => { G.__dietMode = "lib"; G.__dietLib = { meal: e.meal, q: e.name }; if (location.hash !== "#diet") location.hash = "diet"; else G.renderDiet && G.renderDiet(); } })));
+      go: () => { G.__dietLib = { meal: e.meal, q: e.name }; if (location.hash !== "#dietlib") location.hash = "dietlib"; else G.renderDiet && G.renderDiet(); } })));
 
     const fin = read("aurea.finance");
     if (fin && Array.isArray(fin.items)) add("finance", fin.items.filter((x) => x.note).map((x) => ({
