@@ -25,6 +25,18 @@ window.AureaKit = (() => {
   async function putBlob(st, key, blob) { await AureaDB.put(st, key, blob); setURL(key, blob); }
   async function getBlob(st, key) { return AureaDB.get(st, key); }
   async function delBlob(st, key) { await AureaDB.del(st, key); setURL(key, null); }
+  // Bir fotoğrafı başka anahtara gerçek kopya olarak yazar (baytlar okunur; orijinale bağlı referans kalmaz).
+  // Depoda yoksa ekranda gösterilen hâlinden alınır. Başarılıysa true döner.
+  async function copyBlob(st, from, to) {
+    let b = null;
+    try { b = await getBlob(st, from); } catch {}
+    if (!b && url(from)) { try { b = await (await fetch(url(from))).blob(); } catch {} }
+    if (!b) return false;
+    const fresh = new Blob([await b.arrayBuffer()], { type: b.type || "image/jpeg" });
+    await putBlob(st, to, fresh);
+    const chk = await getBlob(st, to);
+    return !!(chk && chk.size === fresh.size);
+  }
   // Bir sayfanın tüm fotoğraflarını yükler ("wish:", "cloth:" gibi önekle)
   async function loadPhotos(prefix) {
     for (const [k, b] of await AureaDB.all("photos")) if (String(k).startsWith(prefix) && !urls.has(k)) setURL(k, b);
@@ -167,7 +179,9 @@ window.AureaKit = (() => {
   }
   async function delExtra(key, extra) { for (const pid of extra || []) await delBlob("photos", xkey(key, pid)); }
   async function copyExtra(from, to, extra) {
-    for (const pid of extra || []) { const b = await getBlob("photos", xkey(from, pid)); if (b) await putBlob("photos", xkey(to, pid), b); }
+    let ok = true;
+    for (const pid of extra || []) if (url(xkey(from, pid)) || await getBlob("photos", xkey(from, pid))) ok = (await copyBlob("photos", xkey(from, pid), xkey(to, pid))) && ok;
+    return ok;
   }
   const photoBadge = (key, extra) => { const n = photoCount(key, extra); return n > 1 ? `<span class="kit-pbadge">📷 ${n}</span>` : ""; };
   const photoCount = (key, extra) => (url(key) ? 1 : 0) + (extra || []).filter((pid) => url(xkey(key, pid))).length;
@@ -270,5 +284,5 @@ window.AureaKit = (() => {
     setTimeout(() => { if (btn.isConnected) { delete btn.dataset.sure; btn.classList.remove("confirm"); btn.innerHTML = old; } }, 4000);
   }
 
-  return { nutriFields, readNutri, nutriView, masonry, uid, esc, host, linkChips, goLink, xkey, extraField, wireCover, saveExtra, delExtra, copyExtra, photoCount, photoBadge, gallery, wireGallery, pad, keyOf, monthKey, store, url, putBlob, getBlob, delBlob, loadPhotos, applyPhoto, open, close, sheet, photoField, money, num, CURRENCIES, confirmDel };
+  return { nutriFields, readNutri, nutriView, masonry, uid, esc, host, linkChips, goLink, xkey, extraField, wireCover, saveExtra, delExtra, copyExtra, photoCount, photoBadge, gallery, wireGallery, pad, keyOf, monthKey, store, url, putBlob, getBlob, delBlob, copyBlob, loadPhotos, applyPhoto, open, close, sheet, photoField, money, num, CURRENCIES, confirmDel };
 })();

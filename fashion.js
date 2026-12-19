@@ -382,12 +382,16 @@
     // Aldım: fotoğraflarıyla gardıroba taşı, Alınabilir'den (ve Wishlist'ten) sil
     sh.querySelector("[data-towardrobe]").onclick = async () => {
       const it = { id: K.uid(), at: Date.now(), name: x.name, cat: x.cat || "diger", color: "", seasons: [], note: x.note || "", fav: false, photoPos: x.photoPos };
-      const blob = await K.getBlob("photos", skey(x.id));
-      if (blob) await K.putBlob("photos", pkey(it.id), blob);
-      await K.copyExtra(skey(x.id), pkey(it.id), x.extra); it.extra = [...(x.extra || [])];
+      const btn = sh.querySelector("[data-towardrobe]"); btn.disabled = true;
+      // Fotoğraflar gerçekten kopyalanmadan orijinalleri silinmez
+      const hadMain = !!(K.url(skey(x.id)) || await K.getBlob("photos", skey(x.id)));
+      const okMain = hadMain ? await K.copyBlob("photos", skey(x.id), pkey(it.id)) : true;
+      const okExtra = await K.copyExtra(skey(x.id), pkey(it.id), x.extra); it.extra = [...(x.extra || [])];
       db.items.push(it); S.save();
-      W.db.items = W.db.items.filter((y) => y.id !== x.id); W.save();
-      await K.delBlob("photos", skey(x.id)); await K.delExtra(skey(x.id), x.extra);
+      if (okMain && okExtra) {
+        W.db.items = W.db.items.filter((y) => y.id !== x.id); W.save();
+        await K.delBlob("photos", skey(x.id)); await K.delExtra(skey(x.id), x.extra);
+      } else alert(t("m.copyPhotoFail"));
       tab = "wardrobe"; cat = ""; favOnly = false; render(); itemDetail(it);
     };
     const del = sh.querySelector("[data-del]");
