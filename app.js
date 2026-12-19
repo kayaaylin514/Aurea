@@ -118,11 +118,11 @@ const $ = (s) => document.querySelector(s);
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---------- Navigation ----------
-const VIEWS = ["home", "recipes", "mealprep", "diet", "workout", "habits", "weight", "water", "sleep", "finance", "wishlist", "fashion", "books", "notes", "ideas"];
+const VIEWS = ["home", "recipes", "mealprep", "diet", "workout", "habits", "weight", "water", "sleep", "period", "finance", "wishlist", "fashion", "books", "notes", "ideas"];
 // Çatı sayfalar: Wellness (Kilo, Su, Spor, Sağlıklı Beslenme) ve Mutfak (Tarifler, Yemek Planlama).
 // Her alt sayfanın üstünde aynı sekme çubuğu durur; menüde sadece çatı sayfa görünür.
 const HUBS = {
-  wellness: { title: "nav.wellness", views: [["weight", "nav.weight"], ["water", "nav.water"], ["workout", "nav.workout"], ["diet", "nav.diet"], ["sleep", "nav.sleep"]] },
+  wellness: { title: "nav.wellness", views: [["weight", "nav.weight"], ["water", "nav.water"], ["workout", "nav.workout"], ["diet", "nav.diet"], ["sleep", "nav.sleep"], ["period", "nav.period"]] },
   kitchen: { title: "nav.kitchen", views: [["recipes", "nav.recipes"], ["mealprep", "nav.mealplan"]] },
 };
 const hubOf = (v) => Object.keys(HUBS).find((k) => HUBS[k].views.some(([x]) => x === v));
@@ -153,6 +153,7 @@ function show(view) {
   if (view === "diet" && window.renderDiet) window.renderDiet();
   if (view === "water" && window.renderWater) window.renderWater();
   if (view === "sleep" && window.renderSleep) window.renderSleep();
+  if (view === "period" && window.renderPeriod) window.renderPeriod();
   const R = { finance: "renderFinance", wishlist: "renderWishlist", fashion: "renderFashion", books: "renderBooks", notes: "renderNotes" }[view];
   if (R && window[R]) window[R]();
   if (view === "ideas" && window.renderIdeas) window.renderIdeas();
