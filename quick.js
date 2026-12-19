@@ -63,7 +63,7 @@
     const sh = K.open(`
       <div class="kit-form qa-water">
         <h3>${t("qa.waterTitle")}</h3>
-        <div class="qa-wbtns">${W.quick().map((ml) => `<button type="button" class="qa-wbtn" data-ml="${ml}">+${esc(fmt(ml))}</button>`).join("")}</div>
+        <div class="qa-wbtns">${(W.containers ? W.containers() : W.quick().map((ml) => ({ name: "", ml }))).map((c) => `<button type="button" class="qa-wbtn" data-ml="${c.ml}">+${esc(fmt(c.ml))}${c.name ? ` <small>${esc(c.name)}</small>` : ""}</button>`).join("")}</div>
         <form class="qa-wcustom"><input type="number" min="1" max="5000" name="ml" placeholder="${t("qa.custom")}" /><button class="btn-primary" type="submit">${t("add")}</button></form>
         <p class="cal-hint qa-wmsg" aria-live="polite"></p>
         <div class="qa-wfoot"><button type="button" class="btn-ghost" data-close>${t("close")}</button></div>

@@ -24,7 +24,7 @@
 .w-custom .btn-primary { padding: 9px 18px; }
 .w-log { list-style: none; margin: 18px 0 0; padding: 0; border-top: 1px dashed var(--line); }
 .w-log li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--line); }
-.w-log li span { color: var(--muted); font-variant-numeric: tabular-nums; width: 48px; }
+.w-log li span { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 48px; }
 .w-log li b { flex: 1; font-weight: 600; }
 .w-log .tag-x { position: static; }
 .w-empty { margin: 16px 0 0; color: var(--muted); font-size: 14px; }
@@ -66,3 +66,26 @@
 @media (min-width: 700px) {
   .w-log { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); column-gap: 24px; }
 }
+
+/* ---------- Geçmiş düzenleme, geri al, kaplar ---------- */
+.w-loghead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 18px; }
+.w-loghead h4 { margin: 0; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.w-undo { font-size: 12.5px; padding: 5px 12px; }
+.w-loghead + .w-log { margin-top: 8px; }
+.w-logc { color: var(--muted); font-size: 12px; }
+.w-ebtn { font-size: 13px; }
+.w-editrow input { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+.w-editrow input[type=number] { width: 90px; }
+.w-esave { padding: 6px 12px; font-size: 13px; }
+.w-ctitle { margin: 18px 0 2px; font-size: 13px; }
+.w-chint { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; }
+.w-clist { display: flex; flex-direction: column; gap: 8px; }
+.w-crow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.w-crow input:not([type=checkbox]) { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
+.w-crow input[data-cn] { flex: 1 1 140px; min-width: 0; }
+.w-crow input[type=number] { width: 90px; }
+.w-crow small { color: var(--muted); }
+.w-cq { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.w-cq input { accent-color: var(--accent); }
+.w-cadd { margin-top: 10px; font-size: 13px; padding: 6px 14px; }
+.qa-wbtn small { font-weight: 500; color: var(--muted); }
