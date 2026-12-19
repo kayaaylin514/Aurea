@@ -118,16 +118,36 @@ const $ = (s) => document.querySelector(s);
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---------- Navigation ----------
-const VIEWS = ["home", "recipes", "diet", "workout", "habits", "weight", "water", "finance", "wishlist", "fashion", "books", "notes", "ideas"];
+const VIEWS = ["home", "recipes", "mealprep", "diet", "workout", "habits", "weight", "water", "finance", "wishlist", "fashion", "books", "notes", "ideas"];
+// Çatı sayfalar: Wellness (Kilo, Su, Spor, Sağlıklı Beslenme) ve Mutfak (Tarifler, Yemek Planlama).
+// Her alt sayfanın üstünde aynı sekme çubuğu durur; menüde sadece çatı sayfa görünür.
+const HUBS = {
+  wellness: { title: "nav.wellness", views: [["weight", "nav.weight"], ["water", "nav.water"], ["workout", "nav.workout"], ["diet", "nav.diet"]] },
+  kitchen: { title: "nav.kitchen", views: [["recipes", "nav.recipes"], ["mealprep", "nav.mealplan"]] },
+};
+const hubOf = (v) => Object.keys(HUBS).find((k) => HUBS[k].views.some(([x]) => x === v));
+const hubLast = (h) => { let v = ""; try { v = localStorage.getItem("aurea.hub." + h) || ""; } catch {} return HUBS[h].views.some(([x]) => x === v) ? v : HUBS[h].views[0][0]; };
+window.AureaHubs = { HUBS, hubOf };
 const viewFromHash = () => {
-  let h = location.hash.slice(1) === "wellness" ? "habits" : location.hash.slice(1);
-  // Meal Prep artık Sağlıklı Beslenme sayfasının içinde
-  if (h === "mealprep") { window.__dietMode = "mealprep"; h = "diet"; }
+  const h = location.hash.slice(1);
+  if (HUBS[h]) return hubLast(h);
   return VIEWS.includes(h) ? h : "home"; };
+Object.entries(HUBS).forEach(([hub, cfg]) => cfg.views.forEach(([v]) => {
+  const sec = document.getElementById("view-" + v);
+  const head = sec && sec.querySelector(".page-head");
+  if (!head) return;
+  const h2 = head.querySelector("h2");
+  if (h2) { h2.dataset.i18n = cfg.title; h2.textContent = t(cfg.title); }
+  head.insertAdjacentHTML("afterend", `<nav class="hub-tabs" role="tablist">${cfg.views.map(([x, k]) =>
+    `<button type="button" role="tab" class="hub-tab ${x === v ? "on" : ""}" aria-selected="${x === v}" data-go="${x}" data-i18n="${k}">${t(k)}</button>`).join("")}</nav>`);
+}));
 
 function show(view) {
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
-  document.querySelectorAll(".menu-item").forEach((t) => t.classList.toggle("active", t.dataset.go === view));
+  const hub = hubOf(view);
+  document.querySelectorAll(".menu-item").forEach((t) => t.classList.toggle("active", t.dataset.go === view || t.dataset.go === hub));
+  if (hub) try { localStorage.setItem("aurea.hub." + hub, view); } catch {}
+  if (view === "mealprep" && window.renderMealPrep) window.renderMealPrep();
   closeMenu();
   if (view === "habits" || view === "weight") window.renderWellness();
   if (view === "diet" && window.renderDiet) window.renderDiet();

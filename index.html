@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="water.css" />
   <link rel="stylesheet" href="kit.css" />
   <link rel="stylesheet" href="notes.css" />
+  <link rel="stylesheet" href="hub.css" />
 </head>
 <body>
   <main id="app">
@@ -39,6 +40,9 @@
     <div class="top-actions">
     <button class="ai-btn" id="ai-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="ai-panel" data-i18n-aria="ai.open" data-state="off">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="7.5" width="15" height="11.5" rx="3.5"/><path d="M12 7.5V4.6M9.6 15.6h4.8M2.5 11.8v3M21.5 11.8v3"/><circle cx="12" cy="3.6" r="1.1"/><circle class="ai-eye" cx="9.2" cy="12.2" r="1.25"/><circle class="ai-eye" cx="14.8" cy="12.2" r="1.25"/></svg>
+    </button>
+    <button class="search-btn" id="search-btn" type="button" data-i18n-aria="srch.open">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
     </button>
     <button class="menu-btn" id="menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-panel" data-i18n-aria="menu">
       <span></span><span></span><span></span>
@@ -83,12 +87,9 @@
     </aside>
     <nav class="menu-panel" id="menu-panel" role="menu" hidden>
         <button class="menu-item" data-go="home" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v10.5h13V9"/><path d="M10 19.5v-5h4v5"/></svg></span><b data-i18n="nav.home">Ana Sayfa</b></button>
-        <button class="menu-item" data-go="recipes" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="13" r="6.5"/><path d="M15.8 11.2 21.5 8"/></svg></span><b data-i18n="nav.recipes">Tarifler</b></button>
-        <button class="menu-item" data-go="diet" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8c-2.5 0-3.9 2.9-4.8 6.1C6.3 12 5 13.6 5 16.1a7 7 0 0 0 14 0c0-2.5-1.3-4.1-2.2-7.2C15.9 5.7 14.5 2.8 12 2.8z"/><circle cx="12" cy="15.6" r="2.7"/></svg></span><b data-i18n="nav.diet">Sağlıklı Beslenme</b></button>
-        <button class="menu-item" data-go="workout" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="6.5" width="3" height="11" rx="1"/><rect x="16" y="6.5" width="3" height="11" rx="1"/><path d="M2.5 9.5v5M21.5 9.5v5M8 12h8"/></svg></span><b data-i18n="nav.workout">Spor</b></button>
+        <button class="menu-item" data-go="wellness" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 7.6 4.2 4.2 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10z"/><path d="M6.5 12.5h3l1.3-2.3 2 4.3 1.3-2h3.4"/></svg></span><b data-i18n="nav.wellness">Wellness</b></button>
+        <button class="menu-item" data-go="kitchen" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5h16v5.5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M2.5 10.5h19"/><path d="M9 7.5c0-1 1-1.5 1-2.5M13 7.5c0-1 1-1.5 1-2.5"/></svg></span><b data-i18n="nav.kitchen">Mutfak</b></button>
         <button class="menu-item" data-go="habits" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="m8 12.3 2.7 2.7L16.5 9"/></svg></span><b data-i18n="nav.habits">Alışkanlık</b></button>
-        <button class="menu-item" data-go="weight" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M7.8 10a5.2 5.2 0 0 1 8.4 0"/><path d="m12 11.5 1.4-2.4"/></svg></span><b data-i18n="nav.weight">Kilo</b></button>
-        <button class="menu-item" data-go="water" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2C9.4 7 6.5 10.3 6.5 14a5.5 5.5 0 0 0 11 0c0-3.7-2.9-7-5.5-10.8z"/><path d="M9.3 14.6a2.8 2.8 0 0 0 2.6 2.6"/></svg></span><b data-i18n="nav.water">Su</b></button>
         <button class="menu-item" data-go="finance" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10.5h18M15.5 15h2.5"/><path d="M6 6l9-2.5 1 2.5"/></svg></span><b data-i18n="nav.finance">Giderler</b></button>
         <button class="menu-item" data-go="wishlist" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8h13l-1.1 12.5H6.6z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg></span><b data-i18n="nav.wishlist">Wishlist</b></button>
         <button class="menu-item" data-go="fashion" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5.5a2 2 0 1 1 2.6 1.9c-.4.1-.6.5-.6.9v.9"/><path d="M12 9.2 3.4 15.4c-.8.6-.4 1.8.6 1.8h16c1 0 1.4-1.2.6-1.8z"/></svg></span><b data-i18n="nav.fashion">Moda</b></button>
@@ -150,13 +151,21 @@
         </div>
       </header>
       <div id="diet-root"></div>
-      <div id="mp-wrap" hidden>
-        <div id="mealprep-root"></div>
-        <section class="d-card page-notes">
-          <div class="d-head"><h3 data-i18n="pn.title">Notlar</h3><small class="pn-saved" aria-live="polite"></small></div>
-          <textarea class="d-notes" data-page-notes="mealprep" rows="10" data-i18n-ph="pn.ph.mealprep"></textarea>
-        </section>
-      </div>
+    </section>
+
+    <!-- MEAL PREP (Mutfak › Yemek Planlama) -->
+    <section class="view" id="view-mealprep">
+      <header class="page-head">
+        <div class="page-title">
+          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
+          <h2 data-i18n="nav.mealplan">Yemek Planlama</h2>
+        </div>
+      </header>
+      <div id="mealprep-root"></div>
+      <section class="d-card page-notes">
+        <div class="d-head"><h3 data-i18n="pn.title">Notlar</h3><small class="pn-saved" aria-live="polite"></small></div>
+        <textarea class="d-notes" data-page-notes="mealprep" rows="10" data-i18n-ph="pn.ph.mealprep"></textarea>
+      </section>
     </section>
 
     <!-- WORKOUT -->
@@ -352,6 +361,7 @@
   <script src="books.js"></script>
   <script src="notes.js"></script>
   <script src="plates.js"></script>
+  <script src="search.js"></script>
   <script src="assistant-nlu.js"></script>
   <script src="assistant.js"></script>
   <script>

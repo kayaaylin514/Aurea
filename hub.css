@@ -1,0 +1,90 @@
+/* ---------- Çatı sayfa sekmeleri: Wellness (Kilo · Su · Spor · Sağlıklı Beslenme), Mutfak (Tarifler · Yemek Planlama) ---------- */
+.hub-tabs {
+  display: flex; gap: 6px; flex-wrap: wrap; margin: -4px 0 20px; padding: 5px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 999px; width: fit-content; max-width: 100%;
+  box-shadow: var(--shadow);
+}
+.hub-tab {
+  border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600;
+  padding: 8px 18px; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s;
+}
+.hub-tab:hover { color: var(--accent); background: var(--accent-soft); }
+.hub-tab.on { background: var(--accent); color: #fff; }
+@media (max-width: 520px) {
+  .hub-tabs { width: 100%; justify-content: space-between; gap: 2px; padding: 4px; }
+  .hub-tab { flex: 1; padding: 8px 6px; font-size: 12.5px; }
+}
+
+/* ---------- Arama düğmesi (robotun yanında) ---------- */
+.search-btn {
+  width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface);
+  box-shadow: var(--shadow); display: grid; place-items: center; padding: 0; color: var(--ink); flex: none; cursor: pointer;
+}
+.search-btn:hover { color: var(--accent); }
+.search-btn svg, .srch-bar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+@media (max-width: 520px) { .search-btn { width: 40px; height: 40px; } }
+
+/* ---------- Arama penceresi ---------- */
+.srch-dlg {
+  border: 0; padding: 0; background: transparent; width: min(640px, calc(100vw - 24px)); max-height: none;
+  margin: 9vh auto auto; overflow: visible;
+}
+.srch-dlg::backdrop { background: rgba(30, 8, 16, .28); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.srch-box {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 20px 60px rgba(60, 10, 25, .22);
+  overflow: hidden; display: flex; flex-direction: column; max-height: 74vh;
+}
+.srch-bar { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); color: var(--accent); }
+.srch-bar input {
+  flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--ink); font: inherit; font-size: 17px;
+}
+.srch-bar input::-webkit-search-cancel-button { display: none; }
+.srch-x { border: 0; background: var(--accent-soft); color: var(--accent); width: 30px; height: 30px; border-radius: 50%; font-size: 12px; cursor: pointer; flex: none; }
+.srch-res { overflow-y: auto; padding: 6px 8px 10px; }
+.srch-hint { color: var(--muted); font-size: 14px; text-align: center; padding: 22px 16px; margin: 0; }
+.srch-group h4 { margin: 12px 10px 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.srch-item {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left;
+  border: 0; background: none; color: var(--ink); font: inherit; padding: 9px 12px; border-radius: 12px; cursor: pointer;
+}
+.srch-item b { font-weight: 600; font-size: 15px; }
+.srch-item small { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.srch-item.on, .srch-item:hover { background: var(--accent-soft); }
+.srch-item mark { background: none; color: var(--accent); font-weight: 700; }
+
+/* ---------- Ana sayfa: gün paneli + Yaklaşanlar (sağ sütun) ---------- */
+.cal-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.cal-uphead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.cal-uphead h3 { font-family: "Cormorant Garamond", serif; font-size: 26px; margin: 0; color: var(--accent); }
+.cal-uphead small { color: var(--muted); font-size: 12px; }
+.cal-uplist { display: flex; flex-direction: column; gap: 8px; }
+.cal-upitem {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: var(--ink);
+  border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 8px 12px 8px 8px; cursor: pointer;
+  border-left: 4px solid var(--c, var(--accent));
+}
+.cal-upitem:hover { background: var(--accent-soft); }
+.cal-upitem.now { background: var(--accent-soft); }
+.cal-update {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none;
+  width: 44px; height: 44px; border-radius: 12px; background: var(--accent); color: #fff; line-height: 1;
+}
+.cal-update b { font-size: 18px; }
+.cal-update small { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; margin-top: 2px; opacity: .9; }
+.cal-uptext { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cal-uptext b { font-size: 14.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-uptext small { color: var(--muted); font-size: 12px; }
+.cal-star { color: var(--accent); font-style: normal; }
+
+/* Etkinlik formunda ★ Önemli */
+.cal-starchk input { position: absolute; opacity: 0; pointer-events: none; }
+.cal-starbox {
+  width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; flex: none;
+  border: 1px solid var(--line); color: var(--line); font-size: 15px; transition: background .15s, color .15s;
+}
+.cal-starchk input:checked + .cal-starbox { background: var(--accent); color: #fff; border-color: var(--accent); }
+.cal-starchk input:focus-visible + .cal-starbox { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cal-starchk { cursor: pointer; position: relative; }
+
+:root[data-theme="dark"] .srch-dlg::backdrop { background: rgba(0, 0, 0, .6); }
+:root[data-theme="dark"] .cal-starbox { color: #555; }

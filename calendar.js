@@ -67,6 +67,29 @@
       .sort((a, b) => (a.time || "99").localeCompare(b.time || "99") || a.title.localeCompare(b.title, "tr"));
   }
 
+  // ---------- Yaklaşanlar: önümüzdeki 7 günün ★ işaretli kayıtları ----------
+  function upcoming(todayKey) {
+    const out = [], d = fromKey(todayKey);
+    for (let i = 0; i < 7; i++, d.setDate(d.getDate() + 1)) {
+      const k = keyOf(d);
+      eventsOn(k, true).filter((e) => e.star && !(isTask(e) && e.done)).forEach((e) => out.push({ e, k, i }));
+    }
+    return out;
+  }
+  function upcomingCard(todayKey) {
+    const list = upcoming(todayKey), loc = I18N.locale();
+    const when = (i, k) => i === 0 ? t("cal.today") : i === 1 ? t("cal.tomorrow") : (([c, ...r]) => c.toLocaleUpperCase(loc) + r.join(""))(fromKey(k).toLocaleDateString(loc, { weekday: "long" }));
+    return `
+        <section class="cal-card cal-upcoming">
+          <div class="cal-uphead"><h3>${t("cal.upcoming")}</h3><small>${t("cal.upcomingSub")}</small></div>
+          ${list.length ? `<div class="cal-uplist">${list.map(({ e, k, i }) => `
+            <button class="cal-upitem ${i === 0 ? "now" : ""}" data-cal-day="${k}" style="--c:${colorOf(e)}">
+              <span class="cal-update"><b>${fromKey(k).getDate()}</b><small>${t("months")[fromKey(k).getMonth()].slice(0, 3)}</small></span>
+              <span class="cal-uptext"><b>${esc(e.title)}</b><small>${esc(when(i, k))}${e.time ? ` · ${esc(timeRange(e))}` : ""}${i > 1 ? ` · ${t("cal.inDays", { n: i })}` : ""}</small></span>
+            </button>`).join("")}</div>` : `<p class="cal-empty">${t("cal.upcomingEmpty")}</p>`}
+        </section>`;
+  }
+
   // ---------- render ----------
   function render() {
     const loc = I18N.locale();
@@ -122,6 +145,7 @@
           </div>
         </section>
 
+        <div class="cal-side">
         <section class="cal-card cal-day">
           <div class="cal-dayhead">
             <div>
@@ -136,11 +160,13 @@
               return `
                 <button class="cal-item ${isTask(e) ? "is-task" : ""} ${isTask(e) && e.done ? "done" : ""}" data-cal-open="${e.id}">
                   ${isTask(e) ? `<i class="cal-dot" style="--c:${colorOf(e)}" data-cal-toggle="${e.id}" role="checkbox" aria-checked="${!!e.done}"></i>` : `<i style="background:${colorOf(e)}"></i>`}
-                  <span><b>${esc(e.title)}</b>${meta ? `<small>${meta}</small>` : ""}${e.note ? `<em>${esc(e.note)}</em>` : ""}</span>
+                  <span><b>${e.star ? `<span class="cal-star" aria-label="${t("cal.starAria")}">★</span> ` : ""}${esc(e.title)}</b>${meta ? `<small>${meta}</small>` : ""}${e.note ? `<em>${esc(e.note)}</em>` : ""}</span>
                 </button>`;
             }).join("") : `<p class="cal-empty">${t("cal.empty")}</p>`}
           </div>
         </section>
+        ${upcomingCard(todayKey)}
+        </div>
       </div>`;
   }
 
@@ -158,7 +184,9 @@
     } else if ("calToday" in ds) {
       viewY = today.getFullYear(); viewM = today.getMonth(); selected = keyOf(today); render();
     } else if (ds.calDay) {
-      selected = ds.calDay; render();
+      selected = ds.calDay;
+      const sd = fromKey(selected); viewY = sd.getFullYear(); viewM = sd.getMonth();
+      render();
       if (window.innerWidth < 900) root.querySelector(".cal-day").scrollIntoView({ behavior: "smooth", block: "nearest" });
     } else if (ds.calFilter) {
       hiddenTags.has(ds.calFilter) ? hiddenTags.delete(ds.calFilter) : hiddenTags.add(ds.calFilter);
@@ -189,6 +217,7 @@
         </div>
         <label><span data-i18n="cal.note">${t("cal.note")}</span><textarea name="note" rows="2"></textarea></label>
         <label class="cal-check"><input name="yearly" type="checkbox" /> <span data-i18n="cal.yearly">${t("cal.yearly")}</span></label>
+        <label class="cal-check cal-starchk"><input name="star" type="checkbox" /> <span class="cal-starbox" aria-hidden="true">★</span> <span data-i18n="cal.star">${t("cal.star")}</span></label>
         <div class="cal-actions">
           <button type="button" class="btn-danger" id="cal-event-delete">${t("delete")}</button>
           <span></span>
@@ -227,6 +256,7 @@
     evForm.elements.end.setCustomValidity("");
     evForm.elements.note.value = ev ? ev.note || "" : "";
     evForm.elements.yearly.checked = ev ? !!ev.yearly : false;
+    evForm.elements.star.checked = ev ? !!ev.star : false;
     pickedTag = ev ? (tagOf(ev.tagId) ? ev.tagId : null) : null;
     delBtn.hidden = !ev;
     delBtn.textContent = t("delete");
@@ -260,6 +290,7 @@
       note: f.note.value.trim(),
       tagId: pickedTag,
       yearly: f.yearly.checked,
+      star: f.star.checked,
       done: editing ? !!editing.done : false,
     };
     if (!data.title || !data.date) return;
@@ -409,6 +440,8 @@
       save(); render();
       return { tag: tagOf(ev.tagId) ? tagName(tagOf(ev.tagId)) : "", tagKey: tagOf(ev.tagId) ? tagOf(ev.tagId).key || "" : "" };
     },
+    all: () => db.events.map((e) => ({ id: e.id, title: e.title, date: e.date, time: e.time || "", note: e.note || "", yearly: !!e.yearly, star: !!e.star })),
+    open(id) { const ev = db.events.find((x) => x.id === id); if (!ev) return; this.show(ev.date); openEvent(ev); },
     removeEvent(id) {
       const n = db.events.length;
       db.events = db.events.filter((e) => e.id !== id);

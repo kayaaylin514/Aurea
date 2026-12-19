@@ -495,7 +495,13 @@
       if (e.target.matches("[data-addcolor]")) { if (!db.palette.includes(e.target.value)) db.palette.push(e.target.value); S.save(); render(); }
     });
   }
-  window.AureaFashion = { catName, counts: () => ({ items: db.items.length, outfits: db.outfits.length, ideas: db.ideas.length, shop: shopList().length }) };
+  window.AureaFashion = { catName,
+    open(id) {
+      const it = db.items.find((i) => i.id === id), sh = W.db.items.find((i) => i.id === id && W.inFashion(i));
+      if (!it && !sh) return false;
+      if (location.hash !== "#fashion") location.hash = "fashion";
+      setTimeout(() => (it ? itemDetail(it) : shopDetail(sh)), 60); return true;
+    }, counts: () => ({ items: db.items.length, outfits: db.outfits.length, ideas: db.ideas.length, shop: shopList().length }) };
   window.renderFashion = render;
   Promise.all(["cloth:", "idea:", "wish:"].map((p) => K.loadPhotos(p))).then(render);
   render();
