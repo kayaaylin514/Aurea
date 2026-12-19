@@ -55,6 +55,11 @@
     return s === "" || isNaN(+s) ? null : +s;
   };
   const r2 = (v) => Math.round(v * 100) / 100;
+  // Birimler kullanıcının yazdığı gibi saklanır; boş = eski kayıtlar (kilo için kg). Farklı birimler karşılaştırılmaz.
+  const unitN = (u) => String(u || "").trim().toLocaleLowerCase("tr").replace(/\.$/, "");
+  const isKg = (u) => u === "" || u === "kg";
+  const mUnit = (mo, k) => unitN(mo && mo.mUnits && mo.mUnits[k]);
+  const prefs = () => (db.wPrefs = db.wPrefs || { mask: false, hideGoal: false, hideDaily: false, hideMeasures: false });
   const fmt = (v) => (v == null ? "" : v.toLocaleString(I18N.locale(), { maximumFractionDigits: 2 }));
   const signed = (v) => (v == null ? "" : (v > 0 ? "+" : "") + fmt(r2(v)));
   const hname = (h) => (h.key ? t("h." + h.key) : h.name);
@@ -88,14 +93,15 @@
   }
   const isChecked = (mo, h, d) => (mo.checks[h] || []).includes(d);
 
+  // Bir önceki ölçüm ve birimi
   function previousMeasure(field) {
     const k = key(Y, M);
     const earlier = Object.keys(db.months).filter((x) => x < k).sort().reverse();
     for (const x of earlier) {
       const v = num(db.months[x].measures?.[field]);
-      if (v != null) return v;
+      if (v != null) return { v, unit: mUnit(db.months[x], field) };
     }
-    return null;
+    return { v: null, unit: "" };
   }
 
   // ---------- render ----------
@@ -184,15 +190,19 @@
         </div>
 
       </div>`;
+    const P = prefs(), wu = unitN(mo.wUnit);
+    wRoot.classList.toggle("w-masked", !!P.mask);
     wRoot.innerHTML = `
       ${monthbar()}
+      ${prefsBar()}
       <div class="w-dash">
         ${title(t("w.weightDashboard"))}
-        <div class="w-two">
-          <section class="w-card">
+        <div class="w-two ${P.hideDaily ? "w-nodaily" : ""}">
+          ${P.hideDaily ? "" : `<section class="w-card">
             <div class="w-head">${t("w.weightTracker")}</div>
+            <label class="w-mdate">${t("w.unit")} <input class="w-unit" data-wunit value="${esc(mo.wUnit || "")}" placeholder="kg" maxlength="10" aria-label="${t("w.unit")}"></label>
             <table class="w-table">
-              <thead><tr><th>${t("w.date")}</th><th>${t("w.weightKg")}</th><th>${t("w.dailyChange")}</th></tr></thead>
+              <thead><tr><th>${t("w.date")}</th><th>${t("w.weight")}${wu ? ` (${esc(mo.wUnit.trim())})` : " (kg)"}</th><th>${t("w.dailyChange")}</th></tr></thead>
               <tbody>
                 ${days.map((d) => `
                   <tr class="${d === td ? "today" : ""}">
@@ -202,7 +212,7 @@
                   </tr>`).join("")}
               </tbody>
             </table>
-          </section>
+          </section>`}
 
           <div class="w-stack">
             <section class="w-card">
@@ -210,34 +220,35 @@
               <div class="w-summary">
                 <div><small>${t("w.startWeight")}</small><b data-ws="start"></b></div>
                 <div><small>${t("w.currentWeight")}</small><b data-ws="current"></b></div>
-                <div><small>${t("w.toGoal")} (${fmt(TARGET)} kg)</small><b data-ws="goal"></b></div>
+                ${P.hideGoal ? "" : `<div><small>${t("w.toGoal")} (${fmt(TARGET)} kg)</small><b data-ws="goal"></b></div>`}
                 <div><small>${t("w.monthlyChange")}</small><b data-ws="change"></b></div>
               </div>
             </section>
 
-            <section class="w-card">
+            ${P.hideMeasures ? "" : `<section class="w-card">
               <div class="w-head">${t("w.measurements")}</div>
               <label class="w-mdate">${t("w.measureDate")} <input type="date" data-mdate value="${mDate}"></label>
               <table class="w-table">
-                <thead><tr><th>${t("w.measurement")}</th><th>${t("w.previous")}</th><th>${t("w.current")}</th><th>${t("w.change")}</th></tr></thead>
+                <thead><tr><th>${t("w.measurement")}</th><th>${t("w.previous")}</th><th>${t("w.current")}</th><th>${t("w.unit")}</th><th>${t("w.change")}</th></tr></thead>
                 <tbody>
-                  ${MEASURES.map(([k, label]) => `
+                  ${MEASURES.map(([k, label]) => { const pm = previousMeasure(k); return `
                     <tr>
                       <td>${t("m." + k)}</td>
-                      <td data-mp="${k}">${fmt(previousMeasure(k))}</td>
+                      <td data-mp="${k}">${fmt(pm.v)}${pm.v != null && pm.unit ? ` <small>${esc(pm.unit)}</small>` : ""}</td>
                       <td><input class="w-in" inputmode="decimal" data-m="${k}" value="${fmt(num(mo.measures[k]))}" placeholder="–"></td>
+                      <td><input class="w-unit sm" data-mu="${k}" value="${esc((mo.mUnits && mo.mUnits[k]) || "")}" placeholder="${pm.unit ? esc(pm.unit) : "–"}" maxlength="10" aria-label="${t("m." + k)} ${t("w.unit")}"></td>
                       <td class="w-change" data-mc="${k}"></td>
-                    </tr>`).join("")}
+                    </tr>`; }).join("")}
                 </tbody>
               </table>
-            </section>
+            </section>`}
           </div>
         </div>
       </div>`;
 
     updateStats();
     updateWeights();
-    MEASURES.forEach(([k]) => updateMeasure(k));
+    if (!P.hideMeasures) MEASURES.forEach(([k]) => updateMeasure(k));
 
     // Bu ay açıksa tabloyu bugünün sütununa kaydır (telefonda işe yarar).
     if (td) {
@@ -284,17 +295,34 @@
     }
     const start = entries[0] ?? null;
     const current = entries.length ? entries[entries.length - 1] : null;
-    const avg = entries.length ? entries.reduce((a, b) => a + b, 0) / entries.length : null;
-    setText('[data-ws="start"]', start != null ? fmt(start) + " kg" : "–");
-    setText('[data-ws="current"]', current != null ? fmt(current) + " kg" : "–");
-    setText('[data-ws="goal"]', goalText(current));
-    setText('[data-ws="change"]', entries.length > 1 ? signed(current - start) + " kg" : "–");
+    const u = unitN(mo.wUnit), ul = u ? " " + String(mo.wUnit).trim() : " kg";
+    setText('[data-ws="start"]', start != null ? fmt(start) + ul : "–");
+    setText('[data-ws="current"]', current != null ? fmt(current) + ul : "–");
+    // Hedef kg cinsinden: başka birimde yazılan kilolar hedefle karşılaştırılmaz
+    setText('[data-ws="goal"]', isKg(u) ? goalText(current) : t("w.unitDiff"));
+    setText('[data-ws="change"]', entries.length > 1 ? signed(current - start) + ul : "–");
   }
 
   function updateMeasure(k) {
     const cur = num(month().measures[k]);
     const prev = previousMeasure(k);
-    setText(`[data-mc="${k}"]`, cur != null && prev != null ? signed(cur - prev) : "");
+    const same = mUnit(month(), k) === prev.unit;
+    setText(`[data-mc="${k}"]`, cur != null && prev.v != null ? (same ? signed(cur - prev.v) : t("w.unitDiffShort")) : "");
+  }
+  function prefsBar() {
+    const P = prefs();
+    return `
+      <div class="w-prefs">
+        <button type="button" class="w-chip ${P.mask ? "on" : ""}" data-wmask aria-pressed="${!!P.mask}">${P.mask ? "👁 " + t("w.showValues") : "🙈 " + t("w.hideValues")}</button>
+        <details class="w-prefmenu"><summary class="w-chip">⚙ ${t("w.sections")}</summary>
+          <div class="w-prefbox">
+            <label><input type="checkbox" data-wpref="hideDaily" ${P.hideDaily ? "" : "checked"}> ${t("w.showDaily")}</label>
+            <label><input type="checkbox" data-wpref="hideGoal" ${P.hideGoal ? "" : "checked"}> ${t("w.showGoal")}</label>
+            <label><input type="checkbox" data-wpref="hideMeasures" ${P.hideMeasures ? "" : "checked"}> ${t("w.showMeasures")}</label>
+            <small>${t("w.maskHint")}</small>
+          </div>
+        </details>
+      </div>`;
   }
 
   // ---------- events ----------
@@ -310,6 +338,19 @@
     } else if (t.matches("[data-mdate]")) {
       month().measureDate = t.value;
       save();
+    } else if (t.dataset.wpref) {
+      prefs()[t.dataset.wpref] = !t.checked;
+      save(); render();
+      const d = wRoot.querySelector(".w-prefmenu"); if (d) d.open = true;
+    } else if (t.matches("[data-wunit]")) {
+      const mo = month(); const v = t.value.trim();
+      if (v) mo.wUnit = v; else delete mo.wUnit;
+      save(); render();
+    } else if (t.dataset.mu) {
+      const mo = month(); const v = t.value.trim();
+      mo.mUnits = mo.mUnits || {};
+      if (v) mo.mUnits[t.dataset.mu] = v; else delete mo.mUnits[t.dataset.mu];
+      save(); updateMeasure(t.dataset.mu);
     }
   }));
 
@@ -336,6 +377,7 @@
     else if (t.dataset.month) { M = +t.dataset.month; mode = "month"; render(); window.scrollTo({ top: 0 }); }
     else if ("yearview" in t.dataset) { mode = "year"; render(); }
     else if ("editHabits" in t.dataset) openHabitEditor();
+    else if ("wmask" in t.dataset) { prefs().mask = !prefs().mask; save(); render(); }
   }));
 
   // ---------- habit editor ----------
@@ -393,7 +435,7 @@
     const weights = mo
       ? Object.keys(mo.weights).map(Number).sort((a, b) => a - b).map((d) => num(mo.weights[d])).filter((v) => v != null)
       : [];
-    return { habits, perHabit, done, possible: habits.length * n, weights, measures: (mo && mo.measures) || {} };
+    return { habits, perHabit, done, possible: habits.length * n, weights, measures: (mo && mo.measures) || {}, wUnit: unitN(mo && mo.wUnit), mo };
   }
 
   // 12 ay için açıktan koyuya bordo tonları
@@ -425,7 +467,11 @@
 
     const totDone = stats.reduce((a, s) => a + s.done, 0);
     const totPossible = stats.reduce((a, s) => a + s.possible, 0);
-    const yearW = wSummary(stats.flatMap((s) => s.weights));
+    // Farklı birimde kilo yazılan aylar varsa yıllık özet hesaplanmaz
+    const wUnits = new Set(stats.filter((s) => s.weights.length).map((s) => s.wUnit));
+    const yearW = wUnits.size <= 1 ? wSummary(stats.flatMap((s) => s.weights)) : { start: null, current: null, change: null };
+    const yearKg = wUnits.size <= 1 && isKg([...wUnits][0] || "");
+    wRoot.classList.toggle("w-masked", !!prefs().mask);
 
     const names = [];
     stats.forEach((s) => s.habits.forEach((h) => { if (!names.includes(hname(h))) names.push(hname(h)); }));
@@ -480,6 +526,7 @@
 
     wRoot.innerHTML = `
       ${monthbar()}
+      ${prefsBar()}
       <div class="w-dash">
         ${yTitle(t("w.weightDashboard"))}
         <section class="w-card">
@@ -491,11 +538,11 @@
                 ${stats.map((s, i) => {
                   const w = wSummary(s.weights);
                   return `<tr style="background:${MONTH_COLORS[i].tint}">${monthCell(i)}
-                    <td>${kg(w.start)}</td><td>${kg(w.current)}</td><td>${w.current == null ? "" : goalFmt(toGoal(w.current))}</td><td>${w.change == null ? "" : signed(w.change)}</td></tr>`;
+                    <td>${kg(w.start)}</td><td>${kg(w.current)}</td><td>${w.current == null || !isKg(s.wUnit) ? "" : goalFmt(toGoal(w.current))}</td><td>${w.change == null ? "" : signed(w.change)}</td></tr>`;
                 }).join("")}
               </tbody>
               <tfoot><tr><td class="wy-first">${t("w.yearTotal")}</td>
-                <td>${kg(yearW.start)}</td><td>${kg(yearW.current)}</td><td>${yearW.current == null ? "" : goalFmt(toGoal(yearW.current))}</td><td>${yearW.change == null ? "" : signed(yearW.change)}</td></tr></tfoot>
+                <td>${kg(yearW.start)}</td><td>${kg(yearW.current)}</td><td>${yearW.current == null || !yearKg ? "" : goalFmt(toGoal(yearW.current))}</td><td>${yearW.change == null ? "" : signed(yearW.change)}</td></tr></tfoot>
             </table>
           </div>
         </section>
@@ -509,7 +556,8 @@
                 ${MEASURES.map(([k]) => {
                   const vals = stats.map((s) => num(s.measures[k]));
                   const filled = vals.filter((v) => v != null);
-                  const change = filled.length > 1 ? filled[filled.length - 1] - filled[0] : null;
+                  const units = new Set(stats.filter((s) => num(s.measures[k]) != null).map((s) => mUnit(s.mo, k)));
+                  const change = filled.length > 1 && units.size === 1 ? filled[filled.length - 1] - filled[0] : null;
                   return `<tr><td class="wy-first">${t("m." + k)}</td>${vals.map((v, i) => tintCell(i, v == null ? "" : fmt(v))).join("")}<td class="wy-year">${change == null ? "" : signed(change)}</td></tr>`;
                 }).join("")}
               </tbody>
