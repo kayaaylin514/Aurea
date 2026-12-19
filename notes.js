@@ -10,6 +10,7 @@
   if (!Array.isArray(db.notes)) db.notes = [];
 
   let cur = null, q = "", timer = null, savedRange = null;
+  let sideHidden = false; try { sideHidden = localStorage.getItem("aurea.notes.side") === "hidden"; } catch {}
 
   const FONTS = [
     ["sans", "Inter, -apple-system, sans-serif"],
@@ -133,6 +134,9 @@
     return `
       <div class="n-edhead">
         <button class="back n-back" data-nback><span>‹</span> <b>${t("n.title")}</b></button>
+        <button type="button" class="n-sidetoggle" data-nside aria-pressed="${!sideHidden}" title="${t(sideHidden ? "n.showList" : "n.hideList")}" aria-label="${t(sideHidden ? "n.showList" : "n.hideList")}">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>${sideHidden ? "" : `<path d="M5.5 8h1.5M5.5 11h1.5M5.5 14h1.5" stroke-linecap="round"/>`}</svg>
+          <span>${t(sideHidden ? "n.showList" : "n.hideList")}</span></button>
         <div class="n-edtools">
           <label class="n-homepin"><input type="checkbox" data-npin ${n.pin ? "checked" : ""} /> <span>📌 ${t("n.pinHome")}</span></label>
           <button class="bubble-btn del" data-ndel title="${t("delete")}" aria-label="${t("delete")}">✕</button>
@@ -170,9 +174,19 @@
       <div class="n-foot"><span class="n-words"></span><span class="n-saved" aria-live="polite"></span></div>`;
   }
 
+  // Apple Notlar gibi: not yazarken soldaki listeyi kapat/aç (tercih hatırlanır)
+  function applySide() {
+    const lay = root.querySelector(".n-layout"); if (!lay) return;
+    lay.classList.toggle("n-sidehid", !!(cur && sideHidden));
+    const b = root.querySelector("[data-nside]"); if (!b) return;
+    const lbl = t(sideHidden ? "n.showList" : "n.hideList");
+    b.setAttribute("aria-pressed", String(!sideHidden)); b.title = lbl; b.setAttribute("aria-label", lbl);
+    b.querySelector("span").textContent = lbl;
+    b.querySelector("svg").innerHTML = `<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>${sideHidden ? "" : `<path d="M5.5 8h1.5M5.5 11h1.5M5.5 14h1.5" stroke-linecap="round"/>`}`;
+  }
   function render() {
     root.innerHTML = `
-      <div class="n-layout ${cur ? "n-open" : ""}">
+      <div class="n-layout ${cur ? "n-open" : ""} ${cur && sideHidden ? "n-sidehid" : ""}">
         <aside class="n-side">
           <div class="n-sidehead">
             <input class="search n-search" type="search" data-nq value="${esc(q)}" placeholder="${t("n.search")}" />
@@ -343,6 +357,7 @@
     if (!x.closest(".n-pop") && x.isConnected) root.querySelectorAll(".n-popbox").forEach((p) => { p.hidden = true; });
     if (x.dataset.nnew != null) create();
     else if (x.dataset.nopen) open(x.dataset.nopen);
+    else if (x.dataset.nside != null) { sideHidden = !sideHidden; try { localStorage.setItem("aurea.notes.side", sideHidden ? "hidden" : ""); } catch {} applySide(); }
     else if (x.dataset.nback != null) { clearTimeout(timer); saveNow(); dropIfEmpty(); cur = null; render(); }
     else if (x.dataset.nxdel) K.confirmDel(x, () => {
       const id = x.dataset.nxdel, was = db.notes.find((n) => n.id === id);
