@@ -203,12 +203,13 @@
   const libNorm = (s) => String(s || "").toLocaleLowerCase("tr").replace(/[^a-zçğıöşü0-9½¼]+/g, " ").trim();
   // Kullanıcının arşiv üzerindeki tercihleri: favoriler ve düzenlemeler (orijinal liste değişmez, üzerine yazılır)
   const LKEY = "aurea.dietlib";
-  let libDb = (() => { try { const d = JSON.parse(localStorage.getItem(LKEY)); if (d) return { fav: d.fav || [], edits: d.edits || {} }; } catch {} return { fav: [], edits: {} }; })();
+  let libDb = (() => { try { const d = JSON.parse(localStorage.getItem(LKEY)); if (d) return { fav: d.fav || [], edits: d.edits || {}, custom: d.custom || [] }; } catch {} return { fav: [], edits: {}, custom: [] }; })();
   const libSave = () => { try { localStorage.setItem(LKEY, JSON.stringify(libDb)); } catch {} };
   const isFav = (id) => libDb.fav.includes(id);
   // Düzenlenmişse kullanıcının hâli
   const libEff = (e) => { const x = libDb.edits[e.id]; return x ? { ...e, name: x.name || e.name, items: x.items || e.items, edited: true } : e; };
-  const libItems = () => ((window.AureaDietLib && window.AureaDietLib.items) || []).map(libEff);
+  // Kullanıcının kendi eklediği seçenekler (custom) arşivin başında, "Benim" etiketiyle
+  const libItems = () => [...libDb.custom.map((c) => ({ ...c, items: c.items || [], weeks: [], custom: true })), ...((window.AureaDietLib && window.AureaDietLib.items) || []).map(libEff)];
   function libList(meal) {
     if (!window.AureaDietLib) return [];
     const q = libNorm(libQ);
@@ -223,9 +224,9 @@
         <h3>${t("d.libEditTitle")}</h3>
         <label>${t("d.libName")}<input name="name" required value="${esc(e.name)}" /></label>
         <label>${t("d.libItems")}<textarea name="items" rows="8">${esc(e.items.join("\n"))}</textarea></label>
-        <p class="cal-hint">${t("d.libEditHint")}</p>
+        ${e.custom ? "" : `<p class="cal-hint">${t("d.libEditHint")}</p>`}
         <div class="d-libform-actions">
-          ${e.edited ? `<button type="button" class="btn-ghost" data-reset>${t("d.libReset")}</button>` : "<span></span>"}
+          ${e.custom ? `<button type="button" class="btn-ghost danger" data-delc>${t("delete")}</button>` : e.edited ? `<button type="button" class="btn-ghost" data-reset>${t("d.libReset")}</button>` : "<span></span>"}
           <span><button type="button" class="btn-ghost" data-close>${t("cancel")}</button>
           <button class="btn-primary" type="submit">${t("save")}</button></span>
         </div>
@@ -236,12 +237,80 @@
       const name = f.elements.name.value.trim();
       const items = f.elements.items.value.split("\n").map((x) => x.trim()).filter(Boolean);
       if (!name) return;
-      libDb.edits[e.id] = { name, items };
+      const c = e.custom && libDb.custom.find((x) => x.id === e.id);
+      if (c) Object.assign(c, { name, items }); else libDb.edits[e.id] = { name, items };
       libSave(); AureaKit.close(); render();
     };
     sh.querySelector("[data-close]").onclick = AureaKit.close;
     const r = sh.querySelector("[data-reset]");
     if (r) r.onclick = () => { delete libDb.edits[e.id]; libSave(); AureaKit.close(); render(); };
+    const dc = sh.querySelector("[data-delc]");
+    if (dc) dc.onclick = () => AureaKit.confirmDel(dc, () => { libDb.custom = libDb.custom.filter((x) => x.id !== e.id); libDb.fav = libDb.fav.filter((x) => x !== e.id); libSave(); AureaKit.close(); render(); });
+  }
+  // Arşive kendi seçeneklerini ekle: tek seçenek ya da yapıştırılan bir liste (diyetisyen yazısı gibi) → birden çok seçenek
+  function libAddForm() {
+    let mode = "one";
+    const sh = AureaKit.open(`
+      <form class="kit-form d-libform">
+        <h3>${t("d.libNewTitle")}</h3>
+        <div><span class="field-label">${t("d.libMeal")}</span>
+          <div class="f-chips">${MEALS.map((k) => `<label><input type="radio" name="meal" value="${k}" ${k === libMeal ? "checked" : ""} /><span>${t("meal." + k)}</span></label>`).join("")}</div></div>
+        <div class="k-seg d-libmode"><button type="button" class="on" data-mode="one">${t("d.libOne")}</button><button type="button" data-mode="list">${t("d.libList")}</button></div>
+        <div data-pane="one">
+          <label>${t("d.libName")}<input name="name" placeholder="${t("d.libNamePh")}" autocomplete="off" /></label>
+          <label>${t("d.libItems")}<textarea name="items" rows="6" placeholder="${t("d.libItemsPh")}"></textarea></label>
+        </div>
+        <div data-pane="list" hidden>
+          <label>${t("d.libPaste")}<textarea name="paste" rows="10" placeholder="${t("d.libPastePh")}"></textarea></label>
+          <p class="cal-hint d-libparsed" aria-live="polite"></p>
+        </div>
+        <p class="sl-msg d-libmsg" role="alert"></p>
+        <div class="d-libform-actions"><span></span>
+          <span><button type="button" class="btn-ghost" data-close>${t("cancel")}</button>
+          <button class="btn-primary" type="submit">${t("add")}</button></span>
+        </div>
+      </form>`);
+    const f = sh.querySelector("form");
+    // Yapıştırılan liste: boş satır ya da "YA DA" yeni seçenek; "2 GÜN"/"haftada 2" gün sayısı; büyük harfli satır başlık; diğer her satır bir madde
+    const parsed = () => {
+      const out = []; let cur = null;
+      const flush = () => { if (cur && cur.items.length) out.push({ name: cur.name || cur.items[0].replace(/^\d+([.,/]\d+)?\s*\S*\s+/, "") || cur.items[0], items: cur.items, times: cur.times }); cur = null; };
+      const start = () => (cur = cur || { name: "", items: [], times: null });
+      String(f.elements.paste.value).split("\n").forEach((raw) => {
+        const l = raw.trim().replace(/^[•●·▪◦*-]\s*/, "");
+        if (!l || /^(ya da|veya|or)$/i.test(l)) { flush(); return; }
+        const tm = l.match(/^(\d+)\s*(gün|gun|kez|kere|defa|x|days?)$/i) || l.match(/^haftada\s*(\d+)/i);
+        if (tm) { if (cur && cur.items.length) flush(); start().times = +tm[1]; return; }
+        if (/[A-ZÇĞİÖŞÜ]{3,}/.test(l) && l === l.toLocaleUpperCase("tr") && !/\d/.test(l)) { if (cur && cur.items.length) flush(); start().name = l.charAt(0) + l.slice(1).toLocaleLowerCase("tr"); return; }
+        start().items.push(l);
+      });
+      flush();
+      return out;
+    };
+    sh.querySelector(".d-libmode").onclick = (ev) => {
+      const b = ev.target.closest("[data-mode]"); if (!b) return;
+      mode = b.dataset.mode;
+      sh.querySelectorAll("[data-mode]").forEach((x) => x.classList.toggle("on", x === b));
+      sh.querySelectorAll("[data-pane]").forEach((x) => (x.hidden = x.dataset.pane !== mode));
+    };
+    f.elements.paste.addEventListener("input", () => {
+      const l = parsed();
+      sh.querySelector(".d-libparsed").textContent = l.length ? t("d.libParsed", { n: l.length, names: l.slice(0, 4).map((x) => x.name).join(", ") + (l.length > 4 ? "…" : "") }) : "";
+    });
+    sh.querySelector("[data-close]").onclick = AureaKit.close;
+    f.onsubmit = (ev) => {
+      ev.preventDefault();
+      const meal = (f.querySelector("input[name=meal]:checked") || {}).value || libMeal;
+      let list = [];
+      if (mode === "one") {
+        const name = f.elements.name.value.trim();
+        const items = f.elements.items.value.split("\n").map((x) => x.trim()).filter(Boolean);
+        if (name || items.length) list = [{ name: name || items[0], items }];
+      } else list = parsed();
+      if (!list.length) { sh.querySelector(".d-libmsg").textContent = t("d.libNothing"); return; }
+      list.forEach((x) => libDb.custom.unshift({ id: "dc" + uid(), meal, name: x.name, items: x.items, times: x.times || null, at: Date.now() }));
+      libSave(); libMeal = meal; libQ = ""; libWeek = 0; libFav = false; AureaKit.close(); render();
+    };
   }
   function libShopForm(e) {
     const shop = window.AureaLists && AureaLists.shop;
@@ -256,7 +325,7 @@
     const list = libList(libMeal);
     return `
       <section class="d-card d-lib">
-        <div class="d-head"><h3>${t("d.libTitle")}</h3></div>
+        <div class="d-head"><h3>${t("d.libTitle")}</h3><button class="btn-primary" data-lib-new>＋ ${t("d.libNew")}</button></div>
         <p class="d-hint">${t("d.libHint", { week: weekLabel() })}</p>
         <div class="d-libtabs" role="tablist">
           ${MEALS.map((k) => `<button class="d-libchip ${k === libMeal ? "on" : ""}" data-lib-meal="${k}" role="tab" aria-selected="${k === libMeal}">${t("meal." + k)} <small>${libList(k).length}</small></button>`).join("")}
@@ -278,7 +347,7 @@
               </span></div>
             ${e.items.length ? `<ul class="d-opt-items">${e.items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
             <div class="d-libfoot">
-              <div class="d-libtags">${e.weeks.map((x) => `<span>${t("d.libWeek", { n: x.w })}${x.times ? ` · ${t("d.libDays", { n: x.times })}` : ""}</span>`).join("")}</div>
+              <div class="d-libtags">${e.custom ? `<span class="d-libmine">${t("d.libMine")}${e.times ? ` · ${t("d.libDays", { n: e.times })}` : ""}</span>` : ""}${e.weeks.map((x) => `<span>${t("d.libWeek", { n: x.w })}${x.times ? ` · ${t("d.libDays", { n: x.times })}` : ""}</span>`).join("")}</div>
               <span class="d-libbtns"><button class="btn-ghost d-libadd" data-lib-shop="${e.id}">🛒 ${t("d.libShop")}</button>
               ${added ? `<span class="d-libadded">${t("d.libAdded")}</span>` : `<button class="btn-ghost d-libadd" data-lib-add="${e.id}">${t("d.libAdd")}</button>`}</span>
             </div>
@@ -310,15 +379,7 @@
   function renderLib() {
     if (!libRoot) return;
     if (window.__dietLib) { libMeal = window.__dietLib.meal || libMeal; libQ = window.__dietLib.q || ""; libWeek = 0; libFav = false; delete window.__dietLib; }
-    const isThisWeek = keyOf(week) === keyOf(mondayOf(new Date()));
-    libRoot.innerHTML = `
-      <div class="d-weekbar">
-        <button class="d-arrow" data-week="-1" aria-label="${t("d.prevWeek")}">‹</button>
-        <div class="d-weeklabel"><small>${t("d.libTarget")}</small><b>${weekLabel()}</b></div>
-        <button class="d-arrow" data-week="1" aria-label="${t("d.nextWeek")}">›</button>
-        ${isThisWeek ? "" : `<button class="btn-ghost d-today" data-week="0">${t("d.thisWeek")}</button>`}
-      </div>
-      ${libraryCard(getWeek())}`;
+    libRoot.innerHTML = libraryCard(getWeek());
   }
   function renderMain() {
     const w = getWeek();
@@ -485,6 +546,8 @@
       libMeal = btn.dataset.libMeal; render();
     } else if (btn.dataset.libWeek !== undefined) {
       libWeek = +btn.dataset.libWeek; render();
+    } else if ("libNew" in btn.dataset) {
+      libAddForm();
     } else if ("libFavf" in btn.dataset) {
       libFav = !libFav; render();
     } else if (btn.dataset.libFav) {
@@ -502,7 +565,7 @@
       if (!e) return;
       const w = getWeek(true);
       w.options = w.options || {};
-      const times = e.weeks[e.weeks.length - 1].times; // en son haftadaki gün sayısı
+      const times = e.custom ? e.times || null : e.weeks[e.weeks.length - 1].times; // en son haftadaki gün sayısı
       (w.options[e.meal] = w.options[e.meal] || []).push({ id: uid(), name: e.name, detail: e.items.join("\n"), times });
       save(); render();
     } else if ("copyPrev" in btn.dataset) {

@@ -186,3 +186,6 @@
 .pl-detailbtns { display: flex; gap: 8px; flex-wrap: wrap; }
 .pl-minecheck { flex-direction: row !important; align-items: center; gap: 8px !important; }
 .pl-minecheck input { width: 18px; height: 18px; accent-color: var(--accent); }
+.d-libmine { background: var(--accent) !important; color: #fff !important; }
+.d-libmode { align-self: flex-start; }
+.d-libform [hidden] { display: none !important; }
