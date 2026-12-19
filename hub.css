@@ -112,3 +112,9 @@
 .qa-wcustom { display: flex; gap: 8px; }
 .qa-wcustom input { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 .qa-wfoot { display: flex; justify-content: flex-end; }
+
+/* Alışveriş listesine ekle (tarif / yemek planı / diyet arşivi ortak pencere) */
+.r-inghead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.r-shopbtn { padding: 6px 12px; font-size: 13px; }
+.d-shopgroup { margin: 10px 0 2px; font-size: 13px; color: var(--accent); font-weight: 700; }
+.d-shopgroup:first-child { margin-top: 0; }

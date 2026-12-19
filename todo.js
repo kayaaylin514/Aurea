@@ -48,6 +48,21 @@
     return null;
   }
   const normName = (s) => String(s || "").toLocaleLowerCase("tr").replace(/\s+/g, " ").trim();
+  // "130 gr tavuk", "1/2 su bardağı pirinç", "1,5 yk yağ", "2 diş sarımsak" → { qty, unit, text }; miktar yoksa yalnızca metin
+  const EXTRA_UNITS = ["diş", "dilim", "kupa", "fincan", "bardak", "çay bardağı", "avuç", "tutam", "kase", "kutu", "şişe", "dal", "yaprak", "porsiyon", "litre"];
+  const UNIT_WORDS = [...new Set([...Object.values(UNIT_ALIASES).flat(), ...EXTRA_UNITS])].sort((a, b) => b.length - a.length);
+  const FRAC = { "½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3 };
+  function parseLine(line) {
+    const raw = String(line || "").trim();
+    const m = raw.match(/^(\d+\s*\/\s*\d+|\d+(?:[.,]\d+)?|[½¼¾⅓⅔])\s+(.*)$/);
+    if (!m) return { qty: "", unit: "", text: raw };
+    const q = FRAC[m[1]] ?? (m[1].includes("/") ? (([a, b]) => +a / +b)(m[1].split("/")) : +m[1].replace(",", "."));
+    let rest = m[2].trim(), unit = "";
+    const low = rest.toLocaleLowerCase("tr");
+    for (const u of UNIT_WORDS) if (low === u || low.startsWith(u + " ")) { unit = rest.slice(0, u.length); rest = rest.slice(u.length).trim(); break; }
+    if (!rest) return { qty: "", unit: "", text: raw };
+    return { qty: Math.round(q * 1000) / 1000, unit, text: rest };
+  }
 
   // ---------- ortak düzenleme penceresi ----------
   document.body.insertAdjacentHTML("beforeend", `<dialog id="list-edit" class="sheet"><form class="cal-form" id="list-edit-form"></form></dialog>`);
@@ -376,6 +391,53 @@
         save();
         return { added, merged };
       };
+      // Tarif / yemek planı / diyet arşivinden: maddeleri seçtir, miktar-birim-adı düzenlet, onaylanınca listeye ekle
+      // groups: [{ label, lines: ["130 gr tavuk", …] }]
+      api.pick = ({ title, sub = "", groups, src = "" }) => {
+        const K = window.AureaKit;
+        let n = 0;
+        const sh = K.open(`
+          <form class="kit-form d-libshop">
+            <h3>${esc(title || t("d.libShopTitle"))}</h3>
+            <p class="cal-hint">${sub ? esc(sub) + " — " : ""}${t("d.libShopHint")}</p>
+            <div class="d-shoprows">${groups.filter((g) => g.lines.length).map((g) => `
+              ${g.label ? `<h4 class="d-shopgroup">${esc(g.label)}</h4>` : ""}
+              ${g.lines.map((line) => { const off = typeof line === "object" && line.off; const p = parseLine(typeof line === "object" ? line.text : line); n++; return `
+              <div class="d-shoprow" data-row>
+                <input type="checkbox" ${off ? "" : "checked"} aria-label="${t("d.libShopPick")}" />
+                <input class="d-shopqty" type="number" step="any" min="0" value="${p.qty}" placeholder="–" aria-label="${t("shop.qty")}" />
+                <input class="d-shopunit" value="${esc(p.unit)}" placeholder="${t("shop.unit")}" aria-label="${t("shop.unit")}" />
+                <input class="d-shoptext" value="${esc(p.text)}" aria-label="${t("d.libShopItem")}" />
+              </div>`; }).join("")}`).join("")}</div>
+            ${n ? "" : `<p class="d-empty">${t("shop.pickNone")}</p>`}
+            <div class="d-libform-actions">
+              <span><button type="button" class="btn-ghost" data-all>${t("d.libShopAll")}</button>
+              <button type="button" class="btn-ghost" data-none>${t("d.libShopNone")}</button></span>
+              <span><button type="button" class="btn-ghost" data-close>${t("cancel")}</button>
+              <button class="btn-primary" type="submit" ${n ? "" : "disabled"}>${t("d.libShopAdd")}</button></span>
+            </div>
+            <p class="cal-hint d-shopmsg" aria-live="polite"></p>
+          </form>`);
+        const f = sh.querySelector("form");
+        const boxes = () => [...f.querySelectorAll("[data-row] input[type=checkbox]")];
+        sh.querySelector("[data-all]").onclick = () => boxes().forEach((b) => (b.checked = true));
+        sh.querySelector("[data-none]").onclick = () => boxes().forEach((b) => (b.checked = false));
+        sh.querySelector("[data-close]").onclick = K.close;
+        f.onsubmit = (ev) => {
+          ev.preventDefault();
+          const list = [...f.querySelectorAll("[data-row]")].filter((r) => r.querySelector("input[type=checkbox]").checked).map((r) => ({
+            text: r.querySelector(".d-shoptext").value.trim(), qty: r.querySelector(".d-shopqty").value, unit: r.querySelector(".d-shopunit").value.trim(),
+          })).filter((x) => x.text);
+          const msg = sh.querySelector(".d-shopmsg");
+          if (!list.length) { msg.textContent = t("d.libShopEmpty"); return; }
+          const r = api.addItems(list, src);
+          msg.textContent = t("d.libShopDone", { added: r.added, merged: r.merged });
+          f.querySelector("button[type=submit]").disabled = true;
+          setTimeout(() => { if (sh.open && f.isConnected) K.close(); }, 1400);
+        };
+        return sh;
+      };
+      api.parseLine = parseLine;
       api.unitKey = unitKey;
     }
     return api;

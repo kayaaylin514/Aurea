@@ -36,7 +36,7 @@
     const days = t("d.days");
     return `
       <section class="d-card">
-        <div class="d-head"><h3>${t("mp." + tb)}</h3></div>
+        <div class="d-head"><h3>${t("mp." + tb)}</h3><button type="button" class="btn-ghost" data-toshop>🛒 ${t("d.libShop")}</button></div>
         <div class="d-days">
           ${days.map((name, i) => {
             const date = addDays(week, i);
@@ -80,7 +80,27 @@
     tb[el.dataset.day][el.dataset.meal] = el.value;
     save();
   });
+  // Haftanın planındaki yemekler: tarif adıyla eşleşenlerin malzemeleri, eşleşmeyenler (işaretsiz) yazıldığı gibi
+  function toShop() {
+    const w = getWeek(), days = t("d.days");
+    const fold = (x) => String(x || "").toLocaleLowerCase("tr").replace(/\s+/g, " ").trim();
+    const recs = (window.AureaRecipes && AureaRecipes.list) ? AureaRecipes.list() : [];
+    const groups = [], loose = [], seen = new Set();
+    days.forEach((name, i) => MEALS.forEach((k) => {
+      const v = ((w.plan || {})[i] || {})[k];
+      String(v || "").split("\n").map((x) => x.trim()).filter(Boolean).forEach((line) => {
+        const r = recs.find((x) => fold(x.name) === fold(line));
+        if (r) {
+          if (seen.has(r.id)) return; seen.add(r.id);
+          groups.push({ label: `${r.name} · ${name} ${t("mp.meal." + k)}`, lines: r.ingredients.filter((x) => !/:\s*$/.test(x)) });
+        } else loose.push({ text: line, off: true });
+      });
+    }));
+    if (loose.length) groups.push({ label: t("mp.shopLoose"), lines: loose });
+    AureaLists.shop.pick({ title: t("d.libShopTitle"), sub: t("mp.shopSub", { week: weekLabel() }), groups, src: t("mp.shopSrc", { week: weekLabel() }) });
+  }
   root.addEventListener("click", (e) => {
+    if (e.target.closest("[data-toshop]")) { if (window.AureaLists) toShop(); return; }
     const btn = e.target.closest("button[data-week]");
     if (!btn) return;
     week = btn.dataset.week === "0" ? mondayOf(new Date()) : addDays(week, 7 * +btn.dataset.week);

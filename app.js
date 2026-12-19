@@ -430,7 +430,7 @@ function openDetail(id, viaAssistant) {
     </div>
     <div class="detail-body">
       ${AureaKit.nutriView(r.nutrition)}
-      <h4>${t("r.ingredients")}</h4>
+      <div class="r-inghead"><h4>${t("r.ingredients")}</h4>${r.ingredients.some((i) => !isSubhead(i)) ? `<button type="button" class="btn-ghost r-shopbtn" data-toshop>🛒 ${t("d.libShop")}</button>` : ""}</div>
       <ul class="ingredients">
         ${r.ingredients.map((i) => isSubhead(i)
           ? `<li class="sub">${esc(i.slice(0, -1))}</li>`
@@ -440,6 +440,11 @@ function openDetail(id, viaAssistant) {
       <ol class="steps">${r.steps.map((s) => isSubhead(s) ? `<li class="sub">${esc(s.slice(0, -1))}</li>` : `<li>${esc(s)}</li>`).join("")}</ol>
       ${r.notes ? `<h4>${t("r.notes")}</h4><div class="notes">${esc(r.notes)}</div>` : ""}
     </div>`;
+  const shopBtn = detail.querySelector("[data-toshop]");
+  if (shopBtn) shopBtn.onclick = () => window.AureaLists && AureaLists.shop.pick({
+    title: t("d.libShopTitle"), sub: r.name, src: t("r.shopSrc", { name: r.name }),
+    groups: [{ label: "", lines: r.ingredients.filter((i) => !isSubhead(i)) }],
+  });
   detail.querySelectorAll(".ingredients input").forEach((cb) =>
     cb.addEventListener("change", () => cb.parentElement.classList.toggle("done", cb.checked))
   );
