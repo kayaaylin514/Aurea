@@ -162,3 +162,18 @@
 .pl-board .m-idea-body b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl-board .pl-icons { font-size: 12px; }
 .pl-board .k-golink { font-size: 11px; padding: 2px 7px; }
+
+/* Diyet arşivi: favori, düzenleme, alışveriş listesine ekleme */
+.d-libopt .d-opt-top { align-items: flex-start; }
+.d-libopt .d-opt-top b { flex: 1; min-width: 0; }
+.d-libtools { display: inline-flex; gap: 4px; margin-left: auto; flex-shrink: 0; }
+.d-libtools .bubble-btn { width: 28px; height: 28px; font-size: 14px; }
+.d-libfav.on { color: var(--accent); }
+.d-libedited { font-size: 11px; color: var(--muted); font-style: italic; font-weight: 400; white-space: nowrap; }
+.d-libbtns { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.d-libform-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.d-libform-actions > span { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+.d-shoprows { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow: auto; }
+.d-shoprow { display: grid; grid-template-columns: auto 78px 86px 1fr; gap: 6px; align-items: center; }
+.d-shoprow input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
+.kit-form .d-shoprow input:not([type=checkbox]) { padding: 7px 9px; font-size: 13px; }

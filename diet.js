@@ -43,7 +43,7 @@
   if (migrated) save();
   let week = mondayOf(new Date());
   // Diyet arşivi (diyetisyen listelerindeki bütün seçenekler): habit tracker'daki "Yıllık" gibi ayrı görünüm
-  let platesMode = false, libMode = false, libMeal = "kahvalti", libWeek = 0, libQ = "";
+  let platesMode = false, libMode = false, libMeal = "kahvalti", libWeek = 0, libQ = "", libFav = false;
   const fileURLs = new Map(); // dosya id -> görüntülenebilir adres
 
   function load() {
@@ -200,13 +200,95 @@
 
   // ---------- diyet arşivi ----------
   const libNorm = (s) => String(s || "").toLocaleLowerCase("tr").replace(/[^a-zçğıöşü0-9½¼]+/g, " ").trim();
+  // Kullanıcının arşiv üzerindeki tercihleri: favoriler ve düzenlemeler (orijinal liste değişmez, üzerine yazılır)
+  const LKEY = "aurea.dietlib";
+  let libDb = (() => { try { const d = JSON.parse(localStorage.getItem(LKEY)); if (d) return { fav: d.fav || [], edits: d.edits || {} }; } catch {} return { fav: [], edits: {} }; })();
+  const libSave = () => { try { localStorage.setItem(LKEY, JSON.stringify(libDb)); } catch {} };
+  const isFav = (id) => libDb.fav.includes(id);
+  // Düzenlenmişse kullanıcının hâli
+  const libEff = (e) => { const x = libDb.edits[e.id]; return x ? { ...e, name: x.name || e.name, items: x.items || e.items, edited: true } : e; };
+  const libItems = () => ((window.AureaDietLib && window.AureaDietLib.items) || []).map(libEff);
   function libList(meal) {
-    const lib = window.AureaDietLib;
-    if (!lib) return [];
+    if (!window.AureaDietLib) return [];
     const q = libNorm(libQ);
-    return lib.items.filter((e) => e.meal === meal
+    return libItems().filter((e) => e.meal === meal
+      && (!libFav || isFav(e.id))
       && (!libWeek || e.weeks.some((x) => x.w === libWeek))
       && (!q || libNorm(e.name + " " + e.items.join(" ")).includes(q)));
+  }
+  // "130 gr tavuk" → {qty:130, unit:"gr", text:"tavuk"}; miktar yoksa yalnızca metin
+  function parseIngredient(line) {
+    const m = String(line).trim().match(/^(\d+(?:[.,]\d+)?|½|¼|¾)\s*(gr|g|kg|ml|lt|l|yk|tk|çk|adet|tane|dilim|su bardağı|çay bardağı|kupa|fincan|bardak)?\s+(.+)$/i);
+    if (!m) return { qty: "", unit: "", text: String(line).trim() };
+    const q = { "½": 0.5, "¼": 0.25, "¾": 0.75 }[m[1]] ?? +m[1].replace(",", ".");
+    return { qty: q, unit: m[2] || "", text: m[3].trim() };
+  }
+  function libEditForm(e) {
+    const sh = AureaKit.open(`
+      <form class="kit-form d-libform">
+        <h3>${t("d.libEditTitle")}</h3>
+        <label>${t("d.libName")}<input name="name" required value="${esc(e.name)}" /></label>
+        <label>${t("d.libItems")}<textarea name="items" rows="8">${esc(e.items.join("\n"))}</textarea></label>
+        <p class="cal-hint">${t("d.libEditHint")}</p>
+        <div class="d-libform-actions">
+          ${e.edited ? `<button type="button" class="btn-ghost" data-reset>${t("d.libReset")}</button>` : "<span></span>"}
+          <span><button type="button" class="btn-ghost" data-close>${t("cancel")}</button>
+          <button class="btn-primary" type="submit">${t("save")}</button></span>
+        </div>
+      </form>`);
+    const f = sh.querySelector("form");
+    f.onsubmit = (ev) => {
+      ev.preventDefault();
+      const name = f.elements.name.value.trim();
+      const items = f.elements.items.value.split("\n").map((x) => x.trim()).filter(Boolean);
+      if (!name) return;
+      libDb.edits[e.id] = { name, items };
+      libSave(); AureaKit.close(); render();
+    };
+    sh.querySelector("[data-close]").onclick = AureaKit.close;
+    const r = sh.querySelector("[data-reset]");
+    if (r) r.onclick = () => { delete libDb.edits[e.id]; libSave(); AureaKit.close(); render(); };
+  }
+  function libShopForm(e) {
+    const shop = window.AureaLists && AureaLists.shop;
+    const rows = e.items.length ? e.items : [e.name];
+    const sh = AureaKit.open(`
+      <form class="kit-form d-libshop">
+        <h3>${t("d.libShopTitle")}</h3>
+        <p class="cal-hint">${esc(e.name)} — ${t("d.libShopHint")}</p>
+        <div class="d-shoprows">${rows.map((line) => { const p = parseIngredient(line); return `
+          <div class="d-shoprow" data-row>
+            <input type="checkbox" checked aria-label="${t("d.libShopPick")}" />
+            <input class="d-shopqty" type="number" step="any" min="0" value="${p.qty}" placeholder="–" aria-label="${t("shop.qty")}" />
+            <input class="d-shopunit" value="${esc(p.unit)}" placeholder="${t("shop.unit")}" aria-label="${t("shop.unit")}" />
+            <input class="d-shoptext" value="${esc(p.text)}" aria-label="${t("d.libShopItem")}" />
+          </div>`; }).join("")}</div>
+        <div class="d-libform-actions">
+          <span><button type="button" class="btn-ghost" data-all>${t("d.libShopAll")}</button>
+          <button type="button" class="btn-ghost" data-none>${t("d.libShopNone")}</button></span>
+          <span><button type="button" class="btn-ghost" data-close>${t("cancel")}</button>
+          <button class="btn-primary" type="submit">${t("d.libShopAdd")}</button></span>
+        </div>
+        <p class="cal-hint d-shopmsg" aria-live="polite"></p>
+      </form>`);
+    const f = sh.querySelector("form");
+    const boxes = () => [...f.querySelectorAll("[data-row] input[type=checkbox]")];
+    sh.querySelector("[data-all]").onclick = () => boxes().forEach((b) => (b.checked = true));
+    sh.querySelector("[data-none]").onclick = () => boxes().forEach((b) => (b.checked = false));
+    sh.querySelector("[data-close]").onclick = AureaKit.close;
+    f.onsubmit = (ev) => {
+      ev.preventDefault();
+      const list = [...f.querySelectorAll("[data-row]")].filter((r) => r.querySelector("input[type=checkbox]").checked).map((r) => ({
+        text: r.querySelector(".d-shoptext").value.trim(), qty: r.querySelector(".d-shopqty").value, unit: r.querySelector(".d-shopunit").value.trim(),
+      })).filter((x) => x.text);
+      const msg = sh.querySelector(".d-shopmsg");
+      if (!list.length) { msg.textContent = t("d.libShopEmpty"); return; }
+      if (!shop || !shop.addItems) { msg.textContent = t("d.libShopFail"); return; }
+      const r = shop.addItems(list, t("d.libShopSrc", { name: e.name }));
+      msg.textContent = t("d.libShopDone", { added: r.added, merged: r.merged });
+      f.querySelector("button[type=submit]").disabled = true;
+      setTimeout(() => { if (sh.open && f.isConnected) AureaKit.close(); }, 1400);
+    };
   }
   function libraryCard(w) {
     const lib = window.AureaDietLib;
@@ -221,6 +303,7 @@
           ${MEALS.map((k) => `<button class="d-libchip ${k === libMeal ? "on" : ""}" data-lib-meal="${k}" role="tab" aria-selected="${k === libMeal}">${t("meal." + k)} <small>${libList(k).length}</small></button>`).join("")}
         </div>
         <div class="d-libweeks">
+          <button class="d-libchip sm d-libfavchip ${libFav ? "on" : ""}" data-lib-favf aria-pressed="${libFav}">♥ ${t("d.libFavs")} <small>${libDb.fav.length}</small></button>
           <button class="d-libchip sm ${libWeek ? "" : "on"}" data-lib-week="0">${t("d.libAllWeeks")}</button>
           ${lib.weeks.map((n) => `<button class="d-libchip sm ${libWeek === n ? "on" : ""}" data-lib-week="${n}">${t("d.libWeek", { n })}</button>`).join("")}
         </div>
@@ -229,11 +312,16 @@
           const added = have.has(e.meal + "|" + libNorm(e.name));
           return `
           <div class="d-opt d-libopt">
-            <div class="d-opt-top"><b>${esc(e.name)}</b></div>
+            <div class="d-opt-top"><b>${esc(e.name)}${e.edited ? ` <small class="d-libedited">${t("d.libEdited")}</small>` : ""}</b>
+              <span class="d-libtools">
+                <button class="bubble-btn d-libfav ${isFav(e.id) ? "on" : ""}" data-lib-fav="${e.id}" aria-pressed="${isFav(e.id)}" title="${t(isFav(e.id) ? "d.libUnfav" : "d.libFav")}" aria-label="${t(isFav(e.id) ? "d.libUnfav" : "d.libFav")}">${isFav(e.id) ? "♥" : "♡"}</button>
+                <button class="bubble-btn" data-lib-edit="${e.id}" title="${t("edit")}" aria-label="${t("edit")}">✎</button>
+              </span></div>
             ${e.items.length ? `<ul class="d-opt-items">${e.items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
             <div class="d-libfoot">
               <div class="d-libtags">${e.weeks.map((x) => `<span>${t("d.libWeek", { n: x.w })}${x.times ? ` · ${t("d.libDays", { n: x.times })}` : ""}</span>`).join("")}</div>
-              ${added ? `<span class="d-libadded">${t("d.libAdded")}</span>` : `<button class="btn-ghost d-libadd" data-lib-add="${e.id}">${t("d.libAdd")}</button>`}
+              <span class="d-libbtns"><button class="btn-ghost d-libadd" data-lib-shop="${e.id}">🛒 ${t("d.libShop")}</button>
+              ${added ? `<span class="d-libadded">${t("d.libAdded")}</span>` : `<button class="btn-ghost d-libadd" data-lib-add="${e.id}">${t("d.libAdd")}</button>`}</span>
             </div>
           </div>`;
         }).join("")}</div>` : `<p class="d-empty">${t("d.libNone")}</p>`}
@@ -436,8 +524,20 @@
       libMeal = btn.dataset.libMeal; render();
     } else if (btn.dataset.libWeek !== undefined) {
       libWeek = +btn.dataset.libWeek; render();
+    } else if ("libFavf" in btn.dataset) {
+      libFav = !libFav; render();
+    } else if (btn.dataset.libFav) {
+      const id = btn.dataset.libFav;
+      libDb.fav = isFav(id) ? libDb.fav.filter((x) => x !== id) : [...libDb.fav, id];
+      libSave(); render();
+    } else if (btn.dataset.libEdit) {
+      const e = libItems().find((x) => x.id === btn.dataset.libEdit);
+      if (e) libEditForm(e);
+    } else if (btn.dataset.libShop) {
+      const e = libItems().find((x) => x.id === btn.dataset.libShop);
+      if (e) libShopForm(e);
     } else if (btn.dataset.libAdd) {
-      const e = (window.AureaDietLib.items || []).find((x) => x.id === btn.dataset.libAdd);
+      const e = libItems().find((x) => x.id === btn.dataset.libAdd);
       if (!e) return;
       const w = getWeek(true);
       w.options = w.options || {};

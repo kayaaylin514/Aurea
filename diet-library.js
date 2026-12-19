@@ -227,11 +227,13 @@
 
   // Aynı seçenek birden fazla haftada geçiyorsa tek kartta toplanır (haftalarıyla birlikte)
   const norm = (s) => s.toLocaleLowerCase("tr").replace(/[^a-zçğıöşü0-9½¼]+/g, " ").trim();
+  // Kalıcı kimlik: içerikten türetilen kısa özet (sıra değişse de favori/düzenleme kaybolmaz)
+  const hid = (str) => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0; return "dl" + h.toString(36); };
   const map = new Map();
   L.forEach(([w, meal, name, items, times]) => {
     const key = meal + "|" + norm(name + " " + items.join(" "));
     let e = map.get(key);
-    if (!e) map.set(key, (e = { id: "lib" + map.size, meal, name, items, weeks: [] }));
+    if (!e) map.set(key, (e = { id: hid(key), meal, name, items, weeks: [] }));
     e.weeks.push({ w, times: times || null });
   });
   window.AureaDietLib = { items: [...map.values()], weeks: [...new Set(L.map((r) => r[0]))].sort((a, b) => a - b) };

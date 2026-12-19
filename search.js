@@ -78,7 +78,8 @@
       title: x.title || "—", sub: (x.items || "").toString().split("\n").slice(0, 3).join(", "),
       text: [x.title, x.items, x.note].join(" "), go: () => G.AureaPlates.open(x.id) })));
 
-    if (G.AureaDietLib) add("diet", G.AureaDietLib.items.map((e) => ({
+    const dlx = (read("aurea.dietlib") || {}).edits || {};
+    if (G.AureaDietLib) add("diet", G.AureaDietLib.items.map((o) => (dlx[o.id] ? { ...o, ...dlx[o.id] } : o)).map((e) => ({
       title: e.name, sub: t("meal." + e.meal) + " · " + e.items.slice(0, 3).join(", "),
       text: [e.name, ...e.items].join(" "),
       go: () => { G.__dietMode = "lib"; G.__dietLib = { meal: e.meal, q: e.name }; if (location.hash !== "#diet") location.hash = "diet"; else G.renderDiet && G.renderDiet(); } })));
