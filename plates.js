@@ -21,12 +21,13 @@
 
   const mealsOf = (x) => MEALS.filter((m) => (x.meals || []).includes(m));
   const mealText = (x) => mealsOf(x).map((m) => t("pl.meal." + m)).join(" · ");
-  let el = null, meal = "", tagF = new Set(), favOnly = false, loaded = false;
+  let el = null, meal = "", tagF = new Set(), favOnly = false, loaded = false, own = ""; // own: "" | "mine" | "insp"
 
   function render() {
     if (!el) return;
     const base = db.items.filter((x) => (!meal || (x.meals || []).includes(meal)) && (!favOnly || x.fav));
-    const list = base.filter((x) => [...tagF].every((k) => (x.tags || []).includes(k))).sort((a, b) => b.at - a.at);
+    const list = base.filter((x) => [...tagF].every((k) => (x.tags || []).includes(k)) && (!own || (own === "mine") === !!x.mine)).sort((a, b) => b.at - a.at);
+    const nMine = db.items.filter((x) => x.mine).length;
     const n = (m) => db.items.filter((x) => (x.meals || []).includes(m)).length;
     el.innerHTML = `
       <section class="d-card pl-card">
@@ -37,11 +38,15 @@
           ${MEALS.map((m) => `<button class="${meal === m ? "on" : ""}" data-pl-meal="${m}">${t("pl.meal." + m)} <span>${n(m)}</span></button>`).join("")}
           ${db.items.some((x) => x.fav) ? `<button class="${favOnly ? "on" : ""}" data-pl-fav>♥ ${t("pl.favs")}</button>` : ""}
         </div>
+        ${db.items.length ? `<div class="f-chips pl-ownfilter" role="group" aria-label="${t("pl.ownLabel")}">
+          <button class="${!own ? "on" : ""}" data-pl-own="" aria-pressed="${!own}">${t("pl.ownAll")}</button>
+          <button class="${own === "mine" ? "on" : ""}" data-pl-own="mine" aria-pressed="${own === "mine"}">👩 ${t("pl.mine")} <span>${nMine}</span></button>
+          <button class="${own === "insp" ? "on" : ""}" data-pl-own="insp" aria-pressed="${own === "insp"}">✨ ${t("pl.insp")} <span>${db.items.length - nMine}</span></button></div>` : ""}
         ${db.items.length ? `<div class="f-chips pl-tagfilter">${TAGS.map(([k, ic]) => `<button class="${tagF.has(k) ? "on" : ""}" data-pl-tag="${k}" aria-pressed="${tagF.has(k)}">${ic} ${t("pl.tag." + k)}</button>`).join("")}${tagF.size ? `<button class="pl-tagclear" data-pl-tagclear>✕ ${t("pl.clearTags")}</button>` : ""}</div>` : ""}
         ${list.length ? `<div class="pl-board">${list.map((x) => {
           const src = K.url(pkey(x.id));
           return `<button class="m-idea" data-pl-open="${x.id}">
-            ${src ? `<div class="m-idea-img"><img src="${src}" alt="" decoding="async" />${K.photoBadge(pkey(x.id), x.extra)}${x.fav ? `<span class="k-badge">♥</span>` : ""}</div>` : `<div class="m-idea-img empty"><span>🍽</span></div>`}
+            ${src ? `<div class="m-idea-img"><img src="${src}" alt="" decoding="async" />${K.photoBadge(pkey(x.id), x.extra)}${x.fav ? `<span class="k-badge">♥</span>` : ""}${x.mine ? `<span class="k-badge pl-minebadge" title="${t("pl.mine")}">👩</span>` : ""}</div>` : `<div class="m-idea-img empty"><span>🍽</span>${x.mine ? `<span class="k-badge pl-minebadge" title="${t("pl.mine")}">👩</span>` : ""}</div>`}
             <div class="m-idea-body">
               ${mealsOf(x).length ? `<small class="pl-mealtag">${mealText(x)}</small>` : ""}
               ${x.title ? `<b>${esc(x.title)}</b>` : ""}
@@ -62,7 +67,8 @@
       <div class="detail-head">
         <div class="detail-tags">${mealsOf(x).map((m) => `<span>${t("pl.meal." + m)}</span>`).join("")}${(x.tags || []).map((k) => `<span>${tagLabel(k)}</span>`).join("")}</div>
         ${x.title ? `<h3>${esc(x.title)}</h3>` : ""}
-        <button class="m-favbtn ${x.fav ? "on" : ""}" data-fav>${x.fav ? "♥ " + t("pl.favOn") : "♡ " + t("pl.favOff")}</button>
+        <span class="pl-detailbtns"><button class="m-favbtn ${x.fav ? "on" : ""}" data-fav>${x.fav ? "♥ " + t("pl.favOn") : "♡ " + t("pl.favOff")}</button>
+        <button class="m-favbtn ${x.mine ? "on" : ""}" data-mine aria-pressed="${!!x.mine}">👩 ${t(x.mine ? "pl.mineOn" : "pl.mineOff")}</button></span>
       </div>
       <div class="detail-body">
         ${K.nutriView(x.nutrition)}
@@ -76,6 +82,7 @@
     K.wireGallery(sh);
     sh.querySelector("[data-edit]").onclick = () => form(x);
     sh.querySelector("[data-fav]").onclick = () => { x.fav = !x.fav; S.save(); render(); detail(x); };
+    sh.querySelector("[data-mine]").onclick = () => { x.mine = !x.mine; S.save(); render(); detail(x); };
     sh.querySelectorAll("[data-toweek]").forEach((b) => {
       b.onclick = () => {
         const name = x.title || mealText(x) || t("pl.title");
@@ -99,6 +106,7 @@
         <div class="k-photo-slot"></div><div class="k-extra-slot"></div>
         <div><span class="field-label">${t("pl.mealLabel")}</span>
           <div class="f-chips">${MEALS.map((m) => `<label><input type="checkbox" name="meal" value="${m}" ${(x.meals || []).includes(m) ? "checked" : ""} /><span>${t("pl.meal." + m)}</span></label>`).join("")}</div></div>
+        <label class="pl-minecheck"><input type="checkbox" name="mine" ${x.mine ? "checked" : ""} /><span>👩 ${t("pl.mineCheck")}</span></label>
         <label><span>${t("pl.name")}</span><input name="title" value="${esc(x.title || "")}" placeholder="${t("pl.namePh")}" autocomplete="off" /></label>
         <label><span>${t("pl.items")}</span><textarea name="items" rows="4" placeholder="${t("pl.itemsPh")}">${esc(x.items || "")}</textarea></label>
         ${K.nutriFields(x.nutrition)}
@@ -127,6 +135,7 @@
         title: el2.title.value.trim(), meals: [...f.querySelectorAll("input[name=meal]:checked")].map((i) => i.value),
         items: el2.items.value.trim(), tags: [...f.querySelectorAll("input[name=tag]:checked")].map((i) => i.value),
         nutrition: K.readNutri(f), links: [...f.querySelectorAll("input[name=link]")].map((i) => fixURL(i.value)).filter(Boolean).map((url) => ({ url })), note: el2.note.value.trim(),
+        mine: el2.mine.checked,
       };
       const hasPhoto = p.blob || (!isNew && K.url(pkey(x.id)) && !p.removed) || ex.get().list.length;
       if (!d.title && !d.items && !d.links.length && !hasPhoto) { f.querySelector(".k-photo-slot").classList.add("shake"); return; }
@@ -145,6 +154,7 @@
     if (b.dataset.plNew != null) form(null);
     else if (b.dataset.plMeal != null) { meal = b.dataset.plMeal; favOnly = false; render(); }
     else if (b.dataset.plFav != null) { favOnly = !favOnly; meal = ""; render(); }
+    else if (b.dataset.plOwn != null) { own = b.dataset.plOwn; render(); }
     else if (b.dataset.plTag) { const k = b.dataset.plTag; if (tagF.has(k)) tagF.delete(k); else tagF.add(k); render(); }
     else if (b.dataset.plTagclear != null) { tagF.clear(); render(); }
     else if (b.dataset.plOpen) { const x = db.items.find((y) => y.id === b.dataset.plOpen); if (x) detail(x); }

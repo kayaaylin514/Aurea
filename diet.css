@@ -177,3 +177,12 @@
 .d-shoprow { display: grid; grid-template-columns: auto 78px 86px 1fr; gap: 6px; align-items: center; }
 .d-shoprow input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
 .kit-form .d-shoprow input:not([type=checkbox]) { padding: 7px 9px; font-size: 13px; }
+
+/* Tabak fikirleri: Benim Tabağım */
+.pl-ownfilter { margin-bottom: 8px; }
+.pl-ownfilter button { font-size: 12.5px !important; padding: 4px 11px !important; }
+.m-idea-img { position: relative; }
+.k-badge.pl-minebadge { top: auto; bottom: 10px; left: 10px; background: var(--surface); padding: 2px 7px; font-size: 13px; }
+.pl-detailbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+.pl-minecheck { flex-direction: row !important; align-items: center; gap: 8px !important; }
+.pl-minecheck input { width: 18px; height: 18px; accent-color: var(--accent); }
