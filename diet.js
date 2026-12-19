@@ -224,6 +224,7 @@
         <h3>${t("d.libEditTitle")}</h3>
         <label>${t("d.libName")}<input name="name" required value="${esc(e.name)}" /></label>
         <label>${t("d.libItems")}<textarea name="items" rows="8">${esc(e.items.join("\n"))}</textarea></label>
+        ${e.custom ? `<label class="d-libdays">${t("d.libTimes")}<span><input name="times" type="number" min="1" max="7" step="1" inputmode="numeric" value="${e.times || ""}" placeholder="–" /> ${t("d.libTimesUnit")}</span></label>` : ""}
         ${e.custom ? "" : `<p class="cal-hint">${t("d.libEditHint")}</p>`}
         <div class="d-libform-actions">
           ${e.custom ? `<button type="button" class="btn-ghost danger" data-delc>${t("delete")}</button>` : e.edited ? `<button type="button" class="btn-ghost" data-reset>${t("d.libReset")}</button>` : "<span></span>"}
@@ -238,7 +239,8 @@
       const items = f.elements.items.value.split("\n").map((x) => x.trim()).filter(Boolean);
       if (!name) return;
       const c = e.custom && libDb.custom.find((x) => x.id === e.id);
-      if (c) Object.assign(c, { name, items }); else libDb.edits[e.id] = { name, items };
+      if (c) { const tm = Math.round(+f.elements.times.value) || 0; Object.assign(c, { name, items, times: tm >= 1 && tm <= 7 ? tm : null }); }
+      else libDb.edits[e.id] = { name, items };
       libSave(); AureaKit.close(); render();
     };
     sh.querySelector("[data-close]").onclick = AureaKit.close;
@@ -259,6 +261,7 @@
         <div data-pane="one">
           <label>${t("d.libName")}<input name="name" placeholder="${t("d.libNamePh")}" autocomplete="off" /></label>
           <label>${t("d.libItems")}<textarea name="items" rows="6" placeholder="${t("d.libItemsPh")}"></textarea></label>
+          <label class="d-libdays">${t("d.libTimes")}<span><input name="times" type="number" min="1" max="7" step="1" inputmode="numeric" value="" placeholder="–" /> ${t("d.libTimesUnit")}</span></label>
         </div>
         <div data-pane="list" hidden>
           <label>${t("d.libPaste")}<textarea name="paste" rows="10" placeholder="${t("d.libPastePh")}"></textarea></label>
@@ -305,7 +308,8 @@
       if (mode === "one") {
         const name = f.elements.name.value.trim();
         const items = f.elements.items.value.split("\n").map((x) => x.trim()).filter(Boolean);
-        if (name || items.length) list = [{ name: name || items[0], items }];
+        const tm = Math.round(+f.elements.times.value) || 0;
+        if (name || items.length) list = [{ name: name || items[0], items, times: tm >= 1 && tm <= 7 ? tm : null }];
       } else list = parsed();
       if (!list.length) { sh.querySelector(".d-libmsg").textContent = t("d.libNothing"); return; }
       list.forEach((x) => libDb.custom.unshift({ id: "dc" + uid(), meal, name: x.name, items: x.items, times: x.times || null, at: Date.now() }));

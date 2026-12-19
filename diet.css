@@ -189,3 +189,5 @@
 .d-libmine { background: var(--accent) !important; color: #fff !important; }
 .d-libmode { align-self: flex-start; }
 .d-libform [hidden] { display: none !important; }
+.d-libdays span { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.kit-form .d-libdays input[name=times] { width: 90px !important; flex: none; }
