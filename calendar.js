@@ -63,7 +63,10 @@
   const HEX = /^#[0-9a-f]{6}$/i;
   const colorOf = (e) => (tagOf(e.tagId) || { color: NO_TAG_COLOR }).color;
   // "Görevler" etiketli kayıtlar: takvimde içi boş daire + işaretlenebilir, o gün To Do listesine düşer
-  const isTask = (e) => { const tg = tagOf(e.tagId); return !!tg && tg.key === "tasks"; };
+  const isTask = (e) => { if (e.todo) return true; const tg = tagOf(e.tagId); return !!tg && tg.key === "tasks"; };
+  // Yapılacaklar'da "Takvimde göster" işaretli görevler (kayıt Yapılacaklar'da durur, burada yalnızca gösterilir)
+  const taskTag = () => (db.tags.find((tg) => tg.key === "tasks") || {}).id || null;
+  const todoOn = (k) => (window.AureaLists && AureaLists.todo && AureaLists.todo.calTasks ? AureaLists.todo.calTasks(k).map((e) => ({ ...e, tagId: taskTag() })) : []);
 
   // ---------- tekrar ----------
   // Eski kayıtlardaki "yearly: true" her yıl tekrar olarak okunur; kayıt değiştirilmez.
@@ -85,8 +88,9 @@
     return n === 1 ? t("cal.rep." + r.freq) : t("cal.everyN", { n, unit: t("cal.unit." + r.freq) });
   }
   // Tekrarlanan görevlerde her günün işareti ayrı tutulur
-  const isDone = (e, k) => (repOf(e) ? (e.doneOn || []).includes(k) : !!e.done);
+  const isDone = (e, k) => (e.todo ? !!e.done : repOf(e) ? (e.doneOn || []).includes(k) : !!e.done);
   function toggleTask(id, k = keyOf(new Date())) {
+    if (String(id).startsWith("todo:")) { AureaLists.todo.toggle(id.slice(5)); return; }
     const ev = db.events.find((x) => x.id === id);
     if (!ev) return;
     if (repOf(ev)) {
@@ -98,8 +102,7 @@
   }
 
   function eventsOn(k, includeHidden = false) {
-    return db.events
-      .filter((e) => occurs(e, k))
+    return [...db.events.filter((e) => occurs(e, k)), ...todoOn(k)]
       .filter((e) => includeHidden || !hiddenTags.has(tagOf(e.tagId) ? e.tagId : "none"))
       .sort((a, b) => (a.time || "99").localeCompare(b.time || "99") || a.title.localeCompare(b.title, "tr"));
   }
@@ -130,7 +133,7 @@
   // ---------- görünümler ----------
   // Takvimdeki küçük kayıt: sürüklenebilir (data-drag="id|gün")
   function chip(e, k, withTime = true) {
-    const c = colorOf(e), drag = `draggable="true" data-drag="${e.id}|${k}"`;
+    const c = colorOf(e), drag = e.todo ? "" : `draggable="true" data-drag="${e.id}|${k}"`;
     if (isTask(e)) return `<span class="cal-ev cal-task ${isDone(e, k) ? "done" : ""}" ${drag}><i class="cal-dot" style="--c:${c}" data-cal-toggle="${e.id}" data-k="${k}" role="checkbox" aria-checked="${isDone(e, k)}"></i><span>${esc(e.title)}</span></span>`;
     return `<span class="cal-ev" ${drag} style="background:${c};color:${textOn(c)}">${withTime && e.time ? `<b>${e.time}</b> ` : ""}${esc(e.title)}${repOf(e) ? ` <small class="cal-rep" aria-hidden="true">↻</small>` : ""}</span>`;
   }
@@ -166,7 +169,7 @@
         <div class="cal-wcol ${k === todayKey ? "today" : ""} ${k === selected ? "sel" : ""}" data-drop="${k}">
           <button class="cal-whead" data-cal-day="${k}"><small>${w}</small><b>${fromKey(k).getDate()}</b></button>
           <div class="cal-wlist">
-            ${evs.map((e) => `<button class="cal-wev ${isTask(e) && isDone(e, k) ? "done" : ""}" draggable="true" data-drag="${e.id}|${k}" data-cal-open="${e.id}" data-occ="${k}" style="--c:${colorOf(e)}">
+            ${evs.map((e) => `<button class="cal-wev ${isTask(e) && isDone(e, k) ? "done" : ""}" ${e.todo ? "" : `draggable="true" data-drag="${e.id}|${k}"`} data-cal-open="${e.id}" data-occ="${k}" style="--c:${colorOf(e)}">
               ${e.time ? `<small>${esc(timeRange(e))}</small>` : ""}<b>${e.star ? "★ " : ""}${esc(e.title)}</b></button>`).join("")}
             <button class="cal-wadd" data-cal-add="${k}" aria-label="${t("cal.add")}">＋</button>
           </div>
@@ -177,7 +180,7 @@
   function dayBody() {
     const evs = eventsOn(selected), allDay = evs.filter((e) => !e.time);
     const hours = Array.from({ length: 24 }, (_, h) => h);
-    const ev = (e) => `<button class="cal-dev" draggable="true" data-drag="${e.id}|${selected}" data-cal-open="${e.id}" data-occ="${selected}" style="--c:${colorOf(e)}">
+    const ev = (e) => `<button class="cal-dev" ${e.todo ? "" : `draggable="true" data-drag="${e.id}|${selected}"`} data-cal-open="${e.id}" data-occ="${selected}" style="--c:${colorOf(e)}">
       <b>${e.star ? "★ " : ""}${esc(e.title)}</b>${e.time ? `<small>${esc(timeRange(e))}${e.loc ? " · " + esc(e.loc) : ""}</small>` : ""}</button>`;
     return `
       <div class="cal-dayview">
@@ -217,7 +220,7 @@
           ${(e.files || []).map((f) => `<button type="button" class="cal-filebtn" data-cal-file="${e.id}|${f.id}">📎 ${esc(f.name)}</button>`).join("")}
           ${e.note ? `<em>${esc(e.note)}</em>` : ""}
         </span>
-        <button type="button" class="cal-movebtn" data-cal-move="${e.id}|${k}">${t("cal.move")}</button>
+        ${e.todo ? `<span class="todo-badge" title="${t("todo.onCal")}">☑</span>` : `<button type="button" class="cal-movebtn" data-cal-move="${e.id}|${k}">${t("cal.move")}</button>`}
       </div>`;
   }
 
@@ -306,6 +309,7 @@
     else if (ds.calFilter) { hiddenTags.has(ds.calFilter) ? hiddenTags.delete(ds.calFilter) : hiddenTags.add(ds.calFilter); render(); }
     else if ("calEditTags" in ds) openTagEditor();
     else if ("calAdd" in ds) { if (ds.calAdd) select(ds.calAdd); openEvent(null); }
+    else if (ds.calOpen && ds.calOpen.startsWith("todo:")) AureaLists.todo.edit(ds.calOpen.slice(5));
     else if (ds.calOpen) openEvent(findEv(ds.calOpen), ds.occ);
     else if (ds.calDay) {
       select(ds.calDay); render();
@@ -750,14 +754,14 @@
 
   // To Do listesi için: o günün görevleri + işaretleme
   window.AureaCal = {
-    tasksOn: (k) => eventsOn(k, true).filter(isTask).map((e) => ({ ...e, done: isDone(e, k), color: colorOf(e) })),
+    tasksOn: (k) => eventsOn(k, true).filter((e) => isTask(e) && !e.todo).map((e) => ({ ...e, done: isDone(e, k), color: colorOf(e) })),
     toggle: (id, k) => toggleTask(id, k),
     // Sesli asistan için
     tags: () => db.tags.map((tg) => ({ id: tg.id, key: tg.key || "", name: tagName(tg) })),
     eventsBetween(from, to) {
       const out = [];
       for (let k = from, i = 0; k <= to && i < 400; k = addDays(k, 1), i++) {
-        eventsOn(k, true).forEach((e) => out.push({ id: e.id, title: e.title, date: k, time: e.time || "", end: e.end || "",
+        eventsOn(k, true).filter((e) => !e.todo).forEach((e) => out.push({ id: e.id, title: e.title, date: k, time: e.time || "", end: e.end || "",
           note: e.note || "", tag: tagOf(e.tagId) ? tagName(tagOf(e.tagId)) : "", yearly: !!repOf(e), ...(isTask(e) ? { done: isDone(e, k) } : {}) }));
       }
       return out;
