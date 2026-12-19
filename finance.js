@@ -254,6 +254,7 @@
   // Asistan için
   window.AureaFinance = {
     add,
+    newEntry: () => form(null),
     cats: () => CATS.map((c) => ({ c, label: catLabel(c) })),
     // Asistanın sesli okuması için: "€250" yerine "250 euro"
     money: (n) => db.cur === "TRY" || db.cur === "EUR" ? `${(Number(n) || 0).toLocaleString(I18N.locale(), { maximumFractionDigits: 2, minimumFractionDigits: (Number(n) || 0) % 1 ? 2 : 0 })} ${db.cur === "EUR" ? (I18N.lang === "en" ? "euros" : "euro") : "lira"}` : m$(n),

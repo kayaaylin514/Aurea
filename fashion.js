@@ -496,6 +496,7 @@
     });
   }
   window.AureaFashion = { catName,
+    newItem: () => itemForm(null),
     open(id) {
       const it = db.items.find((i) => i.id === id), sh = W.db.items.find((i) => i.id === id && W.inFashion(i));
       if (!it && !sh) return false;

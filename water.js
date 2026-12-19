@@ -184,6 +184,7 @@
   // Asistan için
   window.AureaWater = {
     add: (ml) => add(ml),
+    quick: () => [db.glass, 330, 500, 1000],
     undo: () => undo(),
     setGoal,
     today: () => ({ total: totalOf(keyOf(new Date())), goal: db.goal, glass: db.glass }),

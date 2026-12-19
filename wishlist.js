@@ -203,6 +203,7 @@
   }
   window.AureaWishlist = {
     list: () => db.items.filter(inWish).map((x) => ({ ...x })),
+    newItem: () => form(null),
     open(id) { const x = db.items.find((i) => i.id === id); if (!x) return false; if (location.hash !== "#wishlist") location.hash = "wishlist"; setTimeout(() => detail(x), 60); return true; },
     total: () => { const tt = {}; db.items.filter((x) => inWish(x) && x.price).forEach((x) => { tt[x.cur || "EUR"] = (tt[x.cur || "EUR"] || 0) + x.price; }); return tt; },
     add(name, price) { const item = { id: K.uid(), at: Date.now(), bought: false, name, price: price || 0, cur: "EUR", links: [], note: "", prio: 2, photoPos: { x: 50, y: 50 } }; db.items.push(item); S.save(); render(); return item; },

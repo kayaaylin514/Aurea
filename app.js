@@ -491,6 +491,7 @@ document.addEventListener("click", (e) => {
 });
 // Asistan için: tarifleri bul, aç, açık olanı söyle
 window.AureaRecipes = {
+  newRecipe: () => openForm(),
   list: () => recipes.map((r) => ({ id: r.id, name: r.name, ingredients: r.ingredients || [], steps: r.steps || [], time: r.time || null, servings: r.servings || null, notes: r.notes || "" })),
   open(id) {
     if (location.hash !== "#recipes") location.hash = "recipes";

@@ -215,20 +215,22 @@
     });
 
     // ---------- düzenleme penceresi ----------
-    let editing = null, draftSubs = [];
+    let editing = null, draftSubs = [], pendingNew = null;
+    function newItem() { pendingNew = { id: uid(), text: "", done: false, created: todayKey() }; edit(pendingNew.id); }
     function subsHTML() {
       return draftSubs.map((s, n) => `<div class="todo-subrow"><input value="${esc(s.text)}" data-subtext="${n}" placeholder="${t("todo.subPh")}" />
         <button type="button" class="todo-del" data-subdel="${n}" aria-label="${t("delete")}">✕</button></div>`).join("");
     }
     function edit(id) {
-      editing = db.items.find((x) => x.id === id);
+      editing = db.items.find((x) => x.id === id) || (pendingNew && pendingNew.id === id ? pendingNew : null);
       if (!editing) return;
+      const isNew = editing === pendingNew;
       const i = editing;
       if (isTodo) {
         draftSubs = (i.subs || []).map((s) => ({ ...s }));
         const r = i.rep;
         form.innerHTML = `
-          <h3>${t("todo.editTitle")}</h3>
+          <h3>${t(isNew ? "todo.newTitle" : "todo.editTitle")}</h3>
           <label><span>${t("todo.text")}</span><input name="text" required value="${esc(i.text)}" /></label>
           <div class="cal-row">
             <label><span>${t("todo.due")}</span><input name="due" type="date" value="${esc(i.due || "")}" /></label>
@@ -248,13 +250,13 @@
           <label class="cal-check"><input name="onCal" type="checkbox" ${i.onCal ? "checked" : ""} /> <span>${t("todo.showOnCal")}</span></label>
           <p class="cal-hint">${t("todo.onCalHint")}</p>
           <div class="cal-actions">
-            <button type="button" class="btn-danger" data-ldel>${t("delete")}</button><span></span>
+            <button type="button" class="btn-danger" data-ldel ${isNew ? "hidden" : ""}>${t("delete")}</button><span></span>
             <button type="button" class="btn-ghost" data-lcancel>${t("cancel")}</button>
             <button type="submit" class="btn-primary">${t("save")}</button>
           </div>`;
       } else {
         form.innerHTML = `
-          <h3>${t("shop.editTitle")}</h3>
+          <h3>${t(isNew ? "shop.newTitle" : "shop.editTitle")}</h3>
           <label><span>${t("shop.name")}</span><input name="text" required value="${esc(i.text)}" /></label>
           <div class="cal-row">
             <label class="cal-every"><span>${t("shop.qty")}</span><input name="qty" type="number" min="0" step="any" value="${esc(i.qty ?? "")}" /></label>
@@ -265,7 +267,7 @@
           <datalist id="shop-cats">${[...new Set(db.items.map((x) => x.cat).filter(Boolean))].map((c) => `<option value="${esc(c)}">`).join("")}</datalist>
           <datalist id="shop-stores">${[...new Set(db.items.map((x) => x.store).filter(Boolean))].map((c) => `<option value="${esc(c)}">`).join("")}</datalist>
           <div class="cal-actions">
-            <button type="button" class="btn-danger" data-ldel>${t("delete")}</button><span></span>
+            <button type="button" class="btn-danger" data-ldel ${isNew ? "hidden" : ""}>${t("delete")}</button><span></span>
             <button type="button" class="btn-ghost" data-lcancel>${t("cancel")}</button>
             <button type="submit" class="btn-primary">${t("save")}</button>
           </div>`;
@@ -312,6 +314,7 @@
         i.cat = f.cat.value.trim();
         i.store = f.store.value.trim();
       }
+      if (i === pendingNew) { db.items.push(i); pendingNew = null; }
       dlg.close();
       save();
     });
@@ -347,6 +350,7 @@
       },
       remove,
       edit,
+      newItem,
       toggle,
     };
     if (isTodo) {

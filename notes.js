@@ -436,6 +436,7 @@
   window.AureaNotes = {
     list: () => sorted().map((n) => ({ id: n.id, title: n.title, text: n.text })),
     open(id) { if (location.hash !== "#notes") location.hash = "notes"; open(id); },
+    create() { if (location.hash !== "#notes") location.hash = "notes"; setTimeout(create, 60); },
     add(title, text) { const n = { id: K.uid(), title: title || "", html: esc(text || "").replace(/\n/g, "<br>"), text: text || "", pin: false, created: Date.now(), at: Date.now() }; db.notes.push(n); S.save(); renderList(); return n; },
   };
   render();

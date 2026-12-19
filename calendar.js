@@ -754,6 +754,7 @@
 
   // To Do listesi için: o günün görevleri + işaretleme
   window.AureaCal = {
+    newEvent(k) { select(k || keyOf(new Date())); render(); openEvent(null); },
     tasksOn: (k) => eventsOn(k, true).filter((e) => isTask(e) && !e.todo).map((e) => ({ ...e, done: isDone(e, k), color: colorOf(e) })),
     toggle: (id, k) => toggleTask(id, k),
     // Sesli asistan için
