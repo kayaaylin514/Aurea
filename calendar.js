@@ -1,7 +1,9 @@
 // ---------- Ana sayfa takvimi ----------
-// Gün gün kayıtlar, renkli etiketler, yıllık tekrar (doğum günleri gibi).
+// Gün gün kayıtlar, renkli etiketler, tekrarlar (gün/hafta/ay/yıl/özel), Ay · Hafta · Gün görünümleri,
+// sürükleyerek ya da "Taşı" ile taşıma, konum/adres/bağlantı/dosya ekleri.
 (() => {
   const CKEY = "aurea.calendar";
+  const VKEY = "aurea.calView";
   // key: hazır etiketlerin dile göre çevrilen adı (kullanıcı adını değiştirirse key kalkar)
   const DEFAULT_TAGS = [
     ["special", "#b3a49c"], ["appt", "#99a3b1"], ["bday", "#72251f"], ["sport", "#8090a8"],
@@ -10,19 +12,28 @@
   const OLD_NAMES = { "Özel Günler": "special", "Özel Etkinlikler": "special", "Randevular": "appt", "Doğum Günleri": "bday",
     "Spor": "sport", "Ders": "lesson", "İş": "work", "Görevler": "tasks" };
   const NO_TAG_COLOR = "#8a7a7e";
+  const FREQS = ["day", "week", "month", "year"];
 
   const root = document.getElementById("calendar-root");
   const pad = (n) => String(n).padStart(2, "0");
   const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const fromKey = (k) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+  const addDays = (k, n) => { const d = fromKey(k); d.setDate(d.getDate() + n); return keyOf(d); };
+  const dayDiff = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 864e5);
+  const mondayOf = (k) => { const d = fromKey(k); return addDays(k, -((d.getDay() + 6) % 7)); };
   const uid = () => Math.random().toString(36).slice(2, 10);
   const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const toMin = (s) => { const [h, m] = String(s).split(":").map(Number); return h * 60 + (m || 0); };
+  const fromMin = (n) => { n = Math.max(0, Math.min(23 * 60 + 59, n)); return `${pad(Math.floor(n / 60))}:${pad(n % 60)}`; };
+  const safeURL = (u) => { const s = String(u || "").trim(); if (!s) return ""; return /^https?:\/\//i.test(s) ? s : "https://" + s; };
 
   let db = load();
   const today = new Date();
   let viewY = today.getFullYear();
   let viewM = today.getMonth();
   let selected = keyOf(today);
+  let view = "month";
+  try { const v = localStorage.getItem(VKEY); if (["month", "week", "day"].includes(v)) view = v; } catch {}
   const hiddenTags = new Set(); // legend'da kapatılan etiketler
 
   function load() {
@@ -53,26 +64,52 @@
   const colorOf = (e) => (tagOf(e.tagId) || { color: NO_TAG_COLOR }).color;
   // "Görevler" etiketli kayıtlar: takvimde içi boş daire + işaretlenebilir, o gün To Do listesine düşer
   const isTask = (e) => { const tg = tagOf(e.tagId); return !!tg && tg.key === "tasks"; };
-  function toggleTask(id) {
+
+  // ---------- tekrar ----------
+  // Eski kayıtlardaki "yearly: true" her yıl tekrar olarak okunur; kayıt değiştirilmez.
+  const repOf = (e) => (e.rep && FREQS.includes(e.rep.freq) ? e.rep : e.yearly ? { freq: "year", every: 1 } : null);
+  function occurs(e, k) {
+    if ((e.ex || []).includes(k)) return false;
+    if (e.date === k) return true;
+    const r = repOf(e);
+    if (!r || k < e.date || (r.until && k > r.until)) return false;
+    const n = Math.max(1, +r.every || 1), a = fromKey(e.date), b = fromKey(k);
+    if (r.freq === "day") return dayDiff(e.date, k) % n === 0;
+    if (r.freq === "week") return dayDiff(e.date, k) % (7 * n) === 0;
+    if (r.freq === "month") return a.getDate() === b.getDate() && ((b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth()) % n === 0;
+    return a.getMonth() === b.getMonth() && a.getDate() === b.getDate() && (b.getFullYear() - a.getFullYear()) % n === 0;
+  }
+  function repText(r) {
+    if (!r) return "";
+    const n = Math.max(1, +r.every || 1);
+    return n === 1 ? t("cal.rep." + r.freq) : t("cal.everyN", { n, unit: t("cal.unit." + r.freq) });
+  }
+  // Tekrarlanan görevlerde her günün işareti ayrı tutulur
+  const isDone = (e, k) => (repOf(e) ? (e.doneOn || []).includes(k) : !!e.done);
+  function toggleTask(id, k = keyOf(new Date())) {
     const ev = db.events.find((x) => x.id === id);
     if (!ev) return;
-    ev.done = !ev.done;
+    if (repOf(ev)) {
+      const s = new Set(ev.doneOn || []);
+      s.has(k) ? s.delete(k) : s.add(k);
+      ev.doneOn = [...s];
+    } else ev.done = !ev.done;
     save(); render();
   }
 
   function eventsOn(k, includeHidden = false) {
     return db.events
-      .filter((e) => e.date === k || (e.yearly && e.date.slice(5) === k.slice(5) && e.date <= k))
+      .filter((e) => occurs(e, k))
       .filter((e) => includeHidden || !hiddenTags.has(tagOf(e.tagId) ? e.tagId : "none"))
       .sort((a, b) => (a.time || "99").localeCompare(b.time || "99") || a.title.localeCompare(b.title, "tr"));
   }
 
   // ---------- Yaklaşanlar: önümüzdeki 7 günün ★ işaretli kayıtları ----------
   function upcoming(todayKey) {
-    const out = [], d = fromKey(todayKey);
-    for (let i = 0; i < 7; i++, d.setDate(d.getDate() + 1)) {
-      const k = keyOf(d);
-      eventsOn(k, true).filter((e) => e.star && !(isTask(e) && e.done)).forEach((e) => out.push({ e, k, i }));
+    const out = [];
+    for (let i = 0; i < 7; i++) {
+      const k = addDays(todayKey, i);
+      eventsOn(k, true).filter((e) => e.star && !(isTask(e) && isDone(e, k))).forEach((e) => out.push({ e, k, i }));
     }
     return out;
   }
@@ -90,16 +127,19 @@
         </section>`;
   }
 
-  // ---------- render ----------
-  function render() {
-    const loc = I18N.locale();
+  // ---------- görünümler ----------
+  // Takvimdeki küçük kayıt: sürüklenebilir (data-drag="id|gün")
+  function chip(e, k, withTime = true) {
+    const c = colorOf(e), drag = `draggable="true" data-drag="${e.id}|${k}"`;
+    if (isTask(e)) return `<span class="cal-ev cal-task ${isDone(e, k) ? "done" : ""}" ${drag}><i class="cal-dot" style="--c:${c}" data-cal-toggle="${e.id}" data-k="${k}" role="checkbox" aria-checked="${isDone(e, k)}"></i><span>${esc(e.title)}</span></span>`;
+    return `<span class="cal-ev" ${drag} style="background:${c};color:${textOn(c)}">${withTime && e.time ? `<b>${e.time}</b> ` : ""}${esc(e.title)}${repOf(e) ? ` <small class="cal-rep" aria-hidden="true">↻</small>` : ""}</span>`;
+  }
+
+  function monthBody(todayKey) {
     const first = new Date(viewY, viewM, 1);
     const offset = (first.getDay() + 6) % 7;
     const n = new Date(viewY, viewM + 1, 0).getDate();
     const total = Math.ceil((offset + n) / 7) * 7;
-    const todayKey = keyOf(new Date());
-    const isThisMonth = viewY === today.getFullYear() && viewM === today.getMonth();
-
     let cells = "";
     for (let i = 0; i < total; i++) {
       const d = i - offset + 1;
@@ -107,35 +147,102 @@
       const k = `${viewY}-${pad(viewM + 1)}-${pad(d)}`;
       const evs = eventsOn(k);
       cells += `
-        <button class="cal-cell ${k === todayKey ? "today" : ""} ${k === selected ? "sel" : ""}" data-cal-day="${k}">
+        <div class="cal-cell ${k === todayKey ? "today" : ""} ${k === selected ? "sel" : ""}" data-cal-day="${k}" data-drop="${k}" role="button" tabindex="0">
           <span class="cal-num">${d}</span>
           <span class="cal-evs">
-            ${evs.slice(0, 3).map((e) => {
-              const c = colorOf(e);
-              if (isTask(e)) return `<span class="cal-ev cal-task ${e.done ? "done" : ""}"><i class="cal-dot" style="--c:${c}" data-cal-toggle="${e.id}" role="checkbox" aria-checked="${!!e.done}"></i><span>${esc(e.title)}</span></span>`;
-              return `<span class="cal-ev" style="background:${c};color:${textOn(c)}">${e.time ? `<b>${e.time}</b> ` : ""}${esc(e.title)}</span>`;
-            }).join("")}
+            ${evs.slice(0, 3).map((e) => chip(e, k)).join("")}
             ${evs.length > 3 ? `<span class="cal-more">+${evs.length - 3}</span>` : ""}
           </span>
-        </button>`;
+        </div>`;
     }
+    return `<div class="cal-grid">${t("cal.weekdays").map((w) => `<div class="cal-wd">${w}</div>`).join("")}${cells}</div>`;
+  }
 
+  function weekBody(todayKey) {
+    const mon = mondayOf(selected), wd = t("cal.weekdays");
+    return `<div class="cal-week">${wd.map((w, i) => {
+      const k = addDays(mon, i), evs = eventsOn(k);
+      return `
+        <div class="cal-wcol ${k === todayKey ? "today" : ""} ${k === selected ? "sel" : ""}" data-drop="${k}">
+          <button class="cal-whead" data-cal-day="${k}"><small>${w}</small><b>${fromKey(k).getDate()}</b></button>
+          <div class="cal-wlist">
+            ${evs.map((e) => `<button class="cal-wev ${isTask(e) && isDone(e, k) ? "done" : ""}" draggable="true" data-drag="${e.id}|${k}" data-cal-open="${e.id}" data-occ="${k}" style="--c:${colorOf(e)}">
+              ${e.time ? `<small>${esc(timeRange(e))}</small>` : ""}<b>${e.star ? "★ " : ""}${esc(e.title)}</b></button>`).join("")}
+            <button class="cal-wadd" data-cal-add="${k}" aria-label="${t("cal.add")}">＋</button>
+          </div>
+        </div>`;
+    }).join("")}</div>`;
+  }
+
+  function dayBody() {
+    const evs = eventsOn(selected), allDay = evs.filter((e) => !e.time);
+    const hours = Array.from({ length: 24 }, (_, h) => h);
+    const ev = (e) => `<button class="cal-dev" draggable="true" data-drag="${e.id}|${selected}" data-cal-open="${e.id}" data-occ="${selected}" style="--c:${colorOf(e)}">
+      <b>${e.star ? "★ " : ""}${esc(e.title)}</b>${e.time ? `<small>${esc(timeRange(e))}${e.loc ? " · " + esc(e.loc) : ""}</small>` : ""}</button>`;
+    return `
+      <div class="cal-dayview">
+        <div class="cal-hour cal-allday" data-drop="${selected}" data-hour="">
+          <span>${t("cal.allDay")}</span><div>${allDay.map(ev).join("")}</div>
+        </div>
+        <div class="cal-hours">
+          ${hours.map((h) => `<div class="cal-hour" data-drop="${selected}" data-hour="${h}">
+            <span>${pad(h)}:00</span><div>${evs.filter((e) => e.time && +e.time.slice(0, 2) === h).map(ev).join("")}</div></div>`).join("")}
+        </div>
+      </div>`;
+  }
+
+  function headTitle() {
+    const loc = I18N.locale();
+    if (view === "month") return `${t("months")[viewM]} ${viewY}`;
+    if (view === "day") return fromKey(selected).toLocaleDateString(loc, { day: "numeric", month: "long", year: "numeric" });
+    const a = fromKey(mondayOf(selected)), b = fromKey(addDays(mondayOf(selected), 6));
+    return a.getMonth() === b.getMonth()
+      ? `${a.getDate()} – ${b.getDate()} ${t("months")[b.getMonth()]} ${b.getFullYear()}`
+      : `${a.getDate()} ${t("months")[a.getMonth()].slice(0, 3)} – ${b.getDate()} ${t("months")[b.getMonth()].slice(0, 3)} ${b.getFullYear()}`;
+  }
+
+  // Gün panelindeki kayıt: konum, adres (harita), bağlantı, dosyalar, Taşı
+  function itemHTML(e, k) {
+    const task = isTask(e), meta = [timeRange(e), repText(repOf(e)) && "↻ " + repText(repOf(e))].filter(Boolean).join(" · ");
+    const url = safeURL(e.url);
+    return `
+      <div class="cal-item ${task ? "is-task" : ""} ${task && isDone(e, k) ? "done" : ""}" data-cal-open="${e.id}" data-occ="${k}" role="button" tabindex="0">
+        ${task ? `<i class="cal-dot" style="--c:${colorOf(e)}" data-cal-toggle="${e.id}" data-k="${k}" role="checkbox" aria-checked="${isDone(e, k)}"></i>` : `<i style="background:${colorOf(e)}"></i>`}
+        <span>
+          <b>${e.star ? `<span class="cal-star" aria-label="${t("cal.starAria")}">★</span> ` : ""}${esc(e.title)}</b>
+          ${meta ? `<small>${esc(meta)}</small>` : ""}
+          ${e.loc ? `<small class="cal-loc">📍 ${esc(e.loc)}</small>` : ""}
+          ${e.addr ? `<a class="cal-link" href="https://maps.apple.com/?q=${encodeURIComponent(e.addr)}" target="_blank" rel="noopener">🗺 ${esc(e.addr)}</a>` : ""}
+          ${url ? `<a class="cal-link" href="${esc(url)}" target="_blank" rel="noopener">🔗 ${esc(e.url.replace(/^https?:\/\//, ""))}</a>` : ""}
+          ${(e.files || []).map((f) => `<button type="button" class="cal-filebtn" data-cal-file="${e.id}|${f.id}">📎 ${esc(f.name)}</button>`).join("")}
+          ${e.note ? `<em>${esc(e.note)}</em>` : ""}
+        </span>
+        <button type="button" class="cal-movebtn" data-cal-move="${e.id}|${k}">${t("cal.move")}</button>
+      </div>`;
+  }
+
+  // ---------- render ----------
+  function render() {
+    const loc = I18N.locale();
+    const todayKey = keyOf(new Date());
     const selDate = fromKey(selected);
     const dayEvents = eventsOn(selected, true);
+    const body = view === "week" ? weekBody(todayKey) : view === "day" ? dayBody() : monthBody(todayKey);
 
     root.innerHTML = `
       <div class="cal-wrap">
-        <section class="cal-card">
+        <section class="cal-card cal-main">
           <div class="cal-head">
-            <button class="cal-arrow" data-cal-nav="-1" aria-label="${t("cal.prevMonth")}">‹</button>
-            <h3>${t("months")[viewM]} ${viewY}</h3>
-            <button class="cal-arrow" data-cal-nav="1" aria-label="${t("cal.nextMonth")}">›</button>
-            ${isThisMonth ? "" : `<button class="btn-ghost cal-todaybtn" data-cal-today>${t("cal.today")}</button>`}
+            <button class="cal-arrow" data-cal-nav="-1" aria-label="${t("cal.prev")}">‹</button>
+            <h3>${headTitle()}</h3>
+            <button class="cal-arrow" data-cal-nav="1" aria-label="${t("cal.next")}">›</button>
           </div>
-          <div class="cal-grid">
-            ${t("cal.weekdays").map((w) => `<div class="cal-wd">${w}</div>`).join("")}
-            ${cells}
+          <div class="cal-tools">
+            <div class="cal-seg" role="tablist">${["month", "week", "day"].map((v) =>
+              `<button role="tab" aria-selected="${v === view}" class="${v === view ? "on" : ""}" data-cal-view="${v}">${t("cal.view." + v)}</button>`).join("")}</div>
+            <button class="btn-ghost cal-todaybtn" data-cal-today>${t("cal.backToday")}</button>
           </div>
+          ${body}
           <div class="cal-legend">
             ${db.tags.map((tg) => `
               <button class="cal-tag ${hiddenTags.has(tg.id) ? "off" : ""}" data-cal-filter="${tg.id}" aria-pressed="${!hiddenTags.has(tg.id)}">
@@ -155,50 +262,213 @@
             <button class="btn-primary" data-cal-add>${t("cal.add")}</button>
           </div>
           <div class="cal-list">
-            ${dayEvents.length ? dayEvents.map((e) => {
-              const meta = esc(timeRange(e));
-              return `
-                <button class="cal-item ${isTask(e) ? "is-task" : ""} ${isTask(e) && e.done ? "done" : ""}" data-cal-open="${e.id}">
-                  ${isTask(e) ? `<i class="cal-dot" style="--c:${colorOf(e)}" data-cal-toggle="${e.id}" role="checkbox" aria-checked="${!!e.done}"></i>` : `<i style="background:${colorOf(e)}"></i>`}
-                  <span><b>${e.star ? `<span class="cal-star" aria-label="${t("cal.starAria")}">★</span> ` : ""}${esc(e.title)}</b>${meta ? `<small>${meta}</small>` : ""}${e.note ? `<em>${esc(e.note)}</em>` : ""}</span>
-                </button>`;
-            }).join("") : `<p class="cal-empty">${t("cal.empty")}</p>`}
+            ${dayEvents.length ? dayEvents.map((e) => itemHTML(e, selected)).join("") : `<p class="cal-empty">${t("cal.empty")}</p>`}
           </div>
         </section>
         ${upcomingCard(todayKey)}
         </div>
       </div>`;
+    if (view === "day") {
+      const box = root.querySelector(".cal-hours"), first = dayEvents.find((e) => e.time);
+      const h = first ? Math.max(0, +first.time.slice(0, 2) - 1) : 7;
+      const row = box && box.children[h];
+      if (row) box.scrollTop = row.offsetTop - box.offsetTop;
+    }
   }
+
+  function select(k) {
+    selected = k;
+    const d = fromKey(k); viewY = d.getFullYear(); viewM = d.getMonth();
+  }
+  function nav(dir) {
+    if (view === "month") {
+      viewM += dir;
+      if (viewM < 0) { viewM = 11; viewY--; }
+      if (viewM > 11) { viewM = 0; viewY++; }
+    } else select(addDays(selected, view === "week" ? 7 * dir : dir));
+  }
+  const findEv = (id) => db.events.find((x) => x.id === id);
 
   root.addEventListener("click", (e) => {
     const tog = e.target.closest("[data-cal-toggle]");
-    if (tog) { e.stopPropagation(); toggleTask(tog.dataset.calToggle); return; }
-    const b = e.target.closest("button");
-    if (!b) return;
-    const ds = b.dataset;
-    if (ds.calNav) {
-      viewM += +ds.calNav;
-      if (viewM < 0) { viewM = 11; viewY--; }
-      if (viewM > 11) { viewM = 0; viewY++; }
-      render();
-    } else if ("calToday" in ds) {
-      viewY = today.getFullYear(); viewM = today.getMonth(); selected = keyOf(today); render();
-    } else if (ds.calDay) {
-      selected = ds.calDay;
-      const sd = fromKey(selected); viewY = sd.getFullYear(); viewM = sd.getMonth();
-      render();
+    if (tog) { e.stopPropagation(); toggleTask(tog.dataset.calToggle, tog.dataset.k); return; }
+    if (e.target.closest("a")) return; // bağlantılar kendi işini yapar
+    const fileBtn = e.target.closest("[data-cal-file]");
+    if (fileBtn) { const [eid, fid] = fileBtn.dataset.calFile.split("|"); openFile(findEv(eid), fid); return; }
+    const mv = e.target.closest("[data-cal-move]");
+    if (mv) { const [id, k] = mv.dataset.calMove.split("|"); openMove(findEv(id), k); return; }
+    const el = e.target.closest("[data-cal-nav],[data-cal-today],[data-cal-view],[data-cal-filter],[data-cal-edit-tags],[data-cal-add],[data-cal-open],[data-cal-day]");
+    if (!el) return;
+    const ds = el.dataset;
+    if (ds.calNav) { nav(+ds.calNav); render(); }
+    else if ("calToday" in ds) { select(keyOf(new Date())); render(); }
+    else if (ds.calView) { view = ds.calView; try { localStorage.setItem(VKEY, view); } catch {} if (view === "month") select(selected); render(); }
+    else if (ds.calFilter) { hiddenTags.has(ds.calFilter) ? hiddenTags.delete(ds.calFilter) : hiddenTags.add(ds.calFilter); render(); }
+    else if ("calEditTags" in ds) openTagEditor();
+    else if ("calAdd" in ds) { if (ds.calAdd) select(ds.calAdd); openEvent(null); }
+    else if (ds.calOpen) openEvent(findEv(ds.calOpen), ds.occ);
+    else if (ds.calDay) {
+      select(ds.calDay); render();
       if (window.innerWidth < 900) root.querySelector(".cal-day").scrollIntoView({ behavior: "smooth", block: "nearest" });
-    } else if (ds.calFilter) {
-      hiddenTags.has(ds.calFilter) ? hiddenTags.delete(ds.calFilter) : hiddenTags.add(ds.calFilter);
-      render();
-    } else if ("calEditTags" in ds) {
-      openTagEditor();
-    } else if ("calAdd" in ds) {
-      openEvent(null);
-    } else if (ds.calOpen) {
-      openEvent(db.events.find((x) => x.id === ds.calOpen));
     }
   });
+  root.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const el = e.target.closest(".cal-cell[data-cal-day], .cal-item[data-cal-open]");
+    if (el && e.target === el) { e.preventDefault(); el.click(); }
+  });
+
+  // ---------- sürükle-bırak ----------
+  root.addEventListener("dragstart", (e) => {
+    const el = e.target.closest && e.target.closest("[data-drag]");
+    if (!el) return;
+    e.dataTransfer.setData("text/plain", el.dataset.drag);
+    e.dataTransfer.effectAllowed = "move";
+    el.classList.add("dragging");
+  });
+  root.addEventListener("dragend", () => root.querySelectorAll(".dragging, .drop-over").forEach((x) => x.classList.remove("dragging", "drop-over")));
+  root.addEventListener("dragover", (e) => {
+    const tgt = e.target.closest && e.target.closest("[data-drop]");
+    if (!tgt) return;
+    e.preventDefault();
+    root.querySelectorAll(".drop-over").forEach((x) => x !== tgt && x.classList.remove("drop-over"));
+    tgt.classList.add("drop-over");
+  });
+  root.addEventListener("drop", (e) => {
+    const tgt = e.target.closest && e.target.closest("[data-drop]");
+    if (!tgt) return;
+    e.preventDefault();
+    const [id, from] = (e.dataTransfer.getData("text/plain") || "").split("|");
+    const ev = findEv(id);
+    if (!ev) return;
+    const hour = tgt.dataset.hour;
+    if (hour === undefined) moveEvent(ev, from, tgt.dataset.drop);
+    else if (hour === "") moveEvent(ev, from, tgt.dataset.drop, "", "");
+    else {
+      const nt = `${pad(+hour)}:${ev.time ? ev.time.slice(3) : "00"}`;
+      moveEvent(ev, from, tgt.dataset.drop, nt);
+    }
+  });
+
+  // ---------- tekrarlanan kayıt: "yalnızca bu" mu "tüm seri" mi ----------
+  document.body.insertAdjacentHTML("beforeend", `
+    <dialog id="cal-scope" class="sheet cal-scope">
+      <div class="cal-form">
+        <h3 data-i18n="cal.scopeTitle">${t("cal.scopeTitle")}</h3>
+        <p class="cal-hint" id="cal-scope-q"></p>
+        <button type="button" class="btn-primary" data-scope="one" data-i18n="cal.scopeOne">${t("cal.scopeOne")}</button>
+        <button type="button" class="btn-ghost" data-scope="all" data-i18n="cal.scopeAll">${t("cal.scopeAll")}</button>
+        <button type="button" class="btn-ghost cal-scope-cancel" data-scope="" data-i18n="cancel">${t("cancel")}</button>
+      </div>
+    </dialog>`);
+  const scopeDlg = document.getElementById("cal-scope");
+  let scopeResolve = null;
+  function askScope(kind) {
+    document.getElementById("cal-scope-q").textContent = t(kind === "del" ? "cal.scopeDel" : kind === "move" ? "cal.scopeMove" : "cal.scopeEdit");
+    scopeDlg.showModal();
+    return new Promise((res) => { scopeResolve = res; });
+  }
+  scopeDlg.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-scope]");
+    if (!b && e.target !== scopeDlg) return;
+    const v = b ? b.dataset.scope || null : null;
+    scopeDlg.close();
+    if (scopeResolve) { scopeResolve(v); scopeResolve = null; }
+  });
+  scopeDlg.addEventListener("cancel", () => { if (scopeResolve) { scopeResolve(null); scopeResolve = null; } });
+
+  // Tek bir tekrarı seriden ayırır: seride o gün atlanır, yerine bağımsız bir kayıt gelir
+  function detach(ev, k, patch) {
+    ev.ex = [...new Set([...(ev.ex || []), k])];
+    const one = { ...ev, ...patch, id: uid(), rep: null, yearly: false, ex: [], doneOn: [], done: isDone(ev, k), of: ev.id };
+    if (!("date" in patch)) one.date = k;
+    db.events.push(one);
+    return one;
+  }
+
+  // Taşıma: tarih (ve isteğe bağlı saat) değişir, diğer bilgiler aynen kalır
+  async function moveEvent(ev, from, toDate, toTime, toEnd) {
+    if (!ev || !toDate) return;
+    from = from || ev.date;
+    const patch = { date: toDate };
+    if (toTime !== undefined) {
+      patch.time = toTime;
+      if (toEnd !== undefined) patch.end = toTime ? toEnd : "";
+      else patch.end = toTime && ev.time && ev.end ? fromMin(toMin(toTime) + toMin(ev.end) - toMin(ev.time)) : "";
+      if (patch.end && patch.end <= patch.time) patch.end = "";
+    }
+    if (toDate === from && (toTime === undefined || (toTime === ev.time && (patch.end ?? ev.end) === ev.end))) return;
+    if (repOf(ev)) {
+      const scope = await askScope("move");
+      if (!scope) return;
+      if (scope === "one") detach(ev, from, patch);
+      else { Object.assign(ev, patch, { date: addDays(ev.date, dayDiff(from, toDate)) }); }
+    } else Object.assign(ev, patch);
+    save(); select(toDate); render();
+  }
+
+  // ---------- Taşı penceresi (sürüklemeden taşımak için) ----------
+  document.body.insertAdjacentHTML("beforeend", `
+    <dialog id="cal-move" class="sheet">
+      <form class="cal-form" id="cal-move-form">
+        <h3 data-i18n="cal.moveTitle">${t("cal.moveTitle")}</h3>
+        <p class="cal-hint" id="cal-move-name"></p>
+        <label><span data-i18n="cal.date">${t("cal.date")}</span><input name="date" type="date" required /></label>
+        <div class="cal-row">
+          <label><span data-i18n="cal.time">${t("cal.time")}</span><input name="time" type="time" /></label>
+          <label><span data-i18n="cal.endTime">${t("cal.endTime")}</span><input name="end" type="time" /></label>
+        </div>
+        <div class="cal-actions">
+          <span></span><span></span>
+          <button type="button" class="btn-ghost" data-cal-cancel data-i18n="cancel">${t("cancel")}</button>
+          <button type="submit" class="btn-primary" data-i18n="cal.move">${t("cal.move")}</button>
+        </div>
+      </form>
+    </dialog>`);
+  const moveDlg = document.getElementById("cal-move");
+  const moveForm = document.getElementById("cal-move-form");
+  let moving = null;
+  function openMove(ev, k) {
+    if (!ev) return;
+    moving = { ev, k };
+    document.getElementById("cal-move-name").textContent = ev.title;
+    moveForm.elements.date.value = k;
+    moveForm.elements.time.value = ev.time || "";
+    moveForm.elements.end.value = ev.end || "";
+    moveDlg.showModal();
+  }
+  moveDlg.querySelector("[data-cal-cancel]").onclick = () => moveDlg.close();
+  moveForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = moveForm.elements;
+    if (f.time.value && f.end.value && f.end.value <= f.time.value) { f.end.setCustomValidity(t("cal.endBeforeStart")); f.end.reportValidity(); return; }
+    f.end.setCustomValidity("");
+    moveDlg.close();
+    moveEvent(moving.ev, moving.k, f.date.value, f.time.value, f.time.value ? f.end.value : "");
+  });
+  moveForm.elements.end.addEventListener("input", () => moveForm.elements.end.setCustomValidity(""));
+  // Başlangıç saati değişince süre korunur (bitiş de aynı kadar kayar)
+  moveForm.elements.time.addEventListener("change", () => {
+    const f = moveForm.elements, ev = moving && moving.ev;
+    if (ev && ev.time && ev.end && f.time.value) f.end.value = fromMin(toMin(f.time.value) + toMin(ev.end) - toMin(ev.time));
+  });
+
+  // ---------- dosya ekleri (IndexedDB "files", anahtar "calfile:<id>") ----------
+  async function openFile(ev, fid) {
+    const f = ev && (ev.files || []).find((x) => x.id === fid);
+    if (!f || !window.AureaDB) return;
+    const blob = await AureaDB.get("files", "calfile:" + fid);
+    if (!blob) { alert(t("cal.fileMissing")); return; }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.target = "_blank"; a.rel = "noopener";
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  // Başka kayıt (ör. seriden ayrılan tek gün) aynı dosyayı kullanmıyorsa siler
+  function dropFiles(ids) {
+    ids.forEach((fid) => {
+      if (!db.events.some((e) => (e.files || []).some((x) => x.id === fid)) && window.AureaDB) AureaDB.del("files", "calfile:" + fid);
+    });
+  }
 
   // ---------- event dialog ----------
   document.body.insertAdjacentHTML("beforeend", `
@@ -215,8 +485,32 @@
           <span data-i18n="cal.tag">${t("cal.tag")}</span>
           <div class="cal-tagpick" id="cal-tagpick"></div>
         </div>
+        <label><span data-i18n="cal.repeat">${t("cal.repeat")}</span>
+          <select name="rep" class="cal-select">
+            <option value="" data-i18n="cal.rep.none">${t("cal.rep.none")}</option>
+            ${FREQS.map((f) => `<option value="${f}" data-i18n="cal.rep.${f}">${t("cal.rep." + f)}</option>`).join("")}
+            <option value="custom" data-i18n="cal.rep.custom">${t("cal.rep.custom")}</option>
+          </select>
+        </label>
+        <div class="cal-row cal-custom" hidden>
+          <label class="cal-every"><span data-i18n="cal.every">${t("cal.every")}</span><input name="every" type="number" min="1" max="999" value="2" /></label>
+          <label><span data-i18n="cal.unit">${t("cal.unit")}</span>
+            <select name="unit" class="cal-select">${FREQS.map((f) => `<option value="${f}" data-i18n="cal.unit.${f}">${t("cal.unit." + f)}</option>`).join("")}</select></label>
+        </div>
+        <label class="cal-until" hidden><span data-i18n="cal.until">${t("cal.until")}</span><input name="until" type="date" /></label>
         <label><span data-i18n="cal.note">${t("cal.note")}</span><textarea name="note" rows="2"></textarea></label>
-        <label class="cal-check"><input name="yearly" type="checkbox" /> <span data-i18n="cal.yearly">${t("cal.yearly")}</span></label>
+        <details class="cal-more-box">
+          <summary data-i18n="cal.more">${t("cal.more")}</summary>
+          <div class="cal-more-in">
+            <label><span data-i18n="cal.loc">${t("cal.loc")}</span><input name="loc" data-i18n-ph="cal.locPh" placeholder="${t("cal.locPh")}" /></label>
+            <label><span data-i18n="cal.addr">${t("cal.addr")}</span><input name="addr" data-i18n-ph="cal.addrPh" placeholder="${t("cal.addrPh")}" /></label>
+            <label><span data-i18n="cal.url">${t("cal.url")}</span><input name="url" type="text" inputmode="url" placeholder="https://…" /></label>
+            <div class="cal-field"><span data-i18n="cal.files">${t("cal.files")}</span>
+              <div class="cal-files" id="cal-files"></div>
+              <label class="btn-ghost cal-addfile"><span data-i18n="cal.addFile">${t("cal.addFile")}</span><input type="file" id="cal-file-in" multiple hidden /></label>
+            </div>
+          </div>
+        </details>
         <label class="cal-check cal-starchk"><input name="star" type="checkbox" /> <span class="cal-starbox" aria-hidden="true">★</span> <span data-i18n="cal.star">${t("cal.star")}</span></label>
         <div class="cal-actions">
           <button type="button" class="btn-danger" id="cal-event-delete">${t("delete")}</button>
@@ -229,8 +523,10 @@
   const evDlg = document.getElementById("cal-event");
   const evForm = document.getElementById("cal-event-form");
   const delBtn = document.getElementById("cal-event-delete");
-  let editing = null;
+  const filesBox = document.getElementById("cal-files");
+  let editing = null, editOcc = null;
   let pickedTag = null;
+  let draftFiles = []; // { id, name, type, size, blob? }
 
   function renderTagPick() {
     const opts = [{ id: null, name: t("cal.noTag"), color: NO_TAG_COLOR }, ...db.tags];
@@ -244,19 +540,52 @@
     pickedTag = b.dataset.pick || null;
     renderTagPick();
   });
+  function renderFiles() {
+    filesBox.innerHTML = draftFiles.length ? draftFiles.map((f) => `
+      <span class="cal-filechip">📎 ${esc(f.name)}<button type="button" data-rmfile="${f.id}" aria-label="${t("delete")}">✕</button></span>`).join("")
+      : `<small class="cal-hint">${t("cal.noFiles")}</small>`;
+  }
+  filesBox.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-rmfile]");
+    if (b) { draftFiles = draftFiles.filter((f) => f.id !== b.dataset.rmfile); renderFiles(); }
+  });
+  document.getElementById("cal-file-in").addEventListener("change", (e) => {
+    [...e.target.files].forEach((f) => draftFiles.push({ id: uid(), name: f.name, type: f.type, size: f.size, blob: f }));
+    e.target.value = "";
+    renderFiles();
+  });
+  function syncRepUI() {
+    const v = evForm.elements.rep.value;
+    evForm.querySelector(".cal-custom").hidden = v !== "custom";
+    evForm.querySelector(".cal-until").hidden = !v;
+  }
+  evForm.elements.rep.addEventListener("change", syncRepUI);
 
-  function openEvent(ev) {
+  function openEvent(ev, occ) {
     editing = ev;
+    editOcc = ev ? occ || ev.date : null;
     evForm.reset();
     document.getElementById("cal-event-title").textContent = t(ev ? "cal.editEvent" : "cal.newEvent");
-    evForm.elements.title.value = ev ? ev.title : "";
-    evForm.elements.date.value = ev ? ev.date : selected;
-    evForm.elements.time.value = ev ? ev.time || "" : "";
-    evForm.elements.end.value = ev ? ev.end || "" : "";
-    evForm.elements.end.setCustomValidity("");
-    evForm.elements.note.value = ev ? ev.note || "" : "";
-    evForm.elements.yearly.checked = ev ? !!ev.yearly : false;
-    evForm.elements.star.checked = ev ? !!ev.star : false;
+    const f = evForm.elements;
+    f.title.value = ev ? ev.title : "";
+    f.date.value = ev ? editOcc : selected;
+    f.time.value = ev ? ev.time || "" : "";
+    f.end.value = ev ? ev.end || "" : "";
+    f.end.setCustomValidity("");
+    f.note.value = ev ? ev.note || "" : "";
+    f.star.checked = ev ? !!ev.star : false;
+    f.loc.value = ev ? ev.loc || "" : "";
+    f.addr.value = ev ? ev.addr || "" : "";
+    f.url.value = ev ? ev.url || "" : "";
+    const r = ev && repOf(ev);
+    f.rep.value = !r ? "" : (+r.every || 1) === 1 ? r.freq : "custom";
+    f.every.value = r ? Math.max(1, +r.every || 1) : 2;
+    f.unit.value = r ? r.freq : "week";
+    f.until.value = r && r.until ? r.until : "";
+    syncRepUI();
+    draftFiles = ev ? (ev.files || []).map((x) => ({ ...x })) : [];
+    renderFiles();
+    evForm.querySelector(".cal-more-box").open = !!(ev && (ev.loc || ev.addr || ev.url || (ev.files || []).length));
     pickedTag = ev ? (tagOf(ev.tagId) ? ev.tagId : null) : null;
     delBtn.hidden = !ev;
     delBtn.textContent = t("delete");
@@ -265,9 +594,17 @@
     evDlg.showModal();
   }
   evDlg.querySelector("[data-cal-cancel]").onclick = () => evDlg.close();
-  delBtn.onclick = () => {
+  delBtn.onclick = async () => {
+    if (repOf(editing)) {
+      const scope = await askScope("del");
+      if (!scope) return;
+      if (scope === "one") editing.ex = [...new Set([...(editing.ex || []), editOcc])];
+      else { db.events = db.events.filter((x) => x.id !== editing.id); dropFiles((editing.files || []).map((x) => x.id)); }
+      save(); evDlg.close(); render(); return;
+    }
     if (!delBtn.dataset.confirm) { delBtn.dataset.confirm = "1"; delBtn.textContent = t("cal.confirmDelete"); return; }
     db.events = db.events.filter((x) => x.id !== editing.id);
+    dropFiles((editing.files || []).map((x) => x.id));
     save(); evDlg.close(); render();
   };
   // Bitiş saati başlangıçtan önce olamaz.
@@ -278,27 +615,42 @@
   evForm.elements.time.addEventListener("input", checkEnd);
   evForm.elements.end.addEventListener("input", checkEnd);
 
-  evForm.addEventListener("submit", (e) => {
+  evForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = evForm.elements;
+    const repV = f.rep.value;
+    const rep = !repV ? null : { freq: repV === "custom" ? f.unit.value : repV, every: repV === "custom" ? Math.max(1, Math.min(999, +f.every.value || 1)) : 1, ...(f.until.value ? { until: f.until.value } : {}) };
     const data = {
-      id: editing ? editing.id : uid(),
       title: f.title.value.trim(),
       date: f.date.value,
       time: f.time.value,
       end: f.time.value ? f.end.value : "",
       note: f.note.value.trim(),
       tagId: pickedTag,
-      yearly: f.yearly.checked,
+      rep,
+      yearly: !!rep && rep.freq === "year" && rep.every === 1 && !rep.until,
       star: f.star.checked,
-      done: editing ? !!editing.done : false,
+      loc: f.loc.value.trim(),
+      addr: f.addr.value.trim(),
+      url: f.url.value.trim(),
     };
     if (!data.title || !data.date) return;
-    db.events = editing ? db.events.map((x) => (x.id === editing.id ? data : x)) : [...db.events, data];
+    const wasRep = editing && repOf(editing);
+    let scope = null;
+    if (wasRep) { scope = await askScope("edit"); if (!scope) return; }
+    // Yeni dosyalar kaydedilir
+    for (const x of draftFiles) if (x.blob && window.AureaDB) { await AureaDB.put("files", "calfile:" + x.id, x.blob); delete x.blob; }
+    data.files = draftFiles.map(({ id, name, type, size }) => ({ id, name, type, size }));
+    const oldFiles = editing ? (editing.files || []).map((x) => x.id) : [];
+    if (!editing) db.events.push({ id: uid(), ...data, ex: [], doneOn: [], done: false });
+    else if (scope === "one") detach(editing, editOcc, data);
+    else if (scope === "all") {
+      // Tüm seri: tarih değiştiyse seri aynı gün kadar kayar; atlanan günler ve işaretler korunur
+      Object.assign(editing, data, { date: addDays(editing.date, dayDiff(editOcc, data.date)) });
+    } else Object.assign(editing, data);
+    dropFiles(oldFiles.filter((id) => !data.files.some((x) => x.id === id)));
     save();
-    selected = data.date;
-    const d = fromKey(data.date);
-    viewY = d.getFullYear(); viewM = d.getMonth();
+    select(data.date);
     evDlg.close();
     render();
   });
@@ -398,17 +750,15 @@
 
   // To Do listesi için: o günün görevleri + işaretleme
   window.AureaCal = {
-    tasksOn: (k) => eventsOn(k, true).filter(isTask).map((e) => ({ ...e, color: colorOf(e) })),
-    toggle: toggleTask,
+    tasksOn: (k) => eventsOn(k, true).filter(isTask).map((e) => ({ ...e, done: isDone(e, k), color: colorOf(e) })),
+    toggle: (id, k) => toggleTask(id, k),
     // Sesli asistan için
     tags: () => db.tags.map((tg) => ({ id: tg.id, key: tg.key || "", name: tagName(tg) })),
     eventsBetween(from, to) {
       const out = [];
-      const d = fromKey(from), end = fromKey(to);
-      for (let i = 0; d <= end && i < 400; i++, d.setDate(d.getDate() + 1)) {
-        const k = keyOf(d);
+      for (let k = from, i = 0; k <= to && i < 400; k = addDays(k, 1), i++) {
         eventsOn(k, true).forEach((e) => out.push({ id: e.id, title: e.title, date: k, time: e.time || "", end: e.end || "",
-          note: e.note || "", tag: tagOf(e.tagId) ? tagName(tagOf(e.tagId)) : "", yearly: !!e.yearly, ...(isTask(e) ? { done: !!e.done } : {}) }));
+          note: e.note || "", tag: tagOf(e.tagId) ? tagName(tagOf(e.tagId)) : "", yearly: !!repOf(e), ...(isTask(e) ? { done: isDone(e, k) } : {}) }));
       }
       return out;
     },
@@ -416,7 +766,7 @@
       const q = String(tag || "").trim().toLocaleLowerCase("tr");
       const tg = q ? db.tags.find((x) => x.id === tag || x.key === q || tagName(x).toLocaleLowerCase("tr") === q) : null;
       const ev = { id: uid(), title: String(title).trim(), date, time, end: time ? end : "", note: String(note || "").trim(),
-        tagId: tg ? tg.id : null, yearly: !!yearly, done: false };
+        tagId: tg ? tg.id : null, yearly: !!yearly, rep: yearly ? { freq: "year", every: 1 } : null, ex: [], doneOn: [], done: false };
       db.events.push(ev);
       save(); render();
       return { id: ev.id, tag: tg ? tagName(tg) : "", tagKey: tg ? tg.key || "" : "" };
@@ -424,11 +774,11 @@
     // Asistan adım adım eklerken: o günü göster, kaydı canlı güncelle
     show(k) {
       if (location.hash && location.hash !== "#home") location.hash = "home";
-      const d = fromKey(k); viewY = d.getFullYear(); viewM = d.getMonth(); selected = k; render();
+      select(k); render();
       setTimeout(() => { const el = root.querySelector(".cal-day") || root; el.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 80);
     },
     updateEvent(id, patch) {
-      const ev = db.events.find((e) => e.id === id); if (!ev) return null;
+      const ev = findEv(id); if (!ev) return null;
       if ("tag" in patch) {
         const q = String(patch.tag || "").trim().toLocaleLowerCase("tr");
         const tg = q ? db.tags.find((x) => x.id === patch.tag || x.key === q || tagName(x).toLocaleLowerCase("tr") === q) : null;
@@ -436,18 +786,19 @@
       }
       ["title", "date", "time", "end"].forEach((f) => { if (f in patch) ev[f] = patch[f] || ""; });
       if (!ev.time) ev.end = "";
-      if (ev.date !== selected) { selected = ev.date; const d = fromKey(ev.date); viewY = d.getFullYear(); viewM = d.getMonth(); }
+      if (ev.date !== selected) select(ev.date);
       save(); render();
       return { tag: tagOf(ev.tagId) ? tagName(tagOf(ev.tagId)) : "", tagKey: tagOf(ev.tagId) ? tagOf(ev.tagId).key || "" : "" };
     },
-    all: () => db.events.map((e) => ({ id: e.id, title: e.title, date: e.date, time: e.time || "", note: e.note || "", yearly: !!e.yearly, star: !!e.star })),
-    open(id) { const ev = db.events.find((x) => x.id === id); if (!ev) return; this.show(ev.date); openEvent(ev); },
     removeEvent(id) {
-      const n = db.events.length;
+      const ev = findEv(id); if (!ev) return false;
       db.events = db.events.filter((e) => e.id !== id);
-      if (db.events.length === n) return false;
+      dropFiles((ev.files || []).map((x) => x.id));
       save(); render(); return true;
     },
+    // Arama için
+    all: () => db.events.map((e) => ({ id: e.id, title: e.title, date: e.date, time: e.time || "", note: [e.note, e.loc, e.addr].filter(Boolean).join(" "), yearly: !!repOf(e), star: !!e.star })),
+    open(id) { const ev = findEv(id); if (!ev) return; this.show(ev.date); openEvent(ev, ev.date); },
   };
   const _render = render;
   render = function () { _render(); window.dispatchEvent(new Event("aurea:tasks")); };
