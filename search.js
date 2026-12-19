@@ -33,7 +33,7 @@
 
     // Sayfalar
     const pages = [["home", "nav.home"], ["wellness", "nav.wellness"], ["kitchen", "nav.kitchen"], ["recipes", "nav.recipes"], ["mealprep", "nav.mealplan"],
-      ["weight", "nav.weight"], ["water", "nav.water"], ["workout", "nav.workout"], ["diet", "nav.diet"], ["sleep", "nav.sleep"], ["period", "nav.period"], ["dietlib", "nav.dietlib"], ["habits", "nav.habits"], ["finance", "nav.finance"],
+      ["weight", "nav.weight"], ["water", "nav.water"], ["workout", "nav.workout"], ["diet", "nav.diet"], ["sleep", "nav.sleep"], ["period", "nav.period"], ["foodlog", "nav.foodlog"], ["dietlib", "nav.dietlib"], ["habits", "nav.habits"], ["finance", "nav.finance"],
       ["wishlist", "nav.wishlist"], ["fashion", "nav.fashion"], ["books", "nav.books"], ["notes", "nav.notes"], ["ideas", "nav.ideas"]];
     add("pages", pages.map(([v, k]) => ({ title: t(k), text: t(k) + " " + v, go: () => { location.hash = v; } })));
 

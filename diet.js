@@ -44,7 +44,7 @@
   if (migrated) save();
   let week = mondayOf(new Date());
   // Diyet arşivi (diyetisyen listelerindeki bütün seçenekler): habit tracker'daki "Yıllık" gibi ayrı görünüm
-  let platesMode = false, libMeal = "kahvalti", libWeek = 0, libQ = "", libFav = false;
+  let libMeal = "kahvalti", libWeek = 0, libQ = "", libFav = false;
   const fileURLs = new Map(); // dosya id -> görüntülenebilir adres
 
   function load() {
@@ -321,9 +321,6 @@
       ${libraryCard(getWeek())}`;
   }
   function renderMain() {
-    if (window.__dietMode) {
-      const m = window.__dietMode; platesMode = m === "plates"; delete window.__dietMode;
-    }
     const w = getWeek();
     const todayKey = keyOf(new Date());
     const isThisWeek = keyOf(week) === keyOf(mondayOf(new Date()));
@@ -336,9 +333,8 @@
         <div class="d-weeklabel"><small>${t("d.week")}</small><b>${weekLabel()}</b></div>
         <button class="d-arrow" data-week="1" aria-label="${t("d.nextWeek")}">›</button>
         ${isThisWeek ? "" : `<button class="btn-ghost d-today" data-week="0">${t("d.thisWeek")}</button>`}
-        <span class="d-modebtns"><button class="d-libbtn ${platesMode ? "on" : ""}" data-plates-toggle aria-pressed="${platesMode}">${t("pl.btn")}</button></span>
       </div>
-      ${platesMode ? `<div class="pl-root"></div>` : `
+      ${`
 
       ${optionsCard(w, prevWeek)}
 
@@ -392,8 +388,6 @@
         </div>
       </section>`}`;
 
-    const pr = root.querySelector(".pl-root");
-    if (pr && window.AureaPlates) window.AureaPlates.mount(pr);
     root.querySelectorAll("textarea").forEach(autoGrow);
     w.files.forEach(async (f) => {
       if (f.type === "application/pdf") return;
@@ -486,9 +480,6 @@
     if (!btn) return;
     if (btn.dataset.week !== undefined) {
       week = btn.dataset.week === "0" ? mondayOf(new Date()) : addDays(week, 7 * +btn.dataset.week);
-      render();
-    } else if ("platesToggle" in btn.dataset) {
-      platesMode = !platesMode; editingOpts = false;
       render();
     } else if (btn.dataset.libMeal) {
       libMeal = btn.dataset.libMeal; render();
@@ -639,7 +630,7 @@
       return n;
     },
     optStart() {
-      if (location.hash !== "#diet") location.hash = "diet";
+      if (location.hash !== "#foodlog") location.hash = "foodlog";
       editingOpts = true; render();
       setTimeout(showOpts, 60);
     },
@@ -707,5 +698,5 @@
       return true;
     },
   };
-  if (location.hash === "#diet") render();
+  if (location.hash === "#foodlog" || location.hash === "#dietlib") render();
 })();

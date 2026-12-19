@@ -118,11 +118,11 @@ const $ = (s) => document.querySelector(s);
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---------- Navigation ----------
-const VIEWS = ["home", "recipes", "mealprep", "diet", "workout", "habits", "weight", "water", "sleep", "period", "dietlib", "finance", "wishlist", "fashion", "books", "notes", "ideas"];
+const VIEWS = ["home", "recipes", "mealprep", "diet", "workout", "habits", "weight", "water", "sleep", "period", "foodlog", "dietlib", "finance", "wishlist", "fashion", "books", "notes", "ideas"];
 // Çatı sayfalar: Wellness (Kilo, Su, Spor, Sağlıklı Beslenme) ve Mutfak (Tarifler, Yemek Planlama).
 // Her alt sayfanın üstünde aynı sekme çubuğu durur; menüde sadece çatı sayfa görünür.
 const HUBS = {
-  wellness: { title: "nav.wellness", views: [["weight", "nav.weight"], ["water", "nav.water"], ["workout", "nav.workout"], ["diet", "nav.diet"], ["sleep", "nav.sleep"], ["period", "nav.period"], ["dietlib", "nav.dietlib"]] },
+  wellness: { title: "nav.wellness", views: [["weight", "nav.weight"], ["water", "nav.water"], ["workout", "nav.workout"], ["diet", "nav.diet"], ["sleep", "nav.sleep"], ["period", "nav.period"], ["foodlog", "nav.foodlog"], ["dietlib", "nav.dietlib"]] },
   kitchen: { title: "nav.kitchen", views: [["recipes", "nav.recipes"], ["mealprep", "nav.mealplan"]] },
 };
 const hubOf = (v) => Object.keys(HUBS).find((k) => HUBS[k].views.some(([x]) => x === v));
@@ -150,7 +150,8 @@ function show(view) {
   if (view === "mealprep" && window.renderMealPrep) window.renderMealPrep();
   closeMenu();
   if (view === "habits" || view === "weight") window.renderWellness();
-  if ((view === "diet" || view === "dietlib") && window.renderDiet) window.renderDiet();
+  if ((view === "foodlog" || view === "dietlib") && window.renderDiet) window.renderDiet();
+  if (view === "diet" && window.AureaPlates) window.AureaPlates.render();
   if (view === "water" && window.renderWater) window.renderWater();
   if (view === "sleep" && window.renderSleep) window.renderSleep();
   if (view === "period" && window.renderPeriod) window.renderPeriod();
@@ -783,7 +784,8 @@ window.addEventListener("aurea:lang", () => {
   renderRecipes();
   const v = viewFromHash();
   if (v === "habits" || v === "weight") window.renderWellness();
-  if (v === "diet" && window.renderDiet) window.renderDiet();
+  if ((v === "foodlog" || v === "dietlib") && window.renderDiet) window.renderDiet();
+  if (v === "diet" && window.AureaPlates) window.AureaPlates.render();
   if (window.renderMealPrep) window.renderMealPrep();
   if (window.renderWater) window.renderWater();
   ["renderFinance", "renderWishlist", "renderFashion", "renderBooks"].forEach((f) => window[f] && window[f]());

@@ -449,7 +449,7 @@
 
   // ---------- sayfalar ----------
   const PAGES = [
-    ["home", /ana sayfa|anasayfa|home/], ["wellness", /wellness|saglik sayfa/], ["kitchen", /mutfak|kitchen/], ["recipes", /tarif|recipe/], ["diet", /diyet|diet|saglikli beslenme|beslenme|healthy eating|nutrition|tabak fikir/], ["workout", /spor sayfa|spor bolum|antrenman sayfa|workout/],
+    ["home", /ana sayfa|anasayfa|home/], ["wellness", /wellness|saglik sayfa/], ["kitchen", /mutfak|kitchen/], ["recipes", /tarif|recipe/], ["foodlog", /yemek takib|food log|diyet listem|diyetisyen|haftalik secenek/], ["dietlib", /diyet arsiv|diet archive/], ["diet", /saglikli beslenme|beslenme|healthy eating|nutrition|tabak fikir|plate idea/], ["foodlog", /diyet|diet/], ["workout", /spor sayfa|spor bolum|antrenman sayfa|workout/],
     ["mealprep", /meal ?prep|yemek planla|meal plan/], ["habits", /aliskanlik|habit/], ["weight", /kilo sayfa|kilo bolum|kilo takib|weight/], ["water", /su sayfa|su bolum|water/],
     ["finance", /giderler|harcamalar|gider sayfa|birikim sayfa|butce|expenses|finance|budget/], ["wishlist", /wish ?list|istek listesi|dilek listesi|alisveris listesi/],
     ["fashion", /moda|gardirop|kombinler|dolabim|wardrobe|fashion|outfits/], ["books", /kitaplik|kitaplar|library|my books/],

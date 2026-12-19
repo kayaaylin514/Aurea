@@ -168,13 +168,16 @@
       render();
       if (!loaded) { loaded = true; K.loadPhotos("plate:").then(render); }
     },
+    render: () => render(),
     count: () => db.items.length,
     list: () => db.items.map((x) => ({ ...x })),
     open(id) {
       const x = db.items.find((i) => i.id === id); if (!x) return false;
-      window.__dietMode = "plates";
-      if (location.hash !== "#diet") location.hash = "diet"; else if (window.renderDiet) window.renderDiet();
+      if (location.hash !== "#diet") location.hash = "diet";
       setTimeout(() => detail(x), 80); return true;
     },
   };
+  // Wellness › Sağlıklı Beslenme sekmesi artık yalnızca tabak fikirleri
+  const host = document.getElementById("plates-root");
+  if (host) window.AureaPlates.mount(host);
 })();
