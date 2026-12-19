@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="ideas.css" />
   <link rel="stylesheet" href="assistant.css" />
   <link rel="stylesheet" href="water.css" />
+  <link rel="stylesheet" href="sleep.css" />
   <link rel="stylesheet" href="kit.css" />
   <link rel="stylesheet" href="notes.css" />
   <link rel="stylesheet" href="hub.css" />
@@ -194,6 +195,20 @@
       </section>
     </section>
 
+    <section class="view" id="view-sleep">
+      <header class="page-head">
+        <div class="page-title">
+          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
+          <h2 data-i18n="nav.sleep">Uyku</h2>
+        </div>
+      </header>
+      <div id="sleep-root"></div>
+      <section class="d-card page-notes">
+        <div class="d-head"><h3 data-i18n="pn.title">Notlar</h3><small class="pn-saved" aria-live="polite"></small></div>
+        <textarea class="d-notes" data-page-notes="sleep" rows="10" data-i18n-ph="pn.ph.sleep"></textarea>
+      </section>
+    </section>
+
     <section class="view" id="view-finance">
       <header class="page-head">
         <div class="page-title">
@@ -354,6 +369,7 @@
   <script src="pagenotes.js"></script>
   <script src="mealprep.js"></script>
   <script src="water.js"></script>
+  <script src="sleep.js"></script>
   <script src="kit.js"></script>
   <script src="finance.js"></script>
   <script src="wishlist.js"></script>
