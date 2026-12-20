@@ -69,6 +69,7 @@
     if (fa && Array.isArray(fa.items) && G.AureaFashion) {
       const F = G.AureaFashion, grp = out.find(([g]) => g === "fashion");
       const items = fa.items.map((x) => ({ title: x.name || F.catName(x.cat), sub: F.catName(x.cat), text: [x.name, x.note, x.color, F.catName(x.cat)].join(" "), go: () => F.open(x.id) }));
+      if (Array.isArray(fa.looks)) items.push(...fa.looks.map((x) => ({ title: F.lookName(x), sub: t("m.tab." + x.kind), text: [x.name, x.products, x.note, t("m.tab." + x.kind)].join(" "), go: () => F.openLook(x.id) })));
       if (grp) grp[1].push(...items); else add("fashion", items);
     }
 

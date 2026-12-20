@@ -4,13 +4,16 @@
 //   ideas: [{ id, title, links: [{ url, label }], note, at }]  (Pinterest / Instagram'dan bulunan görünümler),
 // "Alınabilir" sekmesi kendi listesini tutmaz: Wishlist ürünlerinden Moda'da görünenleri kullanır (AureaWishlist.db),
 //   böylece bir ürün iki tarafta da aynı kayıttır. Fotoğrafları "wish:<id>".
-// Fotoğraflar IndexedDB "photos" deposunda: kıyafet "cloth:<id>", fikir "idea:<id>".
+//   looks: [{ id, kind: "hair"|"makeup", name, products, links: [{url,label}], note, extra, photoPos, at }]  (Saç / Makyaj),
+//   kombinde outfit.looks: [lookId] (isteğe bağlı).
+// Fotoğraflar IndexedDB "photos" deposunda: kıyafet "cloth:<id>", fikir "idea:<id>", saç/makyaj "look:<id>".
 (() => {
   const K = AureaKit, esc = K.esc;
   const root = document.getElementById("fashion-root");
   const S = K.store("aurea.fashion", { items: [], outfits: [], palette: [], ideas: [], shop: [] });
   const db = S.data;
   db.ideas = db.ideas || [];
+  db.looks = db.looks || [];
   const W = window.AureaWishlist;
   const shopList = () => W.db.items.filter(W.inFashion);
   // Eski ayrı "alınacaklar" listesini Wishlist verisine taşı (sadece Moda'da görünür şekilde)
@@ -27,7 +30,8 @@
     W.save();
   }
   delete db.shop; S.save();
-  const TABS = ["wardrobe", "outfits", "ideas", "shop", "style"];
+  const TABS = ["wardrobe", "outfits", "hair", "makeup", "ideas", "shop", "style"];
+  const LOOK_ICON = { hair: "💇‍♀️", makeup: "💄" };
   // Türler (Üst, Alt…): kullanıcı ekleyebilir, adını değiştirebilir, silebilir. Hazır türlerin adı i18n'den gelir.
   const BASE_CATS = ["ust", "alt", "elbise", "body", "set", "dis", "ayakkabi", "canta", "aksesuar", "diger"];
   if (!Array.isArray(db.cats)) { db.cats = BASE_CATS.map((id) => ({ id })); S.save(); }
@@ -90,9 +94,17 @@
   const item = (id) => db.items.find((x) => x.id === id);
   const img = (x, cls = "") => K.url(pkey(x.id)) ? `<img class="${cls}" src="${K.url(pkey(x.id))}" alt="" loading="lazy" style="object-position:${(x.photoPos || {}).x ?? 50}% ${(x.photoPos || {}).y ?? 50}%" />` : `<span class="m-noimg">${esc(x.name.slice(0, 1).toUpperCase())}</span>`;
 
+  // ---- saç / makyaj yardımcıları ----
+  const lkey = (id) => "look:" + id;
+  const look = (id) => db.looks.find((x) => x.id === id);
+  const lookImg = (x) => K.url(lkey(x.id)) ? `<img src="${K.url(lkey(x.id))}" alt="" loading="lazy" style="object-position:${(x.photoPos || {}).x ?? 50}% ${(x.photoPos || {}).y ?? 50}%" />` : `<span class="m-noimg">${LOOK_ICON[x.kind] || "✨"}</span>`;
+  const lookName = (x) => x.name || t("m.look." + x.kind);
+  const oLooks = (o) => (o.looks || []).map(look).filter(Boolean);
+  const pieceCount = (o) => o.items.length + oLooks(o).length;
+
   function collage(o) {
-    const its = o.items.map(item).filter(Boolean).slice(0, 4);
-    return `<div class="m-collage n${its.length}">${its.map((x) => `<div>${img(x)}</div>`).join("")}</div>`;
+    const its = [...o.items.map(item).filter(Boolean).map(img), ...oLooks(o).map(lookImg)].slice(0, 4);
+    return `<div class="m-collage n${its.length}">${its.map((h) => `<div>${h}</div>`).join("")}</div>`;
   }
 
   function render() {
@@ -117,9 +129,18 @@
           <div class="card-art">${collage(o)}</div>
           <div class="card-body"><h3 class="card-name">${esc(o.name || t("m.outfit"))}</h3>
             ${o.rating ? `<div class="stars small">${starsHTML(o.rating)}</div>` : ""}
-            <div class="card-meta">${o.occasion ? `<span>${t("m.occ." + o.occasion)}</span>` : ""}<span>${t("m.nPieces", { n: o.items.length })}</span></div></div>
+            <div class="card-meta">${o.occasion ? `<span>${t("m.occ." + o.occasion)}</span>` : ""}<span>${t("m.nPieces", { n: pieceCount(o) })}</span></div></div>
         </button>`).join("") : `<div class="empty" style="grid-column:1/-1"><p>${t(db.items.length >= 2 ? "m.noOutfits" : "m.needItems")}</p></div>`}
       </div>`;
+    } else if (tab === "hair" || tab === "makeup") {
+      const list = db.looks.filter((x) => x.kind === tab).sort((a, b) => b.at - a.at);
+      body = `<p class="w-left m-tabhint">${t("m.lookHint." + tab)}</p>
+        <div class="cards k-cards m-cards">
+          ${list.length ? list.map((x) => { const n = db.outfits.filter((o) => (o.looks || []).includes(x.id)).length; return `<button class="card k-card m-card" data-look="${x.id}">
+            <div class="card-art">${lookImg(x)}${K.photoBadge(lkey(x.id), x.extra)}</div>
+            <div class="card-body"><h3 class="card-name">${esc(lookName(x))}</h3><div class="card-meta">${n ? `<span>${t("m.lookInN", { n })}</span>` : ""}${K.linkChips(x.links, linkKind)}</div></div>
+          </button>`; }).join("") : `<div class="empty" style="grid-column:1/-1"><p>${t("m.lookEmpty." + tab)}</p></div>`}
+        </div>`;
     } else if (tab === "ideas") {
       const list = db.ideas.slice().sort((a, b) => b.at - a.at);
       body = list.length ? `<p class="w-left m-tabhint">${t("m.ideasHint")}</p><div class="m-board">${list.map((x) => {
@@ -161,9 +182,9 @@
     }
     root.innerHTML = `
       <div class="k-toolbar">
-        <div class="k-seg">${TABS.map((x) => { const n = { wardrobe: db.items.length, outfits: db.outfits.length, ideas: db.ideas.length, shop: shopList().length }[x]; return `<button class="${tab === x ? "on" : ""}" data-tab="${x}">${t("m.tab." + x)}${n != null ? ` <span>${n}</span>` : ""}</button>`; }).join("")}</div>
+        <div class="k-seg">${TABS.map((x) => { const n = { wardrobe: db.items.length, outfits: db.outfits.length, hair: db.looks.filter((l) => l.kind === "hair").length, makeup: db.looks.filter((l) => l.kind === "makeup").length, ideas: db.ideas.length, shop: shopList().length }[x]; return `<button class="${tab === x ? "on" : ""}" data-tab="${x}">${t("m.tab." + x)}${n != null ? ` <span>${n}</span>` : ""}</button>`; }).join("")}</div>
         <span class="k-total">${tab === "shop" ? shopTotal() : ""}</span>
-        ${tab === "style" ? "" : `<button class="btn-primary" data-new>＋ ${t({ outfits: "m.newOutfit", ideas: "m.newIdea", shop: "m.newShop" }[tab] || "m.newItem")}</button>`}
+        ${tab === "style" ? "" : `<button class="btn-primary" data-new>＋ ${t({ outfits: "m.newOutfit", hair: "m.newHair", makeup: "m.newMakeup", ideas: "m.newIdea", shop: "m.newShop" }[tab] || "m.newItem")}</button>`}
       </div>
       ${body}`;
     K.masonry(root.querySelector(".m-board"));
@@ -200,7 +221,7 @@
     del.onclick = () => K.confirmDel(del, async () => {
       db.items = db.items.filter((y) => y.id !== x.id);
       db.outfits.forEach((o) => { o.items = o.items.filter((i) => i !== x.id); });
-      db.outfits = db.outfits.filter((o) => o.items.length);
+      db.outfits = db.outfits.filter((o) => pieceCount(o));
       S.save(); await K.delBlob("photos", pkey(x.id)); await K.delExtra(pkey(x.id), x.extra); K.close(); render();
     });
   }
@@ -252,21 +273,23 @@
         ${o.rating ? `<div class="stars">${starsHTML(o.rating)}</div>` : ""}
       </div>
       <div class="detail-body">
-        <div class="m-pieces">${its.map((x) => `<button class="m-piece" data-item="${x.id}"><div>${img(x)}</div><small>${esc(x.name)}</small></button>`).join("")}</div>
+        <div class="m-pieces">${its.map((x) => `<button class="m-piece" data-item="${x.id}"><div>${img(x)}</div><small>${esc(x.name)}</small></button>`).join("")}${oLooks(o).map((x) => `<button class="m-piece" data-look="${x.id}"><div>${lookImg(x)}</div><small>${LOOK_ICON[x.kind]} ${esc(lookName(x))}</small></button>`).join("")}</div>
         ${o.note ? `<h4>${t("m.note")}</h4><p class="notes">${esc(o.note)}</p>` : ""}
       </div>`, "k-detail");
     sh.querySelector("[data-close]").onclick = K.close;
     K.wireGallery(sh);
     sh.querySelector("[data-edit]").onclick = () => outfitForm(o);
     sh.querySelectorAll("[data-item]").forEach((b) => (b.onclick = () => itemDetail(item(b.dataset.item))));
+    sh.querySelectorAll("[data-look]").forEach((b) => (b.onclick = () => lookDetail(look(b.dataset.look))));
     const del = sh.querySelector("[data-del]");
     del.onclick = () => K.confirmDel(del, () => { db.outfits = db.outfits.filter((y) => y.id !== o.id); S.save(); K.close(); render(); });
   }
-  function outfitForm(o, pre = []) {
+  function outfitForm(o, pre = [], preLooks = []) {
     const isNew = !o;
-    o = o || { name: "", items: pre, occasion: "", note: "", rating: 0 };
+    o = o || { name: "", items: pre, looks: preLooks, occasion: "", note: "", rating: 0 };
     let rating = o.rating || 0;
-    const sel = new Set(o.items);
+    const sel = new Set(o.items), selL = new Set(o.looks || []);
+    const lookGroups = ["hair", "makeup"].map((k) => [k, db.looks.filter((x) => x.kind === k)]).filter(([, l]) => l.length);
     const groups = catIds().map((c) => [c, db.items.filter((x) => x.cat === c)]).filter(([, l]) => l.length);
     const sh = K.open(`
       <form class="kit-form">
@@ -275,6 +298,8 @@
         <label><span>${t("m.outfitName")}</span><input name="name" value="${esc(o.name || "")}" placeholder="${t("m.outfitPh")}" autocomplete="off" /></label>
         <div><span class="field-label">${t("m.pick")}</span>
           ${groups.length ? groups.map(([c, l]) => `<div class="m-pickgroup"><small>${catName(c)}</small><div class="m-pickrow">${l.map((x) => `<label class="m-pick"><input type="checkbox" name="it" value="${x.id}" ${sel.has(x.id) ? "checked" : ""} /><div>${img(x)}</div><small>${esc(x.name)}</small></label>`).join("")}</div></div>`).join("") : `<p class="w-left">${t("m.needItems")}</p>`}</div>
+        <div><span class="field-label">${t("m.pickLooks")}</span>
+          ${lookGroups.length ? lookGroups.map(([k, l]) => `<div class="m-pickgroup"><small>${LOOK_ICON[k]} ${t("m.tab." + k)}</small><div class="m-pickrow">${l.map((x) => `<label class="m-pick"><input type="checkbox" name="lk" value="${x.id}" ${selL.has(x.id) ? "checked" : ""} /><div>${lookImg(x)}</div><small>${esc(lookName(x))}</small></label>`).join("")}</div></div>`).join("") : `<p class="w-left">${t("m.noLooksYet")}</p>`}</div>
         <div><span class="field-label">${t("m.occasion")}</span>
           <div class="f-chips">${OCC.map((c) => `<label><input type="radio" name="occ" value="${c}" ${c === o.occasion ? "checked" : ""} /><span>${t("m.occ." + c)}</span></label>`).join("")}</div></div>
         <div class="rating-field"><span class="field-label">${t("r.rating")}</span><div class="stars rate m-rate">${starsHTML(rating, true)}</div></div>
@@ -282,20 +307,92 @@
         <div class="form-actions"><button type="button" class="btn-ghost" data-cancel>${t("cancel")}</button><button type="submit" class="btn-primary">${t("save")}</button></div>
       </form>`);
     const f = sh.querySelector("form");
-    const prev = () => { const ids = [...f.querySelectorAll("input[name=it]:checked")].map((i) => i.value); f.querySelector(".m-preview").innerHTML = ids.length ? collage({ items: ids }) : `<span class="w-left">${t("m.pickHint")}</span>`; };
+    const picked = (n) => [...f.querySelectorAll(`input[name=${n}]:checked`)].map((i) => i.value);
+    const prev = () => { const ids = picked("it"), lks = picked("lk"); f.querySelector(".m-preview").innerHTML = ids.length || lks.length ? collage({ items: ids, looks: lks }) : `<span class="w-left">${t("m.pickHint")}</span>`; };
     prev();
-    f.addEventListener("change", (e) => { if (e.target.name === "it") prev(); });
+    f.addEventListener("change", (e) => { if (e.target.name === "it" || e.target.name === "lk") prev(); });
     f.querySelector(".m-rate").addEventListener("click", (e) => { const b = e.target.closest("[data-star]"); if (!b) return; rating = +b.dataset.star === rating ? 0 : +b.dataset.star; f.querySelector(".m-rate").innerHTML = starsHTML(rating, true); });
     f.querySelector("[data-cancel]").onclick = () => (isNew ? K.close() : outfitDetail(o));
     f.addEventListener("submit", (e) => {
       e.preventDefault();
-      const ids = [...f.querySelectorAll("input[name=it]:checked")].map((i) => i.value);
-      if (ids.length < 1) { f.querySelector(".m-preview").classList.add("shake"); return; }
+      const ids = picked("it"), lks = picked("lk");
+      if (ids.length + lks.length < 1) { f.querySelector(".m-preview").classList.add("shake"); return; }
       const occ = f.querySelector("input[name=occ]:checked");
-      const d = { name: f.elements.name.value.trim(), items: ids, occasion: occ ? occ.value : "", note: f.elements.note.value.trim(), rating };
+      const d = { name: f.elements.name.value.trim(), items: ids, looks: lks, occasion: occ ? occ.value : "", note: f.elements.note.value.trim(), rating };
       let it = o;
       if (isNew) { it = { id: K.uid(), at: Date.now(), ...d }; db.outfits.push(it); } else Object.assign(it, d);
       S.save(); tab = "outfits"; render(); outfitDetail(it);
+    });
+  }
+
+  // ---- saç / makyaj ----
+  function lookDetail(x) {
+    if (!x) return;
+    const src = K.url(lkey(x.id)), pos = x.photoPos || { x: 50, y: 50 };
+    const used = db.outfits.filter((o) => (o.looks || []).includes(x.id));
+    const prods = String(x.products || "").split("\n").map((l) => l.trim()).filter(Boolean);
+    const sh = K.open(`
+      <div class="detail-bar"><div class="detail-tools"><button class="bubble-btn" data-edit aria-label="${t("edit")}">✎</button>
+        <button class="bubble-btn del" data-del aria-label="${t("delete")}">✕</button></div><button class="close-x" data-close aria-label="${t("close")}">✕</button></div>
+      ${K.gallery(lkey(x.id), x.extra, { pos, cls: "detail-photo m-tall" })}
+      <div class="detail-head ${src ? "has-photo" : ""}">
+        <div class="detail-tags"><span>${LOOK_ICON[x.kind]} ${t("m.tab." + x.kind)}</span></div>
+        <h3>${esc(lookName(x))}</h3>
+      </div>
+      <div class="detail-body">
+        ${prods.length ? `<h4>${t("m.lookProducts")}</h4><ul class="m-prodlist">${prods.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
+        ${x.links.length ? `<h4>${t("m.links")}</h4><div class="m-idealinks">${x.links.map((l) => `<a class="m-idealink" href="${esc(l.url)}" target="_blank" rel="noopener"><b>${esc(l.label || linkKind(l.url))}</b>${l.label ? `<small>${esc(linkKind(l.url))}</small>` : ""}</a>`).join("")}</div>` : ""}
+        ${x.note ? `<h4>${t("m.note")}</h4><p class="notes">${esc(x.note)}</p>` : ""}
+        <h4>${t("m.lookUsedIn")}</h4>
+        ${used.length ? `<div class="m-strip">${used.map((o) => `<button class="m-thumb wide" data-outfit="${o.id}" title="${esc(o.name || "")}">${collage(o)}</button>`).join("")}</div>` : `<p class="w-left">${t("m.notUsed")}</p>`}
+        <div class="detail-actions"><button class="btn-primary" data-combo>＋ ${t("m.comboWith")}</button></div>
+      </div>`, "k-detail");
+    sh.querySelector("[data-close]").onclick = K.close;
+    K.wireGallery(sh);
+    sh.querySelector("[data-edit]").onclick = () => lookForm(x);
+    sh.querySelector("[data-combo]").onclick = () => outfitForm(null, [], [x.id]);
+    sh.querySelectorAll("[data-outfit]").forEach((b) => (b.onclick = () => outfitDetail(db.outfits.find((o) => o.id === b.dataset.outfit))));
+    const del = sh.querySelector("[data-del]");
+    // Silinince kombinlerden çıkar; başka parçası kalmayan kombin de silinir
+    del.onclick = () => K.confirmDel(del, async () => {
+      db.looks = db.looks.filter((y) => y.id !== x.id);
+      db.outfits.forEach((o) => { if (o.looks) o.looks = o.looks.filter((i) => i !== x.id); });
+      db.outfits = db.outfits.filter((o) => pieceCount(o));
+      S.save(); await K.delBlob("photos", lkey(x.id)); await K.delExtra(lkey(x.id), x.extra); K.close(); render();
+    });
+  }
+  function lookForm(x, kind) {
+    const isNew = !x;
+    x = x || { kind: kind || "hair", name: "", products: "", links: [], note: "" };
+    const k = x.kind;
+    const sh = K.open(`
+      <form class="kit-form">
+        <h3>${t(isNew ? (k === "hair" ? "m.newHair" : "m.newMakeup") : "m.editLook")}</h3>
+        <div class="k-photo-slot"></div><div class="k-extra-slot"></div>
+        <label><span>${t("m.name")}</span><input name="name" value="${esc(x.name || "")}" placeholder="${t("m.lookNamePh." + k)}" autocomplete="off" /></label>
+        <label><span>${t("m.lookProducts")}</span><textarea name="products" rows="3" placeholder="${t("m.lookProductsPh." + k)}">${esc(x.products || "")}</textarea></label>
+        ${linkField(x.links, true)}
+        <p class="w-left m-formhint">${t("m.lookLinksHint")}</p>
+        <label><span>${t("m.note")}</span><textarea name="note" rows="3" placeholder="${t("m.lookNotePh")}">${esc(x.note || "")}</textarea></label>
+        <div class="form-actions"><button type="button" class="btn-ghost" data-cancel>${t("cancel")}</button><button type="submit" class="btn-primary">${t("save")}</button></div>
+      </form>`);
+    const f = sh.querySelector("form");
+    const ph = K.photoField(f.querySelector(".k-photo-slot"), { src: isNew ? "" : K.url(lkey(x.id)), pos: x.photoPos, ratio: "3 / 4" });
+    const ex = K.extraField(f.querySelector(".k-extra-slot"), isNew ? "" : lkey(x.id), x.extra);
+    K.wireCover(f, ph, ex, isNew ? "" : lkey(x.id));
+    wireLinks(f, true);
+    f.querySelector("[data-cancel]").onclick = () => (isNew ? K.close() : lookDetail(x));
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const p = ph.get(), el = f.elements;
+      const d = { name: el.name.value.trim(), products: el.products.value.trim(), links: readLinks(f), note: el.note.value.trim(), photoPos: p.pos };
+      const hasPhoto = p.blob || (!isNew && K.url(lkey(x.id)) && !p.removed) || ex.get().list.length;
+      if (!d.name && !hasPhoto) { el.name.focus(); f.querySelector(".k-photo-slot").classList.add("shake"); return; }
+      let it = x;
+      if (isNew) { it = { id: K.uid(), at: Date.now(), kind: k, ...d }; db.looks.push(it); } else Object.assign(it, d);
+      await K.applyPhoto(lkey(it.id), p);
+      it.extra = await K.saveExtra(lkey(it.id), ex.get());
+      S.save(); tab = k; render(); lookDetail(it);
     });
   }
 
@@ -452,7 +549,8 @@
       if (b.dataset.tab) { tab = b.dataset.tab; render(); }
       else if (b.dataset.cat != null) { cat = b.dataset.cat; favOnly = false; render(); }
       else if (b.dataset.fav != null) { favOnly = !favOnly; cat = ""; render(); }
-      else if (b.dataset.new != null) ({ outfits: () => outfitForm(null), ideas: () => ideaForm(null), shop: () => shopForm(null) }[tab] || (() => itemForm(null)))();
+      else if (b.dataset.new != null) ({ outfits: () => outfitForm(null), hair: () => lookForm(null, "hair"), makeup: () => lookForm(null, "makeup"), ideas: () => ideaForm(null), shop: () => shopForm(null) }[tab] || (() => itemForm(null)))();
+      else if (b.dataset.look) lookDetail(look(b.dataset.look));
       else if (b.dataset.idea) ideaDetail(db.ideas.find((x) => x.id === b.dataset.idea));
       else if (b.dataset.shop) shopDetail(W.db.items.find((x) => x.id === b.dataset.shop));
       else if (b.dataset.shopcat != null) { shopCat = b.dataset.shopcat; render(); }
@@ -499,15 +597,15 @@
       if (e.target.matches("[data-addcolor]")) { if (!db.palette.includes(e.target.value)) db.palette.push(e.target.value); S.save(); render(); }
     });
   }
-  window.AureaFashion = { catName,
+  window.AureaFashion = { catName, lookName, openLook(id) { const x = look(id); if (!x) return false; if (location.hash !== "#fashion") location.hash = "fashion"; setTimeout(() => lookDetail(x), 60); return true; },
     newItem: () => itemForm(null),
     open(id) {
       const it = db.items.find((i) => i.id === id), sh = W.db.items.find((i) => i.id === id && W.inFashion(i));
       if (!it && !sh) return false;
       if (location.hash !== "#fashion") location.hash = "fashion";
       setTimeout(() => (it ? itemDetail(it) : shopDetail(sh)), 60); return true;
-    }, counts: () => ({ items: db.items.length, outfits: db.outfits.length, ideas: db.ideas.length, shop: shopList().length }) };
+    }, counts: () => ({ items: db.items.length, outfits: db.outfits.length, looks: db.looks.length, ideas: db.ideas.length, shop: shopList().length }) };
   window.renderFashion = render;
-  Promise.all(["cloth:", "idea:", "wish:"].map((p) => K.loadPhotos(p))).then(render);
+  Promise.all(["cloth:", "idea:", "wish:", "look:"].map((p) => K.loadPhotos(p))).then(render);
   render();
 })();
