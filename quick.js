@@ -35,7 +35,10 @@
     draw();
     const r = btn.getBoundingClientRect();
     panel.style.top = Math.round(r.bottom + 10) + "px";
-    panel.style.right = Math.max(12, Math.round(window.innerWidth - r.right)) + "px";
+    // Sağ kenarı üst şeridin sağ ucuna (☰) hizalanır; genişlik ekrana sığar, taşmaz
+    const edge = (document.querySelector(".top-actions") || btn).getBoundingClientRect().right;
+    panel.style.right = Math.max(12, Math.round(document.documentElement.clientWidth - edge)) + "px";
+    panel.style.maxHeight = Math.max(200, Math.round(window.innerHeight - r.bottom - 24)) + "px";
     panel.hidden = false;
     btn.setAttribute("aria-expanded", "true"); btn.classList.add("open");
     panel.querySelector(".qa-item").focus();

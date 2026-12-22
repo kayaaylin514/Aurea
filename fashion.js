@@ -31,7 +31,8 @@
   }
   delete db.shop; S.save();
   // Saç / Makyaj sekmeleri kaldırıldı (kayıtları db.looks'ta durur; kombinlere bağlı olanlar kombin içinde görünür)
-  const TABS = ["wardrobe", "outfits", "ideas", "shop", "style"];
+  // "Bana yakışanlar" sekmesi kaldırıldı (renk paleti ve stil notları veride durur)
+  const TABS = ["wardrobe", "outfits", "ideas", "shop"];
   const LOOK_ICON = { hair: "💇‍♀️", makeup: "💄" };
   // Türler (Üst, Alt…): kullanıcı ekleyebilir, adını değiştirebilir, silebilir. Hazır türlerin adı i18n'den gelir.
   const BASE_CATS = ["ust", "alt", "elbise", "body", "set", "dis", "ayakkabi", "canta", "aksesuar", "diger"];
@@ -116,7 +117,7 @@
     if (tab === "wardrobe") {
       const list = db.items.filter((x) => (!cat || x.cat === cat) && (!favOnly || x.fav)).sort((a, b) => catIds().indexOf(a.cat) - catIds().indexOf(b.cat) || b.at - a.at);
       body = `
-        ${catBar(db.items, favOnly ? "" : cat, "data-cat", `<button class="${favOnly ? "on" : ""}" data-fav>♥ ${t("m.suits")}</button>`, !cat && !favOnly)}
+        ${catBar(db.items, favOnly ? "" : cat, "data-cat", `<button class="${favOnly ? "on" : ""}" data-fav>${t("m.fav")}</button>`, !cat && !favOnly)}
         <div class="cards k-cards m-cards">
           ${list.length ? list.map((x) => `<button class="card k-card m-card" data-item="${x.id}">
             <div class="card-art">${img(x)}${K.photoBadge(pkey(x.id), x.extra)}${x.fav ? `<span class="k-badge">♥</span>` : ""}</div>
@@ -231,7 +232,8 @@
     x = x || { name: "", cat: cat || "ust", color: "", seasons: [], note: "", fav: false };
     const sh = K.open(`
       <form class="kit-form">
-        <h3>${isNew ? t("m.newItem") : t("m.editItem")}</h3>
+        <div class="m-formhead"><h3>${isNew ? t("m.newItem") : t("m.editItem")}</h3>
+          <label class="m-heart" title="${t("m.favAdd")}"><input type="checkbox" name="fav" ${x.fav ? "checked" : ""} aria-label="${t("m.favAdd")}" /><svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20.3C5.6 15.2 1.5 11.6 1.5 6.9 1.5 3.9 3.9 1.5 6.8 1.5c2.1 0 3.9 1.1 5.2 2.9 1.3-1.8 3.1-2.9 5.2-2.9 2.9 0 5.3 2.4 5.3 5.4 0 4.7-4.1 8.3-10.5 13.4z"/></svg></label></div>
         <div class="k-photo-slot"></div><div class="k-extra-slot"></div>
         <label><span>${t("m.name")}</span><input name="name" required value="${esc(x.name)}" placeholder="${t("m.namePh")}" autocomplete="off" /></label>
         <div><span class="field-label">${t("m.catLabel")}</span>
@@ -239,7 +241,6 @@
         <label><span>${t("m.color")}</span><input name="color" value="${esc(x.color || "")}" placeholder="${t("m.colorPh")}" autocomplete="off" /></label>
         <div><span class="field-label">${t("m.seasons")}</span>
           <div class="f-chips">${SEASONS.map((s) => `<label><input type="checkbox" name="season" value="${s}" ${(x.seasons || []).includes(s) ? "checked" : ""} /><span>${t("m.season." + s)}</span></label>`).join("")}</div></div>
-        <label class="m-check"><input type="checkbox" name="fav" ${x.fav ? "checked" : ""} /> <span>♥ ${t("m.suitsOn")}</span></label>
         <label><span>${t("m.note")}</span><textarea name="note" rows="3" placeholder="${t("m.notePh")}">${esc(x.note || "")}</textarea></label>
         <div class="form-actions"><button type="button" class="btn-ghost" data-cancel>${t("cancel")}</button><button type="submit" class="btn-primary">${t("save")}</button></div>
       </form>`);

@@ -96,6 +96,7 @@
 .qa-panel {
   position: fixed; z-index: 60; width: min(340px, calc(100vw - 24px)); background: var(--surface); border: 1px solid var(--line);
   border-radius: 18px; box-shadow: 0 16px 48px rgba(60, 10, 25, .18); padding: 12px;
+  max-width: calc(100vw - 24px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box;
 }
 .qa-panel h4 { margin: 2px 6px 10px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .qa-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }

@@ -163,6 +163,7 @@ Object.entries(HUBS).forEach(([hub, cfg]) => cfg.views.forEach(([v]) => {
 }));
 
 function show(view) {
+  document.body.classList.toggle("is-home", view === "home"); // tema / dil düğmeleri yalnızca ana sayfada
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
   const hub = hubOf(view);
   document.querySelectorAll(".menu-item").forEach((t) => t.classList.toggle("active", t.dataset.go === view || t.dataset.go === hub));
@@ -284,13 +285,17 @@ function moveTag(tag, dir) {
   $(`#tag-list [data-move="${dir}"][data-tag-move="${CSS.escape(tag)}"]`)?.focus();
 }
 let editingTags = false; // kalem butonuyla açılan etiket düzenleme modu
+let addingTag = false;   // ＋ ile açılan yeni etiket alanı
 function renderTagList() {
   const tags = allTags();
   const removeLabel = esc(t("r.removeTag"));
-  const editBtn = $("#tag-edit-btn");
-  editBtn.classList.toggle("on", editingTags);
-  editBtn.textContent = editingTags ? "✓" : "✎";
-  editBtn.setAttribute("aria-label", t(editingTags ? "r.doneEditing" : "r.editTags"));
+  // Listenin sonunda yalnızca simgeli iki düğme: ＋ yeni etiket, ✎ düzenle (düzenlerken ✓ bitir)
+  const tools = `<div class="tag-tools">
+      ${editingTags ? "" : addingTag
+        ? `<input class="tag-item tag-newin" data-tag-newin autocomplete="off" enterkeyhint="done" aria-label="${esc(t("r.addTag"))}" />`
+        : `<button type="button" class="tag-item tag-tool" data-tag-add aria-label="${esc(t("r.addTag"))}" title="${esc(t("r.addTag"))}">+</button>`}
+      <button type="button" class="tag-item tag-tool ${editingTags ? "on" : ""}" data-tag-editmode aria-label="${esc(t(editingTags ? "r.doneEditing" : "r.editTags"))}" title="${esc(t(editingTags ? "r.doneEditing" : "r.editTags"))}">${editingTags ? "✓" : "✎"}</button>
+    </div>`;
   $("#tag-list").classList.toggle("editing", editingTags);
   if (editingTags) {
     const all = orderedTags();
@@ -299,7 +304,7 @@ function renderTagList() {
           <button class="tag-move" data-move="1" data-tag-move="${esc(tag)}" aria-label="${esc(t("r.moveDown"))}" ${i === all.length - 1 ? "disabled" : ""}>▼</button>
           <input class="tag-edit" value="${esc(tagLabel(tag))}" data-old="${esc(tag)}" aria-label="${esc(tagLabel(tag))}" />
           ${tag === FAV ? `<span class="tag-x tag-x-keep" title="${esc(t("r.favKeep"))}" aria-label="${esc(t("r.favKeep"))}">♥</span>` : `<button class="tag-x" data-del-tag="${esc(tag)}" data-count="${n}" aria-label="${removeLabel}">✕</button>`}
-        </div>`).join("");
+        </div>`).join("") + tools;
     return;
   }
   if (activeTag && activeTag !== FAV && !tags.some(([t]) => t === activeTag)) activeTag = null;
@@ -311,7 +316,9 @@ function renderTagList() {
       <button class="tag-item ${tag === activeTag ? "on" : ""}" data-tag="${esc(tag)}">${esc(tagLabel(tag))} <span>${n}</span></button>
       ${n === 0 ? `<button class="tag-x" data-del-tag="${esc(tag)}" aria-label="${removeLabel}">✕</button>` : ""}
     </div>`).join("")}
-    ${tags.length ? "" : `<p class="tag-hint">${t("r.tagHint")}</p>`}`;
+    ${tools}`;
+  const inp = $("#tag-list [data-tag-newin]");
+  if (inp) { inp.focus(); inp.closest(".tag-list").scrollLeft = 1e6; }
 }
 // Etiketi tüm tariflerden ve listeden kaldırır.
 function deleteTag(tag) {
@@ -342,15 +349,32 @@ function renameTag(oldName, raw) {
   }
   renderRecipes();
 }
-$("#tag-edit-btn").onclick = () => { editingTags = !editingTags; renderTagList(); };
+// Yeni etiket: ＋'ya basınca listenin sonunda küçük bir alan açılır; Enter ekler, boş bırakıp çıkınca kapanır
+function addTag(raw) {
+  const name = raw.trim();
+  addingTag = false;
+  if (!name) return renderTagList();
+  // Aynı etiket farklı büyük/küçük harfle zaten varsa yenisi açılmaz, o seçilir.
+  const existing = [FAV, ...allTags().map(([tag]) => tag)].find((tag) => sameTag(tag, name));
+  if (!existing) { customTags.push(name); saveCustomTags(); }
+  activeTag = existing || name;
+  renderRecipes();
+}
+$("#tag-list").addEventListener("focusout", (e) => {
+  if (e.target.matches("[data-tag-newin]") && addingTag) addTag(e.target.value);
+});
 $("#tag-list").addEventListener("change", (e) => {
   if (e.target.matches(".tag-edit")) renameTag(e.target.dataset.old, e.target.value);
 });
 $("#tag-list").addEventListener("keydown", (e) => {
+  if (e.target.matches("[data-tag-newin]") && e.key === "Enter") { e.preventDefault(); addTag(e.target.value); return; }
+  if (e.target.matches("[data-tag-newin]") && e.key === "Escape") { addingTag = false; renderTagList(); return; }
   if (e.target.matches(".tag-edit") && e.key === "Enter") { e.preventDefault(); e.target.blur(); }
   if (e.target.matches(".tag-edit") && e.key === "Escape") { e.target.value = e.target.dataset.old; e.target.blur(); }
 });
 $("#tag-list").addEventListener("click", (e) => {
+  if (e.target.closest("[data-tag-add]")) { addingTag = true; return renderTagList(); }
+  if (e.target.closest("[data-tag-editmode]")) { editingTags = !editingTags; addingTag = false; return renderTagList(); }
   const mv = e.target.closest("[data-move]");
   if (mv) return moveTag(mv.dataset.tagMove, Number(mv.dataset.move));
   const del = e.target.closest("[data-del-tag]");
@@ -368,19 +392,6 @@ $("#tag-list").addEventListener("click", (e) => {
   if (!b) return;
   activeTag = b.dataset.tag || null;
   onlyIds = null;
-  renderRecipes();
-});
-
-$("#tag-new").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const input = e.target.elements.tag;
-  const name = input.value.trim();
-  if (!name) return;
-  // Aynı etiket farklı büyük/küçük harfle zaten varsa yenisi açılmaz, o seçilir.
-  const existing = [FAV, ...allTags().map(([tag]) => tag)].find((tag) => sameTag(tag, name));
-  if (!existing) { customTags.push(name); saveCustomTags(); }
-  activeTag = existing || name;
-  input.value = "";
   renderRecipes();
 });
 
@@ -847,22 +858,3 @@ renderRecipes();
 show(viewFromHash());
 loadPhotos().then(renderRecipes);
 
-// ---------- Saat (sol alt) ----------
-// Varsayılan 24 saat (21.00, 09.00); dokununca AM/PM (9.00 PM) — seçim hatırlanır
-(() => {
-  const el = document.getElementById("clock");
-  if (!el) return;
-  const KEY = "aurea.clock12";
-  let h12 = false;
-  try { h12 = localStorage.getItem(KEY) === "1"; } catch {}
-  const pad = (n) => String(n).padStart(2, "0");
-  function draw() {
-    const d = new Date(), h = d.getHours(), m = pad(d.getMinutes());
-    el.firstElementChild.textContent = h12 ? `${h % 12 || 12}.${m} ${h < 12 ? "AM" : "PM"}` : `${pad(h)}.${m}`;
-  }
-  let timer;
-  function tick() { draw(); clearTimeout(timer); timer = setTimeout(tick, 60000 - (Date.now() % 60000) + 50); } // her dakika başında
-  el.addEventListener("click", () => { h12 = !h12; try { localStorage.setItem(KEY, h12 ? "1" : "0"); } catch {} draw(); });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
-  tick();
-})();

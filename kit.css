@@ -417,9 +417,17 @@ body:has(.b-ghost) { cursor: grabbing; }
 @media (max-width: 640px) {
   .k-seg { border-radius: 18px; }
   .k-seg button { min-height: 38px; }
-  /* Moda: 3 + 2 sekme, tam genişlik, adlar ve sayılar ortalı */
-  .k-seg.m-seg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; gap: 3px; }
-  .k-seg.m-seg button { grid-column: span 2; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 8px 6px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 14px; }
-  .k-seg.m-seg button:nth-child(n + 4) { grid-column: span 3; }
-  .k-seg.m-seg button span { margin-left: 0; }
+  /* Moda: 4 sekme tek satırda, tam genişlik; ad üstte, sayı altta (taşma ve kesilme yok) */
+  .k-seg.m-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; gap: 3px; }
+  .k-seg.m-seg button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 7px 2px; font-size: 13px; line-height: 1.2; white-space: nowrap; border-radius: 14px; min-width: 0; }
+  .k-seg.m-seg button span { margin-left: 0; font-size: 11px; }
 }
+
+/* Moda: kıyafet formunda seçilebilir kalp (favori) */
+.m-formhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.kit-form .m-heart { flex: none; flex-direction: row; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; cursor: pointer; box-shadow: var(--shadow); }
+.m-heart input { position: absolute; opacity: 0; pointer-events: none; }
+.m-heart svg { width: 22px; height: 20px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; transition: fill .15s, transform .15s; }
+.m-heart input:checked + svg { fill: var(--accent); }
+.m-heart:active svg { transform: scale(.88); }
+.m-heart:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }

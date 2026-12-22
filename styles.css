@@ -582,18 +582,26 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adj
   .home-layout > *, .home-layout .cal-card { min-width: 0; }
 }
 
-/* ---------- Alttaki saat, tema ve dil düğmeleri kendi şeritlerinde (tüm cihazlar) ----------
-   İçerik bu şeridin altından geçer; düğmeler yazıların ve kartların üstüne binmez. */
+/* ---------- Tema ve dil düğmeleri: yalnızca ana sayfada, altta kendi şeritlerinde (tüm cihazlar) ----------
+   İçerik bu şeridin altından geçer; düğmeler yazıların ve kartların üstüne binmez.
+   Diğer sayfalarda düğmeler ve şerit yok, altta gereksiz boşluk kalmaz. Seçilen dil / tema her yerde geçerli. */
+.prefs { display: none; }
+body { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); }
+body.is-home .prefs { display: flex; }
 @media all {
-  body::after {
+  body.is-home::after {
     content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 19; pointer-events: none;
     height: calc(env(safe-area-inset-bottom, 0px) + 66px);
     background: color-mix(in srgb, var(--bg) 88%, transparent);
     -webkit-backdrop-filter: saturate(1.3) blur(18px); backdrop-filter: saturate(1.3) blur(18px);
     border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
   }
-  .prefs, .clock { bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); }
-  body { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); }
+  .prefs { bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); }
+  body.is-home { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); }
+}
+/* Saat kaldırıldı: telefonda tema ve dil düğmeleri şeridin ortasında */
+@media (max-width: 760px) {
+  body.is-home .prefs { left: 50%; right: auto; transform: translateX(-50%); }
 }
 
 /* Dokunmatik ekran: küçük düzenle / sil düğmelerinin dokunma alanı büyür (fare ile kullanılan Mac'te değişmez) */
@@ -602,4 +610,18 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adj
   .todo-edit { font-size: 15px; }
   .tag-x { width: 34px; height: 34px; font-size: 12px; }
   .menu-item { min-height: 44px; }
+}
+
+/* ---------- Mutfak etiketleri: listenin sonunda ＋ ve ✎ (etiketlerle aynı görünüm) ---------- */
+.tag-tools { display: flex; gap: 4px; flex: none; }
+.tag-tool { justify-content: center; min-width: 38px; padding: 6px 12px; color: var(--accent); font-weight: 600; font-size: 15px; line-height: 1.2; }
+.tag-newin { width: 140px; min-width: 0; font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--accent); outline: none; }
+@media (min-width: 721px) {
+  .tag-tools { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); }
+  .tag-newin { flex: 1; width: auto; border-radius: 10px; padding: 7px 12px; }
+}
+@media (max-width: 720px) {
+  .tag-tool { border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 999px; }
+  .tag-newin { border-radius: 999px; padding: 6px 14px; }
+  .tag-list.editing .tag-tools { align-self: flex-start; }
 }
