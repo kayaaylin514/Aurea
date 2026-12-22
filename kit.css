@@ -66,7 +66,7 @@
 .kit-photo-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .kit-photo-bar small { color: var(--muted); font-size: 12px; margin-right: 4px; }
 .kit-photo-bar .btn-ghost { font-size: 13px; padding: 6px 12px; }
-.b-coverslot .kit-photo-box { width: 180px; }
+.b-coverslot .kit-photo-box { width: 100%; }
 
 /* Wishlist link satırları */
 .k-linkfield { display: flex; flex-direction: column; gap: 8px; }
@@ -515,3 +515,38 @@ html[data-device="phone"]:not([data-tablet]) .wl-tags { padding-bottom: 4px; }
 /* Tablet dikey: kitaplık üst menüsü ekran genişliğini doldursun */
 html[data-tablet] #books-root .k-seg { flex: 1 1 100%; flex-wrap: nowrap; }
 html[data-tablet] #books-root .k-seg button { flex: 1 1 auto; white-space: nowrap; }
+
+/* ---- Telefon: kitap kartı (detay) — kapak sol üstte raftaki kart boyunda, yazılar sade ---- */
+html[data-device="phone"]:not([data-tablet]) .b-detail { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px 16px; padding: 60px 18px 4px; align-items: start; }
+html[data-device="phone"]:not([data-tablet]) .b-cover.big { width: 92px; }
+html[data-device="phone"]:not([data-tablet]) .b-coverhint { font-size: 10px; padding: 4px; left: 4px; right: 4px; bottom: 4px; opacity: 1; }
+html[data-device="phone"]:not([data-tablet]) .b-info { min-width: 0; gap: 6px; }
+html[data-device="phone"]:not([data-tablet]) .b-info h3 { font-size: 22px; line-height: 1.15; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+html[data-device="phone"]:not([data-tablet]) .b-info .stars.rate { margin-top: 0; }
+html[data-device="phone"]:not([data-tablet]) .b-info .stars.rate button.star { font-size: 20px; padding: 1px 2px; }
+html[data-device="phone"]:not([data-tablet]) .b-favbtn { font-size: 13px; padding: 6px 12px; min-height: 0; }
+html[data-device="phone"]:not([data-tablet]) .b-status { display: flex; flex-wrap: wrap; gap: 6px; }
+html[data-device="phone"]:not([data-tablet]) .b-status button { font-size: 13px; padding: 6px 12px; min-height: 0; }
+html[data-device="phone"]:not([data-tablet]) .b-page { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+html[data-device="phone"]:not([data-tablet]) .b-page input { width: 80px; }
+html[data-device="phone"]:not([data-tablet]) .b-readbtn { padding: 9px 18px; }
+html[data-device="phone"]:not([data-tablet]) .b-detail + .detail-body { padding-top: 8px; }
+/* Kitap düzenleme: kapak alanı da kart boyunda, sol üstte */
+.b-coverslot { width: 120px; }
+html[data-device="phone"]:not([data-tablet]) .b-coverslot { width: 92px; }
+.b-coverslot .kit-photo-bar { flex-wrap: wrap; width: max-content; max-width: 80vw; }
+
+/* ---- Okuyucu, telefon: sayfalar ekranı kenardan kenara doldurur, alt alta kaydırılır ---- */
+.rd[data-mode="scroll"] { background: #1c1c1e; }
+.rd[data-mode="scroll"] .rd-stage { display: block; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
+.rd-col { display: flex; flex-direction: column; padding: env(safe-area-inset-top, 0px) 0 calc(env(safe-area-inset-bottom, 0px) + 40px); }
+.rd-slot { width: 100%; background: #fff; flex: none; overflow: hidden; }
+.rd-slot .rd-page { box-shadow: none; }
+/* Kapat düğmesi ve sayfa numarası her zaman görünür */
+.rd-fclose, .rd-fpg { display: none; }
+.rd[data-mode="scroll"] .rd-fclose { display: grid; place-items: center; position: absolute; z-index: 3; top: calc(10px + env(safe-area-inset-top, 0px)); left: 12px; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: rgba(28,28,30,.72); color: #fff; font-size: 15px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.3); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: opacity .2s; }
+.rd[data-mode="scroll"].chrome .rd-fclose { opacity: 0; pointer-events: none; }
+.rd[data-mode="scroll"] .rd-fpg:not(:empty) { display: block; position: absolute; z-index: 3; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; background: rgba(28,28,30,.78); color: #fff; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; opacity: 0; transition: opacity .25s; }
+.rd[data-mode="scroll"].rd-scrolling .rd-fpg, .rd[data-mode="scroll"].chrome .rd-fpg { opacity: 1; }
+.rd[data-mode="scroll"] .rd-stage { scrollbar-width: none; } .rd[data-mode="scroll"] .rd-stage::-webkit-scrollbar { display: none; }
+html[data-device="phone"]:not([data-tablet]) .b-status button { padding: 5px 10px; font-size: 12.5px; }

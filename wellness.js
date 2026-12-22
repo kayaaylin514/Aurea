@@ -124,6 +124,7 @@
       </div>`;
   }
 
+  const dmy = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); return m ? `${m[3]}.${m[2]}.${m[1]}` : "–"; };
   function render() {
     if (mode === "year") return renderYear();
     const mo = month();
@@ -228,7 +229,7 @@
 
             ${P.hideMeasures ? "" : `<section class="w-card">
               <div class="w-head">${t("w.measurements")}</div>
-              <div class="w-mdate"><span>${t("w.measureDate")}</span><span class="w-mdright"><input type="date" data-mdate value="${mDate}" aria-label="${t("w.measureDate")}"><input class="w-unit sm" data-mallu value="${esc(mo.mUnit || "")}" placeholder="cm" maxlength="10" aria-label="${t("w.unit")}" title="${t("w.unit")}"></span></div>
+              <div class="w-mdate"><span>${t("w.measureDate")}</span><span class="w-mdright"><label class="w-mdpick"><span data-mdtext>${dmy(mDate)}</span><input type="date" data-mdate value="${mDate}" aria-label="${t("w.measureDate")}"></label><input class="w-unit sm" data-mallu value="${esc(mo.mUnit || "")}" placeholder="cm" maxlength="10" aria-label="${t("w.unit")}" title="${t("w.unit")}"></span></div>
               <table class="w-table w-mtable">
                 <thead><tr><th>${t("w.measurement")}</th><th>${t("w.previous")}</th><th>${t("w.current")}</th><th>${t("w.change")}</th></tr></thead>
                 <tbody>
@@ -339,6 +340,7 @@
     } else if (t.matches("[data-mdate]")) {
       month().measureDate = t.value;
       save();
+      const sp = t.parentNode.querySelector("[data-mdtext]"); if (sp) sp.textContent = dmy(t.value);
     } else if (t.dataset.wpref) {
       prefs()[t.dataset.wpref] = !t.checked;
       save(); render();

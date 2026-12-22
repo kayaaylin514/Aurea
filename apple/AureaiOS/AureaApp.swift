@@ -13,9 +13,9 @@ struct AureaApp: App {
                 // Çentik / alt çubuk boşlukları sayfanın kendi CSS'inde (env(safe-area-inset-*)).
                 // Klavye alanı hariç: klavye açılınca görünüm klavyenin üstüne kadar kısalır, böylece odaklanan alan
                 // (açılır pencerelerdeki alanlar dahil) klavyenin arkasında kalmaz; klavye kapanınca eski boyuna döner.
-                // iPad: klavye alanı da yok sayılır. Kalem / klavye kısayol çubuğu varken görünüm yanlış kısalıp
+                // iPhone + iPad: klavye alanı da yok sayılır. Kalem / klavye kısayol çubuğu varken görünüm yanlış kısalıp
                 // altta siyah alan kalıyordu; klavyeyi WebKit kendisi yönetir (sayfa visualViewport ile uyum sağlar).
-                .ignoresSafeArea(UIDevice.current.userInterfaceIdiom == .pad ? .all : .container)
+                .ignoresSafeArea(.all)
         }
     }
 }

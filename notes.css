@@ -184,3 +184,12 @@
 .n-kbmode { color: var(--accent); }
 .n-kbmode.on { background: var(--accent-soft); color: var(--accent); }
 .n-ptool[data-inktool="s"] { color: var(--ink); width: 34px; }
+
+/* Telefon: araç çubuğu daha kompakt — seçim kutuları ve simgeler küçük */
+html[data-device="phone"]:not([data-tablet]) .n-toolbar { gap: 1px; padding: 4px; }
+html[data-device="phone"]:not([data-tablet]) .n-toolbar select.n-sel { font-size: 12px !important; padding: 3px 4px; max-width: 108px; border-radius: 7px; height: 28px; }
+html[data-device="phone"]:not([data-tablet]) .n-toolbar .n-tb { min-width: 27px; height: 27px; padding: 0 4px; font-size: 13px; border-radius: 7px; }
+html[data-device="phone"]:not([data-tablet]) .n-toolbar .n-tb svg { width: 15px; height: 15px; }
+html[data-device="phone"]:not([data-tablet]) .n-toolbar .n-sep { height: 16px; margin: 0 2px; }
+html[data-device="phone"]:not([data-tablet]) .n-toolbar .n-a { border-bottom-width: 2px; }
+html[data-device="phone"]:not([data-tablet]) .n-toolbar .n-pcol i { width: 15px; height: 15px; }

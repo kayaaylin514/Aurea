@@ -29,7 +29,9 @@
         <label class="rd-pg"><input type="number" min="1" inputmode="numeric" data-rpage aria-label="${t("bk.page")}" /><span>/ <i data-rtotal>…</i></span></label>
         <button class="rd-btn" data-rclose aria-label="${t("close")}">✕</button>
       </header>
-      <div class="rd-stage"><p class="rd-msg">${t("bk.loading")}</p></div>`;
+      <div class="rd-stage"><p class="rd-msg">${t("bk.loading")}</p></div>
+      <button class="rd-fclose" data-rclose aria-label="${t("close")}">✕</button>
+      <div class="rd-fpg" aria-hidden="true"></div>`;
     document.body.appendChild(el);
     document.documentElement.classList.add("rd-open");
 
@@ -48,6 +50,7 @@
     function close() {
       if (closed) return; closed = true;
       tasks.forEach((tk) => { try { tk.cancel(); } catch {} });
+      if (io) io.disconnect();
       window.removeEventListener("resize", onResize); document.removeEventListener("keydown", onKey);
       stage.querySelectorAll("canvas").forEach(freeCanvas);
       el.remove(); document.documentElement.classList.remove("rd-open");
@@ -102,12 +105,69 @@
       cvs.forEach((c, i) => { c.className = "rd-page " + (pages.length === 1 ? "one" : i === 0 ? "l" : "r"); sp.appendChild(c); });
       setCur(first);
     }
-    const turn = (d) => { const nx = firstOf(cur) + d * per(); if (nx < 1 || nx > N) return; cur = nx; showSpread(); };
+    // ---- telefon: sayfalar ekran genişliğinde alt alta, kaydırarak okunur ----
+    let io = null, tops = [], scrollT = 0;
+    const fpg = el.querySelector(".rd-fpg");
+    const isScroll = () => mode === "scroll";
+    function showScroll() {
+      if (io) { io.disconnect(); io = null; }
+      stage.querySelectorAll("canvas").forEach(freeCanvas);
+      const W = stage.clientWidth, gap = 3;
+      const col = document.createElement("div"); col.className = "rd-col";
+      const slots = [];
+      for (let n = 1; n <= N; n++) {
+        const sz = sizes[n - 1] || sizes[0] || [600, 800];
+        const d = document.createElement("div"); d.className = "rd-slot"; d.dataset.n = n;
+        d.style.height = Math.round(W * sz[1] / sz[0]) + "px";
+        col.appendChild(d); slots.push(d);
+      }
+      col.style.gap = gap + "px";
+      stage.innerHTML = ""; stage.appendChild(col);
+      tops = slots.map((d) => d.offsetTop);
+      io = new IntersectionObserver((ents) => {
+        ents.forEach((en) => {
+          const d = en.target, n = +d.dataset.n;
+          if (en.isIntersecting) {
+            if (d.firstChild) return;
+            const c = document.createElement("canvas"); c.className = "rd-page"; d.appendChild(c);
+            draw(n, c, W).then(() => {
+              if (closed || c.parentNode !== d) return;
+              const h = parseFloat(c.style.height);
+              if (h && Math.abs(h - d.offsetHeight) > 1) { // gerçek sayfa boyu farklıysa yerini düzelt (üstteyse kaydırma kaymasın)
+                const above = d.offsetTop < stage.scrollTop, diff = h - d.offsetHeight;
+                d.style.height = h + "px"; tops = slots.map((x) => x.offsetTop);
+                if (above) stage.scrollTop += diff;
+              }
+            });
+          } else if (d.firstChild) {
+            const c = d.firstChild, tk = tasks.get(c); if (tk) { try { tk.cancel(); } catch {} }
+            freeCanvas(c); c.remove();
+          }
+        });
+      }, { root: stage, rootMargin: "120% 0px" });
+      slots.forEach((d) => io.observe(d));
+      stage.scrollTop = tops[cur - 1] || 0;
+      fpg.textContent = cur + " / " + N; setCur(cur);
+    }
+    function onScroll() {
+      if (!isScroll() || !tops.length) return;
+      const y = stage.scrollTop + stage.clientHeight * 0.4;
+      let lo = 0, hi = tops.length - 1;
+      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (tops[m] <= y) lo = m; else hi = m - 1; }
+      if (lo + 1 !== cur) setCur(lo + 1);
+      fpg.textContent = cur + " / " + N;
+      el.classList.add("rd-scrolling"); clearTimeout(scrollT); scrollT = setTimeout(() => el.classList.remove("rd-scrolling"), 1500);
+    }
+    stage.addEventListener("scroll", onScroll, { passive: true });
+    const goTo = (n) => { cur = n; if (isScroll()) { stage.scrollTop = tops[n - 1] || 0; fpg.textContent = n + " / " + N; setCur(n); } else showSpread(); };
+
+    const turn = (d) => { if (isScroll()) { const n = cur + d; if (n >= 1 && n <= N) goTo(n); return; } const nx = firstOf(cur) + d * per(); if (nx < 1 || nx > N) return; cur = nx; showSpread(); };
 
     function layout() {
-      const m = window.innerWidth > window.innerHeight ? "spread" : "single";
+      const R = document.documentElement, phone = R.dataset.device === "phone" && !R.dataset.tablet;
+      const m = phone ? "scroll" : window.innerWidth > window.innerHeight ? "spread" : "single";
       mode = m; el.dataset.mode = m;
-      showSpread();
+      if (m === "scroll") showScroll(); else { if (io) { io.disconnect(); io = null; } tops = []; showSpread(); }
     }
     let rT = 0;
     const onResize = () => { clearTimeout(rT); rT = setTimeout(layout, 200); };
@@ -122,8 +182,8 @@
       const b = e.target.closest("button");
       if (b && b.dataset.rclose != null) { close(); return; }
       if (e.target.closest(".rd-bar")) { showChrome(); return; }
-      // sayfaya dokunma: kenarlar sayfa çevirir, orta kısım çubuğu gösterir/gizler
-      {
+      // sayfaya dokunma: kenarlar sayfa çevirir, orta kısım çubuğu gösterir/gizler (telefonda kaydırarak okunur, dokunma yalnızca çubuğu açar)
+      if (!isScroll()) {
         const x = e.clientX / window.innerWidth;
         if (x > 0.72) { turn(1); return; }
         if (x < 0.28) { turn(-1); return; }
@@ -135,12 +195,13 @@
     stage.addEventListener("touchstart", (e) => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
     stage.addEventListener("touchend", (e) => {
       const tch = e.changedTouches[0], dx = tch.clientX - sx, dy = tch.clientY - sy;
+      if (isScroll()) return;
       if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) turn(dx < 0 ? 1 : -1);
     }, { passive: true });
     pgIn.addEventListener("change", () => {
       const n = Math.min(Math.max(1, Math.round(+pgIn.value || 1)), N);
-      cur = n; pgIn.blur();
-      showSpread();
+      pgIn.blur();
+      goTo(n);
     });
     window.addEventListener("resize", onResize);
     document.addEventListener("keydown", onKey);
