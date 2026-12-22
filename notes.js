@@ -163,9 +163,7 @@
     return `
       <div class="n-edhead">
         <button class="back n-back" data-nback><span>‹</span> <b>${t("n.title")}</b></button>
-        <button type="button" class="n-sidetoggle" data-nside aria-pressed="${!sideHidden}" title="${t(sideHidden ? "n.showList" : "n.hideList")}" aria-label="${t(sideHidden ? "n.showList" : "n.hideList")}">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>${sideHidden ? "" : `<path d="M5.5 8h1.5M5.5 11h1.5M5.5 14h1.5" stroke-linecap="round"/>`}</svg>
-          <span>${t(sideHidden ? "n.showList" : "n.hideList")}</span></button>
+        ${sideBtn()}
         <div class="n-edtools">
           <label class="n-homepin"><input type="checkbox" data-npin ${n.pin ? "checked" : ""} /> <span>📌 ${t("n.pinHome")}</span></label>
           <button class="bubble-btn del" data-ndel title="${t("delete")}" aria-label="${t("delete")}">✕</button>
@@ -210,26 +208,40 @@
   }
 
   // Apple Notlar gibi: not yazarken soldaki listeyi kapat/aç (tercih hatırlanır)
+  // Apple Notlar gibi kenar çubuğu düğmesi: not listesini kapat/aç (tercih hatırlanır).
+  // Geniş ekranda listeyi gizler/gösterir; dar ekranda (telefon, dikey tablet) liste ile not arasında geçiş yapar.
+  const narrow = () => matchMedia("(max-width: 820px)").matches;
+  const SIDE_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M9.5 4.5v15"/><path d="M5.6 8.5h1.6M5.6 11.5h1.6M5.6 14.5h1.6" stroke-linecap="round"/></svg>`;
+  const sideLabel = (inList) => t(inList ? "n.hideList" : narrow() || sideHidden ? "n.showList" : "n.hideList");
+  const sideBtn = (inList = false) => `<button type="button" class="n-sidebtn" data-nside aria-pressed="${inList || !sideHidden}" title="${sideLabel(inList)}" aria-label="${sideLabel(inList)}">${SIDE_SVG}</button>`;
   function applySide() {
     const lay = root.querySelector(".n-layout"); if (!lay) return;
-    lay.classList.toggle("n-sidehid", !!(cur && sideHidden));
-    const b = root.querySelector("[data-nside]"); if (!b) return;
-    const lbl = t(sideHidden ? "n.showList" : "n.hideList");
-    b.setAttribute("aria-pressed", String(!sideHidden)); b.title = lbl; b.setAttribute("aria-label", lbl);
-    b.querySelector("span").textContent = lbl;
-    b.querySelector("svg").innerHTML = `<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>${sideHidden ? "" : `<path d="M5.5 8h1.5M5.5 11h1.5M5.5 14h1.5" stroke-linecap="round"/>`}`;
+    lay.classList.toggle("n-sidehid", sideHidden);
+    root.querySelectorAll(".n-editor [data-nside]").forEach((b) => { const l = sideLabel(false); b.setAttribute("aria-pressed", String(!sideHidden)); b.title = l; b.setAttribute("aria-label", l); });
+  }
+  function toggleSide(fromList) {
+    if (narrow()) {
+      // dar ekran: listedeyken → son nota geç; notteyken → listeye dön
+      if (fromList) { const n = sorted()[0]; if (n) open(n.id); else create(); }
+      else { clearTimeout(timer); saveNow(); dropIfEmpty(); cur = null; render(); }
+      return;
+    }
+    sideHidden = !sideHidden;
+    try { localStorage.setItem("aurea.notes.side", sideHidden ? "hidden" : ""); } catch {}
+    if (sideHidden && !cur && db.notes.length) { open(sorted()[0].id); return; }
+    applySide();
   }
   function render() {
     root.innerHTML = `
-      <div class="n-layout ${cur ? "n-open" : ""} ${cur && sideHidden ? "n-sidehid" : ""}">
+      <div class="n-layout ${cur ? "n-open" : ""} ${sideHidden ? "n-sidehid" : ""}">
         <aside class="n-side">
           <div class="n-sidehead">
-            <input class="search n-search" type="search" data-nq value="${esc(q)}" placeholder="${t("n.search")}" />
+            <div class="n-searchrow">${sideBtn(true)}<input class="search n-search" type="search" data-nq value="${esc(q)}" placeholder="${t("n.search")}" /></div>
             <button class="btn-primary n-new" data-nnew title="${t("n.new")}">＋ ${t("n.new")}</button>
           </div>
           <div class="n-list">${listHTML()}</div>
         </aside>
-        <section class="n-editor">${cur ? editorHTML(cur) : `<div class="n-empty big"><p>${t(db.notes.length ? "n.pick" : "n.empty")}</p><button class="btn-primary" data-nnew>＋ ${t("n.new")}</button></div>`}</section>
+        <section class="n-editor">${cur ? editorHTML(cur) : `<div class="n-emptyhead">${sideBtn()}</div><div class="n-empty big"><p>${t(db.notes.length ? "n.pick" : "n.empty")}</p><button class="btn-primary" data-nnew>＋ ${t("n.new")}</button></div>`}</section>
       </div>`;
     if (cur) { wireEditor(); wireInk(); }
   }
@@ -534,7 +546,7 @@
     if (!x.closest(".n-pop") && x.isConnected) root.querySelectorAll(".n-popbox").forEach((p) => { p.hidden = true; });
     if (x.dataset.nnew != null) create();
     else if (x.dataset.nopen) open(x.dataset.nopen);
-    else if (x.dataset.nside != null) { sideHidden = !sideHidden; try { localStorage.setItem("aurea.notes.side", sideHidden ? "hidden" : ""); } catch {} applySide(); }
+    else if (x.dataset.nside != null) toggleSide(!!x.closest(".n-side"));
     else if (x.dataset.nback != null) { clearTimeout(timer); saveNow(); dropIfEmpty(); cur = null; render(); }
     else if (x.dataset.nxdel) K.confirmDel(x, () => {
       const id = x.dataset.nxdel, was = db.notes.find((n) => n.id === id);
