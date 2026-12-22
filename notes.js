@@ -74,6 +74,35 @@
   }
 
   const stripText = (html) => { const d = document.createElement("div"); d.innerHTML = html; d.querySelectorAll("li,p,div,h2,h3,blockquote,ul,ol,br").forEach((n) => { n.before(" "); n.append(" "); }); return d.textContent.replace(/\s+/g, " ").trim(); };
+  // ---- "Eklenebilecekler" sayfasını bir nota aktar (bir kez; sabit kimlik sayesinde tekrar oluşmaz) ----
+  // Bölüm başlıkları başlık, maddeler işaretli/işaretsiz kontrol listesi olarak aktarılır. Eski veri ("aurea.ideas") silinmez.
+  const IDEAS_NOTE = "aurea-ideas";
+  (function migrateIdeas() {
+    let done = false; try { done = localStorage.getItem("aurea.ideasNote") === "1"; } catch {}
+    if (done || db.notes.some((n) => n.id === IDEAS_NOTE)) return;
+    let d = null; try { d = JSON.parse(localStorage.getItem("aurea.ideas")); } catch {}
+    if (!d || !Array.isArray(d.sections)) return;
+    const html = d.sections.map((sec) => `<h3>${esc(sec.title || "")}</h3>` + ((sec.items || []).length
+      ? `<ul class="n-check">${sec.items.map((i) => `<li${i.done ? ' class="done"' : ""}>${esc(i.text || "").replace(/\n/g, "<br>")}</li>`).join("")}</ul>` : "<p><br></p>")).join("");
+    // Doğrulama: her başlık ve her madde notta birebir var mı, işaretler korunmuş mu
+    const box = document.createElement("div"); box.innerHTML = html;
+    const txt = box.textContent, sq = (x) => String(x || "").replace(/\s+/g, "");
+    const ok = d.sections.every((sec) => txt.includes(sec.title || "") && (sec.items || []).every((i) => sq(txt).includes(sq(i.text))))
+      && box.querySelectorAll(".n-check > li").length === d.sections.reduce((a, sec) => a + (sec.items || []).length, 0)
+      && box.querySelectorAll(".n-check > li.done").length === d.sections.reduce((a, sec) => a + (sec.items || []).filter((i) => i.done).length, 0);
+    if (!ok) return;
+    const now = Date.now();
+    db.notes.push({ id: IDEAS_NOTE, title: "Eklenebilecekler", html, text: stripText(html), pin: false, created: now, at: now });
+    S.save();
+    let saved = null; try { saved = JSON.parse(localStorage.getItem("aurea.notes")); } catch {}
+    if (saved && Array.isArray(saved.notes) && saved.notes.some((n) => n.id === IDEAS_NOTE && n.html === html)) {
+      try { localStorage.setItem("aurea.ideasNote", "1"); } catch {}
+    }
+  })();
+  // Aktarım doğrulandıysa iPhone'da eski sayfa gizlenir
+  { let f = false; try { f = localStorage.getItem("aurea.ideasNote") === "1"; } catch {}
+    if (f || db.notes.some((n) => n.id === IDEAS_NOTE)) document.documentElement.classList.add("ideas-moved"); }
+
   const fmtDate = (ms) => {
     const d = new Date(ms), now = new Date();
     if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString(I18N.locale(), { hour: "2-digit", minute: "2-digit" });

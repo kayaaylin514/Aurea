@@ -140,9 +140,12 @@ const HUB_ICONS = Object.fromEntries(Object.entries({
 const hubOf = (v) => Object.keys(HUBS).find((k) => HUBS[k].views.some(([x]) => x === v));
 const hubLast = (h) => { let v = ""; try { v = localStorage.getItem("aurea.hub." + h) || ""; } catch {} return HUBS[h].views.some(([x]) => x === v) ? v : HUBS[h].views[0][0]; };
 window.AureaHubs = { HUBS, hubOf };
+const isPhone = () => document.documentElement.dataset.device === "phone";
 const viewFromHash = () => {
   const h = location.hash.slice(1);
   if (HUBS[h]) return hubLast(h);
+  // iPhone: Eklenebilecekler sayfası nota aktarıldıktan sonra yok
+  if (h === "ideas" && isPhone() && document.documentElement.classList.contains("ideas-moved")) return "home";
   return VIEWS.includes(h) ? h : "home"; };
 Object.entries(HUBS).forEach(([hub, cfg]) => cfg.views.forEach(([v]) => {
   const sec = document.getElementById("view-" + v);
@@ -164,6 +167,7 @@ Object.entries(HUBS).forEach(([hub, cfg]) => cfg.views.forEach(([v]) => {
 
 function show(view) {
   document.body.classList.toggle("is-home", view === "home"); // tema / dil düğmeleri yalnızca ana sayfada
+  document.body.classList.remove("nav-up"); // sayfa değişince üst şerit görünür
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
   const hub = hubOf(view);
   document.querySelectorAll(".menu-item").forEach((t) => t.classList.toggle("active", t.dataset.go === view || t.dataset.go === hub));
@@ -532,7 +536,7 @@ document.addEventListener("click", (e) => {
 // Asistan için: tarifleri bul, aç, açık olanı söyle
 window.AureaRecipes = {
   newRecipe: () => openForm(),
-  list: () => recipes.map((r) => ({ id: r.id, name: r.name, ingredients: r.ingredients || [], steps: r.steps || [], time: r.time || null, servings: r.servings || null, notes: r.notes || "" })),
+  list: () => recipes.map((r) => ({ id: r.id, name: r.name, ingredients: r.ingredients || [], steps: r.steps || [], time: r.time || null, servings: r.servings || null, notes: r.notes || "", tags: r.tags || [] })),
   open(id) {
     if (location.hash !== "#recipes") location.hash = "recipes";
     openDetail(id, true);
@@ -858,3 +862,20 @@ renderRecipes();
 show(viewFromHash());
 loadPhotos().then(renderRecipes);
 
+
+// ---------- iPhone: ana sayfa dışında aşağı kaydırınca üst şerit gizlenir, yukarı kaydırınca geri gelir ----------
+(() => {
+  if (!isPhone()) return;
+  let lastY = window.scrollY, ticking = false;
+  const update = () => {
+    ticking = false;
+    const y = Math.max(0, window.scrollY), dy = y - lastY;
+    const home = document.body.classList.contains("is-home");
+    const menuOpen = !document.getElementById("menu-panel").hidden;
+    if (home || menuOpen || y < 12) document.body.classList.remove("nav-up");
+    else if (dy > 6) document.body.classList.add("nav-up");
+    else if (dy < -6) document.body.classList.remove("nav-up");
+    if (Math.abs(dy) > 6 || y < 12) lastY = y;
+  };
+  window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+})();

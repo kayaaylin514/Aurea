@@ -434,7 +434,7 @@
         <textarea class="d-notes" data-notes rows="4" placeholder="${t("d.notesPlaceholder")}">${esc(w.notes || "")}</textarea>
       </section>
 
-      <section class="d-card">
+      <section class="d-card d-dietlist">
         <div class="d-head">
           <h3>${t("d.list")}</h3>
           <label class="btn-primary d-upload" for="diet-file">${t("d.upload")}</label>

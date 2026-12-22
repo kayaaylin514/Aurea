@@ -625,3 +625,33 @@ body.is-home .prefs { display: flex; }
   .tag-newin { border-radius: 999px; padding: 6px 14px; }
   .tag-list.editing .tag-tools { align-self: flex-start; }
 }
+
+/* =====================================================================
+   iPhone'a özel (html[data-device="phone"]) — Mac ve iPad etkilenmez
+   ===================================================================== */
+.topbar .home-btn { display: none; }
+html[data-device="phone"] body:not(.is-home) .topbar .home-btn { display: grid; }          /* ev: ana sayfa dışında, robotun solunda */
+html[data-device="phone"] .menu-item[data-go="home"] { display: none; }             /* menüde "Ana Sayfa" yok */
+html[data-device="phone"] body:not(.is-home) .pets { display: none; }               /* köpekler yalnızca ana sayfada */
+html[data-device="phone"] body:not(.is-home) .topbar { justify-content: flex-end; }
+html[data-device="phone"].ideas-moved .menu-item[data-go="ideas"] { display: none; } /* Eklenebilecekler → not */
+html[data-device="phone"] .d-dietlist { display: none; }                            /* Food Log: diyetisyen listesi alanı yok */
+
+/* Kaydırınca gizlenen üst şerit: yalnızca düğme satırı yukarı çekilir, durum çubuğu alanı sabit kalır */
+html[data-device="phone"] .topbar { transition: transform .28s ease; will-change: transform; }
+html[data-device="phone"] body.nav-up .topbar { transform: translateY(calc(-1 * var(--nav-h) - 1px)); }
+html[data-device="phone"] body::before {
+  content: ""; position: fixed; top: 0; left: 0; right: 0; z-index: 36; pointer-events: none;
+  height: env(safe-area-inset-top, 0px); background: var(--bg);
+}
+
+/* Karanlık mod (iPhone): saf beyaz yerine kırık beyaz, ikincil metinler daha sönük, köpek çemberleri kısık */
+html[data-device="phone"][data-theme="dark"] {
+  --ink: #e8e4df;
+  --muted: #98928b;
+}
+html[data-device="phone"][data-theme="dark"] .page-head h2 { color: #e3ded8; }
+html[data-device="phone"][data-theme="dark"] .pet-bubble { background: #cfc9c2; border-color: #3a3734; box-shadow: none; }
+html[data-device="phone"][data-theme="dark"] .pet-bubble img { opacity: .92; }
+html[data-device="phone"][data-theme="dark"] { --accent: #ddd8d2; --accent-hi: #e9e5e0; --accent-deep: #9d978f; }
+html[data-device="phone"][data-theme="dark"] .brand { background-image: linear-gradient(135deg, #ebe7e2, #dcd7d1 50%, #a39d96); }

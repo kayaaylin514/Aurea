@@ -599,7 +599,14 @@ ${lookGroups.length ? `        <div><span class="field-label">${t("m.pickLooks")
       if (e.target.matches("[data-addcolor]")) { if (!db.palette.includes(e.target.value)) db.palette.push(e.target.value); S.save(); render(); }
     });
   }
-  window.AureaFashion = { catName, lookName, openLook(id) { const x = look(id); if (!x) return false; if (location.hash !== "#fashion") location.hash = "fashion"; setTimeout(() => lookDetail(x), 60); return true; },
+  const goFashion = (fn) => { if (location.hash !== "#fashion") location.hash = "fashion"; setTimeout(fn, 60); return true; };
+  window.AureaFashion = { catName, lookName,
+    // Genel arama için: kombinler ve moda fikirleri, doğrudan detay kartı açılır
+    outfits: () => db.outfits.map((o) => ({ id: o.id, name: o.name || "", occasion: o.occasion || "", note: o.note || "", items: (o.items || []).map(item).filter(Boolean).map((x) => x.name || "") })),
+    ideas: () => db.ideas.map((x) => ({ id: x.id, title: x.title || "", note: x.note || "" })),
+    openOutfit(id) { const o = db.outfits.find((x) => x.id === id); return o ? goFashion(() => outfitDetail(o)) : false; },
+    openIdea(id) { const x = db.ideas.find((y) => y.id === id); return x ? goFashion(() => ideaDetail(x)) : false; },
+    openLook(id) { const x = look(id); if (!x) return false; if (location.hash !== "#fashion") location.hash = "fashion"; setTimeout(() => lookDetail(x), 60); return true; },
     newItem: () => itemForm(null),
     open(id) {
       const it = db.items.find((i) => i.id === id), sh = W.db.items.find((i) => i.id === id && W.inFashion(i));

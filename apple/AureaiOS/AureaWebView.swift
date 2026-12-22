@@ -12,6 +12,10 @@ struct AureaWebView: UIViewRepresentable {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()                 // kayıtlar uygulamada kalıcı saklanır
         config.allowsInlineMediaPlayback = true
+        // Sayfaya cihazı bildir: iPhone'a özel düzen yalnızca "phone"da, iPad "tablet" (Mac uygulaması hiçbirini göndermez)
+        let device = UIDevice.current.userInterfaceIdiom == .pad ? "tablet" : "phone"
+        config.userContentController.addUserScript(WKUserScript(source: "window.__AUREA_DEVICE = \"\(device)\";",
+                                                                injectionTime: .atDocumentStart, forMainFrameOnly: true))
         #if DEBUG
         // Yalnızca geliştirme: simülatör testlerinde örnek veri / sayfa geçişi için betik (-AUREA_JS "...")
         if let js = UserDefaults.standard.string(forKey: "AUREA_JS") {

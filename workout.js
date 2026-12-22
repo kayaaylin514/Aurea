@@ -170,6 +170,11 @@
   detail.addEventListener("click", (e) => { if (e.target === detail) detail.close(); });
   detail.addEventListener("close", () => { detail.innerHTML = ""; }); // videoyu durdurur
 
+  // Genel arama için: antrenman videoları, doğrudan video kartı açılır
+  window.AureaWorkout = {
+    videos: () => db.videos.map((v) => ({ id: v.id, name: v.name, cats: v.cats || [], focus: v.focus || [] })),
+    open(id) { if (location.hash !== "#workout") location.hash = "workout"; setTimeout(() => openDetail(id), 60); return true; },
+  };
   function openDetail(id) {
     const v = db.videos.find((x) => x.id === id);
     if (!v) return;

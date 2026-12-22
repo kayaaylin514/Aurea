@@ -35,11 +35,11 @@
     const pages = [["home", "nav.home"], ["wellness", "nav.wellness"], ["kitchen", "nav.kitchen"], ["recipes", "nav.recipes"], ["mealprep", "nav.mealplan"],
       ["weight", "nav.weight"], ["water", "nav.water"], ["workout", "nav.workout"], ["diet", "nav.diet"], ["sleep", "nav.sleep"], ["period", "nav.period"], ["foodlog", "nav.foodlog"], ["dietlib", "nav.dietlib"], ["habits", "nav.habits"], ["finance", "nav.finance"],
       ["wishlist", "nav.wishlist"], ["fashion", "nav.fashion"], ["books", "nav.books"], ["notes", "nav.notes"], ["ideas", "nav.ideas"], ["settings", "nav.settings"]];
-    add("pages", pages.map(([v, k]) => ({ title: t(k), text: t(k) + " " + v, go: () => { location.hash = v; } })));
+    add("pages", pages.filter(([v]) => !(v === "ideas" && document.documentElement.dataset.device === "phone")).map(([v, k]) => ({ title: t(k), text: t(k) + " " + v, page: true, go: () => { location.hash = v; } })));
 
     if (G.AureaRecipes) add("recipes", G.AureaRecipes.list().map((r) => ({
-      title: r.name, sub: (r.ingredients || []).slice(0, 4).join(", "),
-      text: [r.name, ...(r.ingredients || []), r.notes].join(" "), go: () => G.AureaRecipes.open(r.id) })));
+      title: r.name, sub: (r.ingredients || []).slice(0, 4).join(", "), id: "r:" + r.id,
+      text: [r.name, ...(r.ingredients || []), ...(r.tags || []), r.notes].join(" "), go: () => G.AureaRecipes.open(r.id) })));
 
     if (G.AureaNotes) add("notes", G.AureaNotes.list().map((n) => ({
       title: n.title || (n.text || "").slice(0, 40) || "—", sub: (n.text || "").slice(0, 90),
@@ -70,7 +70,22 @@
       const F = G.AureaFashion, grp = out.find(([g]) => g === "fashion");
       const items = fa.items.map((x) => ({ title: x.name || F.catName(x.cat), sub: F.catName(x.cat), text: [x.name, x.note, x.color, F.catName(x.cat)].join(" "), go: () => F.open(x.id) }));
       if (Array.isArray(fa.looks)) items.push(...fa.looks.map((x) => ({ title: F.lookName(x), sub: t("m.tab." + x.kind), text: [x.name, x.products, x.note, t("m.tab." + x.kind)].join(" "), go: () => F.openLook(x.id) })));
+      // kombinler ve moda fikirleri
+      if (F.outfits) items.push(...F.outfits().map((o) => ({ title: o.name || t("m.outfit"), sub: t("m.tab.outfits") + (o.items.length ? " · " + o.items.slice(0, 3).join(", ") : ""),
+        text: [o.name, o.note, o.occasion && t("m.occ." + o.occasion), t("m.tab.outfits"), ...o.items].join(" "), go: () => F.openOutfit(o.id) })));
+      if (F.ideas) items.push(...F.ideas().filter((x) => x.title || x.note).map((x) => ({ title: x.title || x.note.slice(0, 40), sub: t("m.tab.ideas"),
+        text: [x.title, x.note].join(" "), go: () => F.openIdea(x.id) })));
       if (grp) grp[1].push(...items); else add("fashion", items);
+    }
+
+    // Spor: antrenman videoları
+    if (G.AureaWorkout) add("workout", G.AureaWorkout.videos().map((v) => ({ title: v.name, sub: [...v.cats, ...v.focus].slice(0, 3).join(", "),
+      text: [v.name, ...v.cats, ...v.focus].join(" "), go: () => G.AureaWorkout.open(v.id) })));
+    // Alışkanlıklar (ad listesi; alışkanlık sayfasına gider)
+    const wl2 = read("aurea.wellness");
+    if (wl2 && wl2.months) {
+      const names = [...new Set(Object.values(wl2.months).flatMap((m) => (m.habits || []).map((h) => h.name || "")).filter(Boolean))];
+      add("habits", names.map((n) => ({ title: n, text: n, go: () => { location.hash = "habits"; } })));
     }
 
     if (G.AureaBooks) add("books", G.AureaBooks.list().map((b) => ({ title: b.title, sub: b.author || "", text: [b.title, b.author, b.note].join(" "), go: () => G.AureaBooks.detail(b.id) })));
@@ -102,7 +117,8 @@
     }
 
     const ideas = read("aurea.ideas");
-    if (ideas && Array.isArray(ideas.sections)) add("ideas", ideas.sections.flatMap((sec) => (sec.items || []).map((x) => ({
+    // iPhone'da Eklenebilecekler sayfası yok: içeriği "Eklenebilecekler" notunda (Notlar araması bulur)
+    if (document.documentElement.dataset.device !== "phone" && ideas && Array.isArray(ideas.sections)) add("ideas", ideas.sections.flatMap((sec) => (sec.items || []).map((x) => ({
       title: x.text, sub: sec.title, text: x.text + " " + sec.title, go: () => { location.hash = "ideas"; } }))));
     return out;
   }
@@ -148,7 +164,21 @@
   function pick(i) {
     const h = hits[i]; if (!h) return;
     dlg.close();
-    try { h.go(); } catch (e) { console.error(e); }
+    // Bir sonraki adımda aç: aynı dokunuş açılan kartı "dışarı tıklandı" sayıp kapatmasın
+    setTimeout(() => { try { h.go(); } catch (e) { console.error(e); } }, 0);
+  }
+  // Enter / klavyedeki "Ara": tek kayıt ya da adı tam eşleşen kayıt varsa doğrudan açılır;
+  // birden fazla eşleşmede liste kalır (klavye kapanır), seçilen sonuç açılır. Ok tuşlarıyla seçilen her zaman açılır.
+  let arrowed = false;
+  function enter() {
+    if (!hits.length) return;
+    if (arrowed) return pick(cursor);
+    const q = fold(inp.value.trim()), recs = hits.filter((h) => !h.page);
+    const exact = recs.filter((h) => fold(h.title) === q);
+    if (exact.length === 1) return pick(hits.indexOf(exact[0]));
+    if (recs.length === 1) return pick(hits.indexOf(recs[0]));
+    if (!recs.length && hits.length === 1) return pick(0);
+    inp.blur();
   }
   function move(d) {
     if (!hits.length) return;
@@ -165,11 +195,11 @@
     inp.select(); render();
   }
   btn.addEventListener("click", openSearch);
-  inp.addEventListener("input", render);
+  inp.addEventListener("input", () => { arrowed = false; render(); });
   inp.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
-    else if (e.key === "Enter") { e.preventDefault(); pick(cursor); }
+    if (e.key === "ArrowDown") { e.preventDefault(); arrowed = true; move(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); arrowed = true; move(-1); }
+    else if (e.key === "Enter") { e.preventDefault(); enter(); }
   });
   res.addEventListener("click", (e) => { const b = e.target.closest("[data-hit]"); if (b) pick(+b.dataset.hit); });
   dlg.addEventListener("click", (e) => { if (e.target === dlg || e.target.closest("[data-srch-close]")) dlg.close(); });
