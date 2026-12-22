@@ -752,11 +752,6 @@ html[data-tablet="portrait"] .pl-board { grid-template-columns: repeat(5, minmax
 html[data-tablet="portrait"] #recipe-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }  /* tarifler: satırda dört */
 /* iPhone · Moda: satırda iki kart */
 html[data-device="phone"]:not([data-tablet]) .m-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-
-/* iPad dikey: takvim telefondaki gibi (kompakt hücreler, etkinlikler renkli nokta); ana sayfa telefondaki tek sütun sırasıyla, sayfa genişliğinde */
-html[data-tablet="portrait"] .cal-card { padding: 12px; }
-html[data-tablet="portrait"] .cal-grid { gap: 2px; }
-html[data-tablet="portrait"] .cal-cell { min-height: 52px; align-items: center; padding: 4px 2px; border-color: transparent; }
-html[data-tablet="portrait"] .cal-evs { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 3px; }
-html[data-tablet="portrait"] .cal-ev { width: 7px; height: 7px; padding: 0; border-radius: 50%; font-size: 0; }
-html[data-tablet="portrait"] .cal-more { font-size: 9px; padding: 0; }
+/* iPad dikey takvim: etkinlik adları günün altında okunur (saat gizli), hücreler biraz daha kısa */
+html[data-tablet="portrait"] .cal-cell { min-height: 76px; }
+html[data-tablet="portrait"] .cal-ev b, html[data-tablet="portrait"] .cal-ev .cal-rep { display: none; }
