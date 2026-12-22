@@ -634,7 +634,7 @@ html[data-device="phone"] body:not(.is-home) .topbar .home-btn { display: grid; 
 html[data-device="phone"] .menu-item[data-go="home"] { display: none; }             /* menüde "Ana Sayfa" yok */
 html[data-device="phone"] body:not(.is-home) .pets { display: none; }               /* köpekler yalnızca ana sayfada */
 html[data-device="phone"] body:not(.is-home) .topbar { justify-content: flex-end; }
-html[data-device="phone"].ideas-moved .menu-item[data-go="ideas"] { display: none; } /* Eklenebilecekler → not */
+.menu-item[data-go="ideas"] { display: none !important; } /* Eklenebilecekler sayfası kaldırıldı → "Eklenebilecekler" notu */
 html[data-device="phone"] .d-dietlist { display: none; }                            /* Food Log: diyetisyen listesi alanı yok */
 
 /* Kaydırınca gizlenen üst şerit: yalnızca düğme satırı yukarı çekilir, durum çubuğu alanı sabit kalır */

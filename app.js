@@ -147,11 +147,16 @@ const isTouchApp = () => ["phone", "tablet"].includes(document.documentElement.d
 const viewFromHash = () => {
   const h = location.hash.slice(1);
   if (HUBS[h]) return hubLast(h);
-  // iPhone: Eklenebilecekler sayfası nota aktarıldıktan sonra yok
   // kaldırılan sayfalar (veriler duruyor): eski bağlantılar en yakın sayfaya gider
   if (h === "mealprep") return "recipes";
   if (h === "dietlib") return "foodlog";
-  if (h === "ideas" && isPhone() && document.documentElement.classList.contains("ideas-moved")) return "home";
+  // Eklenebilecekler sayfası kaldırıldı (tüm cihazlar): içeriği "Eklenebilecekler" notunda
+  if (h === "ideas") {
+    try { history.replaceState(null, "", "#notes"); } catch {}
+    clearTimeout(viewFromHash._ideasT);
+    viewFromHash._ideasT = setTimeout(() => window.AureaNotes && AureaNotes.openIdeas && AureaNotes.openIdeas(), 250);
+    return "notes";
+  }
   return VIEWS.includes(h) ? h : "home"; };
 Object.entries(HUBS).forEach(([hub, cfg]) => cfg.views.forEach(([v]) => {
   const sec = document.getElementById("view-" + v);

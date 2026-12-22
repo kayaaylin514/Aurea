@@ -750,7 +750,23 @@
   new MutationObserver(() => { const w = root.querySelector(".n-inkwrap"); if (w && w._redraw) w._redraw(); renderHome(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   window.addEventListener("aurea:lang", () => { if (cur) { clearTimeout(timer); saveNow(); } render(); renderHome(); });
   window.renderNotes = () => { if (!root.querySelector(".n-layout")) render(); else renderList(); };
+  // "Eklenebilecekler" notu: eski sayfanın yerine geçer; asistan da buraya ekler
+  function ideasNote() {
+    let n = db.notes.find((x) => x.id === IDEAS_NOTE);
+    if (!n) { const now = Date.now(); n = { id: IDEAS_NOTE, title: t("nav.ideas"), html: "", text: "", pin: false, created: now, at: now }; db.notes.push(n); }
+    return n;
+  }
   window.AureaNotes = {
+    openIdeas() { const n = ideasNote(); S.save(); open(n.id); },
+    addIdea(text) {
+      const n = ideasNote(), li = `<li>${esc(text)}</li>`;
+      const d = document.createElement("div"); d.innerHTML = n.html || "";
+      const lists = d.querySelectorAll("ul.n-check"), last = lists[lists.length - 1];
+      if (last && last === d.lastElementChild) last.insertAdjacentHTML("beforeend", li); else d.insertAdjacentHTML("beforeend", `<ul class="n-check">${li}</ul>`);
+      n.html = d.innerHTML; n.text = stripText(n.html); n.at = Date.now(); S.save(); renderList();
+      if (cur && cur.id === n.id) { const b = body(); if (b) b.innerHTML = n.html; }
+      return n.title || t("nav.ideas");
+    },
     list: () => sorted().map((n) => ({ id: n.id, title: n.title, text: n.text })),
     open(id) { if (location.hash !== "#notes") location.hash = "notes"; open(id); },
     create() { if (location.hash !== "#notes") location.hash = "notes"; setTimeout(create, 60); },

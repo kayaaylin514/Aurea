@@ -747,7 +747,7 @@
     if (/(eklenebilecek|fikirlere|fikir olarak|ideas)/.test(s) && /(ekle|yaz|not|add|note)/.test(s) || /^(not al|not et|note|take a note)\b/.test(s)) {
       const txt = cleanIdea(s);
       if (!txt) return { reply: T("ai.r.whatToAdd") };
-      const sec = G.AureaIdeas.add(cap(txt));
+      const sec = G.AureaNotes && G.AureaNotes.addIdea ? G.AureaNotes.addIdea(cap(txt)) : G.AureaIdeas.add(cap(txt));
       return { reply: T("ai.r.ideaAdded", { text: N(cap(txt)), section: N(sec) }) };
     }
 

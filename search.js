@@ -35,7 +35,7 @@
     const pages = [["home", "nav.home"], ["wellness", "nav.wellness"], ["kitchen", "nav.kitchen"], ["recipes", "nav.recipes"],
       ["weight", "nav.weight"], ["water", "nav.water"], ["workout", "nav.workout"], ["diet", "nav.diet"], ["sleep", "nav.sleep"], ["period", "nav.period"], ["foodlog", "nav.foodlog"], ["habits", "nav.habits"], ["finance", "nav.finance"],
       ["wishlist", "nav.wishlist"], ["fashion", "nav.fashion"], ["books", "nav.books"], ["notes", "nav.notes"], ["ideas", "nav.ideas"], ["settings", "nav.settings"]];
-    add("pages", pages.filter(([v]) => !(v === "ideas" && document.documentElement.dataset.device === "phone")).map(([v, k]) => ({ title: t(k), text: t(k) + " " + v, page: true, go: () => { location.hash = v; } })));
+    add("pages", pages.filter(([v]) => v !== "ideas").map(([v, k]) => ({ title: t(k), text: t(k) + " " + v, page: true, go: () => { location.hash = v; } })));
 
     if (G.AureaRecipes) add("recipes", G.AureaRecipes.list().map((r) => ({
       title: r.name, sub: (r.ingredients || []).slice(0, 4).join(", "), id: "r:" + r.id,
@@ -98,7 +98,7 @@
 
     const ideas = read("aurea.ideas");
     // iPhone'da Eklenebilecekler sayfası yok: içeriği "Eklenebilecekler" notunda (Notlar araması bulur)
-    if (document.documentElement.dataset.device !== "phone" && ideas && Array.isArray(ideas.sections)) add("ideas", ideas.sections.flatMap((sec) => (sec.items || []).map((x) => ({
+    if (false && ideas && Array.isArray(ideas.sections)) add("ideas", ideas.sections.flatMap((sec) => (sec.items || []).map((x) => ({
       title: x.text, sub: sec.title, text: x.text + " " + sec.title, go: () => { location.hash = "ideas"; } }))));
     return out;
   }
