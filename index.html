@@ -391,7 +391,19 @@
   <script src="assistant.js"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-      navigator.serviceWorker.register("sw.js");
+      navigator.serviceWorker.register("sw.js").then((reg) => {
+        // Uygulama arka plandan öne gelince yeni sürüm var mı bak (iOS uygulamayı kapatmadan askıda tutuyor)
+        document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+        setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
+      });
+      // Yeni sürüm devreye girince sayfayı yenile — ama yazı yazarken ya da açık bir form varken değil
+      const hadSW = !!navigator.serviceWorker.controller;
+      let pending = false;
+      const busy = () => { const a = document.activeElement; return !!(document.querySelector("dialog[open]") || (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))); };
+      const reloadNow = () => { if (!busy()) location.reload(); else pending = true; };
+      navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadSW) reloadNow(); });
+      document.addEventListener("visibilitychange", () => { if (pending && document.visibilityState === "hidden") location.reload(); });
+      document.addEventListener("focusout", () => { if (pending) setTimeout(() => { if (pending && !busy()) location.reload(); }, 1500); });
     }
   </script>
 </body>
