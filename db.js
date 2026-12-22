@@ -1,16 +1,22 @@
 // ---------- Aurea dosya deposu (IndexedDB) ----------
 // Fotoğraf ve PDF gibi büyük dosyalar burada saklanır.
-// "photos": tarif fotoğrafları, "files": diyet listeleri gibi ekler.
+// "photos": tarif fotoğrafları, "files": diyet listeleri gibi ekler,
+// "backups": otomatik metin yedekleri (Ayarlar → Yedekleme). Sürüm 3 yalnızca yeni depo ekler; eski depolara dokunmaz.
 window.AureaDB = (() => {
-  const STORES = ["photos", "files"];
+  const STORES = ["photos", "files", "backups"];
   const ready = new Promise((resolve) => {
     try {
-      const req = indexedDB.open("aurea", 2);
+      const req = indexedDB.open("aurea", 3);
       req.onupgradeneeded = () => {
         const db = req.result;
         STORES.forEach((s) => { if (!db.objectStoreNames.contains(s)) db.createObjectStore(s); });
       };
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        const db = req.result;
+        // Başka bir pencere veritabanını yükseltirse bağlantıyı bırak (yükseltme beklemede kalmasın)
+        db.onversionchange = () => db.close();
+        resolve(db);
+      };
       req.onerror = () => resolve(null);
     } catch { resolve(null); }
   });
@@ -46,6 +52,7 @@ window.AureaDB = (() => {
     put: (store, key, value) => run(store, "readwrite", (s) => s.put(value, key)),
     get: (store, key) => run(store, "readonly", (s) => s.get(key)),
     del: (store, key) => run(store, "readwrite", (s) => s.delete(key)),
+    keys: (store) => run(store, "readonly", (s) => s.getAllKeys()),
     all,
   };
 })();

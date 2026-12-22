@@ -378,3 +378,33 @@ body:has(.b-ghost) { cursor: grabbing; }
 @media (max-width: 520px) { .k-nutrirow, .k-nutriview > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .detail-body > .k-nutriview:first-child { margin-top: 0; }
 .m-prodlist { margin: 0 0 12px; padding-left: 20px; line-height: 1.7; }
+
+/* ---------- Ayarlar → Yedekleme ---------- */
+#settings-root { display: grid; gap: 18px; max-width: 860px; }
+.bk-status { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 10px 0 14px; color: var(--muted); font-size: .92rem; }
+.bk-status b { color: var(--ink); font-weight: 600; }
+.bk-status.warn span:first-child b { color: var(--accent); }
+.bk-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.bk-file { cursor: pointer; display: inline-flex; align-items: center; }
+.bk-file.disabled { opacity: .5; pointer-events: none; }
+.bk-progress { min-height: 1.3em; margin: 10px 0 0; font-size: .9rem; color: var(--muted); }
+.bk-form { gap: 14px; margin-top: 6px; }
+.bk-sub { margin: 20px 0 8px; font-size: 1rem; }
+.bk-sub span { color: var(--muted); font-weight: 500; margin-left: 4px; }
+.bk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bk-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); }
+.bk-list li.bad b { color: var(--accent); }
+.bk-list li div { display: grid; gap: 2px; min-width: 0; }
+.bk-list small { color: var(--muted); overflow-wrap: anywhere; }
+.bk-btns { display: flex; gap: 6px; flex: none; }
+.btn-ghost.small, .btn-primary.small { padding: 6px 12px; font-size: .85rem; }
+.bk-facts { margin: 6px 0 12px; padding-left: 18px; line-height: 1.7; }
+.bk-warn { padding: 10px 12px; border-radius: 12px; background: rgba(123, 30, 58, .08); color: var(--ink); font-size: .92rem; }
+.bk-pick { display: flex; gap: 8px; }
+.bk-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 14px; max-height: 46vh; overflow: auto; }
+.bk-keys label { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; align-items: center; }
+.bk-keys small { grid-column: 2; color: var(--muted); font-size: .75rem; }
+.bk-toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(80px + env(safe-area-inset-bottom, 0px)); z-index: 60;
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border-radius: 16px; max-width: calc(100vw - 32px);
+  background: var(--surface); color: var(--ink); box-shadow: 0 10px 30px rgba(0,0,0,.18); border: 1px solid var(--line); }
+.bk-toast .close-x { position: static; width: 28px; height: 28px; }

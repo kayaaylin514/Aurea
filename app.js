@@ -118,7 +118,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---------- Navigation ----------
-const VIEWS = ["home", "recipes", "mealprep", "diet", "workout", "habits", "weight", "water", "sleep", "period", "foodlog", "dietlib", "finance", "wishlist", "fashion", "books", "notes", "ideas"];
+const VIEWS = ["home", "recipes", "mealprep", "diet", "workout", "habits", "weight", "water", "sleep", "period", "foodlog", "dietlib", "finance", "wishlist", "fashion", "books", "notes", "ideas", "settings"];
 // Çatı sayfalar: Wellness (Kilo, Su, Spor, Sağlıklı Beslenme) ve Mutfak (Tarifler, Yemek Planlama).
 // Her alt sayfanın üstünde aynı sekme çubuğu durur; menüde sadece çatı sayfa görünür.
 const HUBS = {
@@ -158,6 +158,7 @@ function show(view) {
   const R = { finance: "renderFinance", wishlist: "renderWishlist", fashion: "renderFashion", books: "renderBooks", notes: "renderNotes" }[view];
   if (R && window[R]) window[R]();
   if (view === "ideas" && window.renderIdeas) window.renderIdeas();
+  if (view === "settings" && window.renderSettings) window.renderSettings();
   window.scrollTo({ top: 0 });
 }
 // ---------- Ana sayfa menüsü (☰): bölümler baloncuk olarak açılır ----------

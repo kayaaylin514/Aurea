@@ -97,6 +97,7 @@
         <button class="menu-item" data-go="books" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.6 4 5v13.5c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5z"/><path d="M12 6.5V20"/></svg></span><b data-i18n="nav.books">Kitaplık</b></button>
         <button class="menu-item" data-go="notes" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M14.5 3.5V7.5h4"/><path d="M9 11.5h6.5M9 14.5h6.5M9 17.5h4"/></svg></span><b data-i18n="nav.notes">Notlar</b></button>
         <button class="menu-item" data-go="ideas" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5h6M10 20.5h4"/><path d="M12 3.5a6 6 0 0 0-3.6 10.8c.6.5.9 1.2.9 1.9v1.3h5.4v-1.3c0-.7.3-1.4.9-1.9A6 6 0 0 0 12 3.5z"/></svg></span><b data-i18n="nav.ideas">Eklenebilecekler</b></button>
+        <button class="menu-item" data-go="settings" role="menuitem"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg></span><b data-i18n="nav.settings">Ayarlar</b></button>
     </nav>
     <!-- HOME -->
     <section class="view active" id="view-home">
@@ -273,6 +274,15 @@
       </section>
     </section>
 
+    <section class="view" id="view-settings">
+      <header class="page-head">
+        <div class="page-title">
+          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
+          <h2 data-i18n="nav.settings">Ayarlar</h2>
+        </div>
+      </header>
+      <div id="settings-root"></div>
+    </section>
     <section class="view" id="view-notes">
       <header class="page-head">
         <div class="page-title">
@@ -410,6 +420,8 @@
   <script src="plates.js"></script>
   <script src="search.js"></script>
   <script src="quick.js"></script>
+  <script src="backup.js"></script>
+  <script src="settings.js"></script>
   <script src="assistant-nlu.js"></script>
   <script src="assistant.js"></script>
   <script>

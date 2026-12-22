@@ -6,7 +6,7 @@ import WebKit
 let siteURL = URL(string: "https://kayaaylin514.github.io/Aurea/")!
 let siteHost = siteURL.host!
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
     var window: NSWindow!
     var webView: WKWebView!
     var popups: [NSWindow] = []
@@ -80,11 +80,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     // Aurea dışındaki linkler (YouTube vb.) varsayılan tarayıcıda açılır.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        // <a download> (ör. Ayarlar → Tam yedek al) → dosya olarak indir
+        if action.shouldPerformDownload { return decisionHandler(.download) }
         if let url = action.request.url, isExternal(url), action.navigationType == .linkActivated {
             NSWorkspace.shared.open(url)
             return decisionHandler(.cancel)
         }
         decisionHandler(.allow)
+    }
+
+    // Gösterilemeyen içerik (zip, json…) da indirilir.
+    func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
+                 decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        decisionHandler(response.canShowMIMEType ? .allow : .download)
+    }
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) { download.delegate = self }
+
+    // ---- İndirme: kaydetme penceresi (Aurea yedekleri için varsayılan klasör OneDrive/Aurea Backup) ----
+    func backupFolder() -> URL? {
+        let fm = FileManager.default
+        let cloud = fm.homeDirectoryForCurrentUser.appendingPathComponent("Library/CloudStorage")
+        guard let items = try? fm.contentsOfDirectory(atPath: cloud.path) else { return nil }
+        for d in items where d.hasPrefix("OneDrive") {
+            let u = cloud.appendingPathComponent(d).appendingPathComponent("Aurea Backup")
+            var isDir: ObjCBool = false
+            if fm.fileExists(atPath: u.path, isDirectory: &isDir), isDir.boolValue { return u }
+        }
+        return nil
+    }
+    func chooseDestination(_ name: String) -> URL? {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = name
+        panel.canCreateDirectories = true
+        if name.hasPrefix("Aurea-"), let dir = backupFolder() { panel.directoryURL = dir }
+        else { panel.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first }
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+    func download(_ download: WKDownload, decideDestinationUsing response: URLResponse,
+                  suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {
+        guard let url = chooseDestination(suggestedFilename) else { return completionHandler(nil) }
+        // Kayıt penceresinde "Değiştir" onaylandıysa eski dosya kaldırılır (WebKit var olan dosyanın üzerine yazmaz)
+        if FileManager.default.fileExists(atPath: url.path) { try? FileManager.default.removeItem(at: url) }
+        completionHandler(url)
+    }
+    func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+        let a = NSAlert(); a.messageText = "Aurea"; a.informativeText = "Dosya kaydedilemedi: \(error.localizedDescription)"
+        a.runModal()
     }
 
     func isExternal(_ url: URL) -> Bool {
