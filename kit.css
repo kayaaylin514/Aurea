@@ -476,7 +476,9 @@ html[data-device="phone"]:not([data-tablet]) .m-board { --mcols: 2; gap: 10px; }
 
 /* Tablet: kitaplık yatayda 9, dikeyde 5 kitap bir satırda */
 html[data-device="tablet"] .b-shelf { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 18px 14px; }
-html[data-tablet="portrait"] .b-shelf { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px 12px; }
+html[data-tablet="portrait"] .b-shelf { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px 10px; }
+html[data-tablet="portrait"] .b-book > b { font-size: 12px; }
+html[data-tablet="portrait"] .b-book > small { font-size: 10.5px; }
 html[data-device="tablet"] .b-book > b, html[data-tablet] .b-book > b { font-size: 12.5px; }
 html[data-device="tablet"] .b-book > small, html[data-tablet] .b-book > small { font-size: 11px; }
 /* Kart altındaki link etiketi kartın dışına taşmasın (tüm cihazlar) */
