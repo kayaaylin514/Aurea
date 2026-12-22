@@ -195,15 +195,13 @@
         ${tb("justifyLeft", `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg>`, "n.left")}${tb("justifyCenter", `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg>`, "n.center")}${tb("justifyRight", `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg>`, "n.right")}${tb("justifyFull", `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>`, "n.justify")}
         <span class="n-sep"></span>
         ${tb("insertHorizontalRule", "―", "n.hr")}${tb("removeFormat", "⌫", "n.clear")}${tb("undo", "↶", "n.undo")}${tb("redo", "↷", "n.redo")}
-        <span class="n-sep"></span>
-        <button type="button" class="n-tb n-inktoggle ${inkOn ? "on" : ""}" data-inkmode aria-pressed="${inkOn}" title="${t("n.ink")}" aria-label="${t("n.ink")}">✍️ <span>${t("n.ink")}</span></button>
-        ${inkBarHTML()}
       </div>
       <input class="n-titlein" data-ntitle value="${esc(n.title)}" placeholder="${t("n.titlePh")}" autocomplete="off" />
-      <div class="n-inkwrap ${inkOn ? "inking" : ""}">
-        <div class="n-body" contenteditable="true" spellcheck="true" data-placeholder="${t("n.bodyPh")}">${n.html || ""}</div>
+      <div class="n-inkwrap ${inkOn && isTab() ? "inking" : ""}">
+        <div class="n-body" contenteditable="${inkOn && isTab() ? "false" : "true"}" spellcheck="true" data-placeholder="${t("n.bodyPh")}">${n.html || ""}</div>
         <canvas class="n-ink" aria-hidden="true"></canvas><canvas class="n-ink live" aria-hidden="true"></canvas>
       </div>
+      ${pencilHTML()}
       <div class="n-foot"><span class="n-words"></span><span class="n-saved" aria-live="polite"></span></div>`;
   }
 
@@ -368,31 +366,52 @@
   // ---- El yazısı (Apple Pencil / kalem / parmak / fare) — Freenotes / Apple Notlar gibi ----
   // Not başına çizgiler: cur.ink = [{ c: renk|"auto", w: kalınlık, t: "p"(kalem)|"h"(fosforlu), p: [x,y,x,y,…] }]
   // Koordinatlar not gövdesine göre CSS pikseli. "auto" renk temaya göre (açıkta koyu, koyuda açık) çizilir.
-  let inkOn = false, inkTool = "p", inkColor = "auto", inkW = 3, penSeen = false;
+  // Kalem modu yalnızca tablette (yatay + dikey). Diğer cihazlarda el yazıları sadece görüntülenir.
+  const isTab = () => document.documentElement.dataset.device === "tablet" || !!document.documentElement.dataset.tablet;
+  let inkOn = false, inkTool = "p", penSeen = false, popOpen = false;
   let inkUndo = [], inkRedo = [];
-  const INK_COLORS = ["auto", "#7b1e3a", "#2f5a8a", "#2f6b4f", "#b4631c", "#c00000"];
-  const HL_COLORS = ["#ffd84d", "#f4a6bf", "#9fe0b0", "#a9cdf5"];
-  const INK_W = [2, 3, 5, 8];
-  try { const p = JSON.parse(localStorage.getItem("aurea.notes.ink") || "{}"); if (p.c) inkColor = p.c; if (p.w) inkW = p.w; } catch {}
-  const inkPref = () => { try { localStorage.setItem("aurea.notes.ink", JSON.stringify({ c: inkColor, w: inkW })); } catch {} };
-  function inkBarHTML() {
-    const cols = inkTool === "h" ? HL_COLORS : INK_COLORS;
-    const cur0 = inkTool === "h" ? (HL_COLORS.includes(inkColor) ? inkColor : HL_COLORS[0]) : (INK_COLORS.includes(inkColor) ? inkColor : "auto");
-    return `<div class="n-inkbar" ${inkOn ? "" : "hidden"} role="toolbar" aria-label="${t("n.ink")}">
-      <span class="n-inkgrp">
-        <button type="button" class="n-tb ${inkTool === "p" ? "on" : ""}" data-inktool="p" title="${t("n.pen")}" aria-label="${t("n.pen")}">🖊️</button>
-        <button type="button" class="n-tb ${inkTool === "h" ? "on" : ""}" data-inktool="h" title="${t("n.highlighter")}" aria-label="${t("n.highlighter")}">🖍️</button>
-        <button type="button" class="n-tb ${inkTool === "e" ? "on" : ""}" data-inktool="e" title="${t("n.eraser")}" aria-label="${t("n.eraser")}">🧽</button>
-      </span>
-      <span class="n-sep"></span>
-      <span class="n-inkgrp">${cols.map((c) => `<button type="button" class="n-inksw ${c === cur0 ? "on" : ""}" data-inkcolor="${c}" style="background:${c === "auto" ? "var(--ink)" : c}" title="${c === "auto" ? t("n.autoColor") : c}" aria-label="${c === "auto" ? t("n.autoColor") : c}"></button>`).join("")}</span>
-      <span class="n-sep"></span>
-      <span class="n-inkgrp">${INK_W.map((w) => `<button type="button" class="n-inkw ${w === inkW ? "on" : ""}" data-inkw="${w}" title="${t("n.inkWidth")} ${w}" aria-label="${t("n.inkWidth")} ${w}"><i style="width:${w + 3}px;height:${w + 3}px"></i></button>`).join("")}</span>
-      <span class="n-sep"></span>
-      <button type="button" class="n-tb" data-inkundo title="${t("n.undo")}" aria-label="${t("n.undo")}">↶</button>
-      <button type="button" class="n-tb" data-inkredo title="${t("n.redo")}" aria-label="${t("n.redo")}">↷</button>
-      <button type="button" class="n-tb n-inkclear" data-inkclear title="${t("n.inkClear")}" aria-label="${t("n.inkClear")}">🗑</button>
-      <button type="button" class="btn-primary n-inkdone" data-inkmode>${t("n.inkDone")}</button>
+  // Araçlar: dolma kalem, keçeli kalem, kurşun kalem, fosforlu kalem, silgi
+  const TOOLS = ["p", "m", "k", "h", "e"];
+  const TOOL_LBL = { p: "n.pen", m: "n.marker", k: "n.pencil", h: "n.highlighter", e: "n.eraser" };
+  const INK_COLORS = ["auto", "#7b1e3a", "#2f5a8a", "#2f6b4f", "#b4631c", "#c00000", "#6b3fa0", "#857479"];
+  const HL_COLORS = ["#ffd84d", "#f4a6bf", "#9fe0b0", "#a9cdf5", "#ffb37a"];
+  const PEN_SIZES = { p: [1.6, 2.6, 4.2], m: [3, 5, 8], k: [1.4, 2.2, 3.4], h: [1, 2, 3] };
+  let toolC = { p: "auto", m: "#2f5a8a", k: "auto", h: "#ffd84d" }, toolS = { p: 1, m: 1, k: 1, h: 1 };
+  try { const p = JSON.parse(localStorage.getItem("aurea.notes.pen") || "{}"); if (p.c) toolC = Object.assign(toolC, p.c); if (p.s) toolS = Object.assign(toolS, p.s); if (TOOLS.includes(p.t)) inkTool = p.t; } catch {}
+  const inkPref = () => { try { localStorage.setItem("aurea.notes.pen", JSON.stringify({ c: toolC, s: toolS, t: inkTool })); } catch {} };
+  const colorsFor = (tl) => (tl === "h" ? HL_COLORS : INK_COLORS);
+  const cssCol = (c) => (c === "auto" ? "var(--ink)" : c);
+  // Apple Notlar'daki gibi kalem çizimleri (gövde + uç + renk bandı)
+  function toolSVG(tl) {
+    const c = cssCol(toolC[tl] || "auto"), body = `<rect x="9" y="30" width="18" height="50" rx="3" fill="#2c2c2e"/>`;
+    const band = `<rect x="9" y="38" width="18" height="4" fill="${c}"/>`;
+    const tips = {
+      p: `<path d="M10 31 L18 5 L26 31 Z" fill="#c7c7cc"/><path d="M18 9 V22" stroke="#6e6e73" stroke-width="1.2"/><circle cx="18" cy="23" r="1.6" fill="#6e6e73"/>${body}${band}`,
+      m: `<path d="M11 31 L14 15 H22 L25 31 Z" fill="#48484a"/><path d="M15 15 L16 7 Q18 4 20 7 L21 15 Z" fill="${c}"/>${body}${band}`,
+      k: `<path d="M10 31 L18 7 L26 31 Z" fill="#e3c39a"/><path d="M15 16 L18 7 L21 16 Z" fill="${c}"/>${body}${band}`,
+      h: `<path d="M11 31 L12 17 L24 14 L25 31 Z" fill="#48484a"/><path d="M13 17 L13 9 L23 6 L23 14 Z" fill="${c}"/>${body}${band}`,
+      e: `<rect x="10" y="8" width="16" height="24" rx="5" fill="#f2a7a0"/>${body}`,
+    };
+    return `<svg viewBox="0 0 36 72" width="48" height="96" aria-hidden="true">${tips[tl]}</svg>`;
+  }
+  const PENCIL_ICON = `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M16.9 3.6a2.2 2.2 0 0 1 3.1 0l.4.4a2.2 2.2 0 0 1 0 3.1L9.6 17.9 4.8 19.6a.6.6 0 0 1-.8-.8l1.7-4.8z"/></svg>`;
+  function pencilHTML() {
+    if (!isTab()) return "";
+    const tl = inkTool, col = toolC[tl], sizes = PEN_SIZES[tl];
+    return `<div class="n-pencil ${inkOn ? "on" : ""}">
+      ${inkOn && popOpen ? `<div class="n-ppop" role="dialog" aria-label="${t("n.color")}">
+        ${tl === "e" ? "" : `<div class="n-ppgrid">${colorsFor(tl).map((c) => `<button type="button" class="n-inksw ${c === col ? "on" : ""}" data-inkcolor="${c}" style="background:${cssCol(c)}" title="${c === "auto" ? t("n.autoColor") : c}" aria-label="${c === "auto" ? t("n.autoColor") : c}"></button>`).join("")}</div>
+        <div class="n-ppgrid">${sizes.map((w, i) => `<button type="button" class="n-inkw ${i === toolS[tl] ? "on" : ""}" data-inksize="${i}" title="${t("n.inkWidth")} ${i + 1}" aria-label="${t("n.inkWidth")} ${i + 1}"><i style="width:${6 + i * 5}px;height:${6 + i * 5}px;background:${cssCol(col)}"></i></button>`).join("")}</div>`}
+        <button type="button" class="n-pclear" data-inkclear>🗑 ${t("n.inkClear")}</button>
+      </div>` : ""}
+      <button type="button" class="n-pmode" data-inkmode aria-pressed="${inkOn}" title="${t(inkOn ? "n.inkDone" : "n.ink")}" aria-label="${t(inkOn ? "n.inkDone" : "n.ink")}">${PENCIL_ICON}</button>
+      ${inkOn ? `<div class="n-ptools" role="toolbar" aria-label="${t("n.ink")}">
+        ${TOOLS.map((x) => `<button type="button" class="n-ptool ${x === tl ? "on" : ""}" data-inktool="${x}" title="${t(TOOL_LBL[x])}" aria-label="${t(TOOL_LBL[x])}" aria-pressed="${x === tl}">${toolSVG(x)}</button>`).join("")}
+        <span class="n-psep"></span>
+        <button type="button" class="n-pbtn" data-inkundo title="${t("n.undo")}" aria-label="${t("n.undo")}">↶</button>
+        <button type="button" class="n-pbtn" data-inkredo title="${t("n.redo")}" aria-label="${t("n.redo")}">↷</button>
+        <button type="button" class="n-pcol ${popOpen ? "open" : ""}" data-inkpop title="${t("n.color")}" aria-label="${t("n.color")}" aria-expanded="${popOpen}"><i style="background:${tl === "e" ? "conic-gradient(#c00000,#ffc000,#00b050,#0070c0,#7030a0,#c00000)" : cssCol(col)}"></i></button>
+      </div>` : ""}
     </div>`;
   }
   function wireInk() {
@@ -402,14 +421,29 @@
     let W = 0, H = 0, dpr = 1, drawing = null, erasing = null, lastBar = 0;
     const inkCol = () => getComputedStyle(wrap).getPropertyValue("--ink").trim() || getComputedStyle(body()).color;
     const colorOf = (s) => (s.c === "auto" ? inkCol() : s.c);
+    const LW = (s) => (s.t === "h" ? s.w * 4 + 6 : s.t === "m" ? s.w : s.w);
     function paint(ctx, s) {
       const p = s.p; if (!p || p.length < 2) return;
       ctx.save();
       ctx.strokeStyle = ctx.fillStyle = colorOf(s);
-      ctx.globalAlpha = s.t === "h" ? 0.38 : 1;
-      ctx.lineWidth = s.t === "h" ? s.w * 4 + 6 : s.w;
+      ctx.globalAlpha = s.t === "h" ? 0.38 : s.t === "k" ? 0.78 : 1;
+      ctx.lineWidth = LW(s);
       ctx.lineCap = s.t === "h" ? "butt" : "round"; ctx.lineJoin = "round";
       if (p.length === 2) { ctx.beginPath(); ctx.arc(p[0], p[1], ctx.lineWidth / 2, 0, 7); ctx.fill(); ctx.restore(); return; }
+      const f = s.f;
+      if (f && f.length * 2 === p.length && (s.t === "p" || s.t === "k")) {
+        // Kalem basıncına göre kalınlaşan / incelen çizgi (Apple Pencil)
+        const k = s.t === "p" ? [0.35, 1.3] : [0.5, 0.9];
+        let px = p[0], py = p[1];
+        for (let i = 2; i < p.length; i += 2) {
+          const last = i >= p.length - 2;
+          const mx = last ? p[i] : (p[i] + p[i + 2]) / 2, my = last ? p[i + 1] : (p[i + 1] + p[i + 3]) / 2;
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.quadraticCurveTo(p[i], p[i + 1], mx, my);
+          ctx.lineWidth = s.w * (k[0] + k[1] * f[i / 2]); ctx.stroke();
+          px = mx; py = my;
+        }
+        ctx.restore(); return;
+      }
       ctx.beginPath(); ctx.moveTo(p[0], p[1]);
       // pürüzsüz çizgi: noktaların orta noktalarından geçen eğriler
       for (let i = 2; i < p.length - 2; i += 2) ctx.quadraticCurveTo(p[i], p[i + 1], (p[i] + p[i + 2]) / 2, (p[i + 1] + p[i + 3]) / 2);
@@ -438,11 +472,12 @@
     const accept = (e) => { if (e.pointerType === "pen") { penSeen = true; return true; } if (e.pointerType === "touch") return !penSeen; return e.button === 0; };
     live.addEventListener("touchstart", (e) => { const tt = e.touches[0] && e.touches[0].touchType; if (inkOn && (tt === "stylus" || !penSeen)) e.preventDefault(); }, { passive: false });
     live.addEventListener("touchmove", (e) => { if (drawing || erasing) e.preventDefault(); }, { passive: false });
+    const pr = (e) => Math.round((e.pressure > 0 ? Math.min(1, e.pressure) : 0.5) * 100) / 100;
     const evs = (e) => { const l = e.getCoalescedEvents ? e.getCoalescedEvents() : null; return l && l.length ? l : [e]; };
     function eraseAt(x, y) {
       const r = 10, list = strokes();
       for (let i = list.length - 1; i >= 0; i--) {
-        const s = list[i], rr = r + (s.t === "h" ? s.w * 2 + 3 : s.w / 2);
+        const s = list[i], rr = r + LW(s) / 2;
         for (let j = 0; j < s.p.length; j += 2) {
           const dx = s.p[j] - x, dy = s.p[j + 1] - y;
           if (dx * dx + dy * dy <= rr * rr) { erasing.push([i, s]); list.splice(i, 1); break; }
@@ -454,8 +489,9 @@
       e.preventDefault(); try { live.setPointerCapture(e.pointerId); } catch {}
       const [x, y] = pos(e);
       if (inkTool === "e") { erasing = []; eraseAt(x, y); redraw(); return; }
-      const c = inkTool === "h" ? (HL_COLORS.includes(inkColor) ? inkColor : HL_COLORS[0]) : (INK_COLORS.includes(inkColor) ? inkColor : "auto");
-      drawing = { c, w: inkW, t: inkTool, p: [x, y], id: e.pointerId };
+      const tl = inkTool, c = colorsFor(tl).includes(toolC[tl]) ? toolC[tl] : colorsFor(tl)[0];
+      drawing = { c, w: PEN_SIZES[tl][toolS[tl]] || PEN_SIZES[tl][1], t: tl, p: [x, y], id: e.pointerId, f: e.pointerType === "pen" && (tl === "p" || tl === "k") ? [pr(e)] : null };
+      if (popOpen) { popOpen = false; inkUI(); }
     });
     live.addEventListener("pointermove", (e) => {
       if (erasing) { evs(e).forEach((ev) => eraseAt(...pos(ev))); redraw(); return; }
@@ -464,7 +500,7 @@
       const p = drawing.p;
       evs(e).forEach((ev) => {
         const [x, y] = pos(ev), lx = p[p.length - 2], ly = p[p.length - 1];
-        if ((x - lx) * (x - lx) + (y - ly) * (y - ly) >= 1.2) p.push(x, y);
+        if ((x - lx) * (x - lx) + (y - ly) * (y - ly) >= 1.2) { p.push(x, y); if (drawing.f) drawing.f.push(pr(ev)); }
       });
       const x = ctxOf(live); x.clearRect(0, 0, W, H); paint(x, drawing);
       // sayfanın sonuna yaklaşınca not kendiliğinden uzasın
@@ -475,6 +511,7 @@
       if (erasing) { if (erasing.length) { inkUndo.push({ erase: erasing }); inkRedo = []; inkChanged(); } erasing = null; return; }
       if (!drawing) return;
       const s = { c: drawing.c, w: drawing.w, t: drawing.t, p: drawing.p };
+      if (drawing.f) s.f = drawing.f;
       drawing = null; ctxOf(live).clearRect(0, 0, W, H);
       strokes().push(s); paint(ctxOf(base), s);
       inkUndo.push({ add: s }); inkRedo = []; inkChanged();
@@ -498,13 +535,14 @@
     wrap._clear = () => { if (!strokes().length) return; inkUndo.push({ clear: strokes().slice() }); inkRedo = []; cur.ink = []; body()._minH0 = 0; redraw(); inkChanged(); };
   }
   function inkUI() {
-    const wrap = root.querySelector(".n-inkwrap"), bar = root.querySelector(".n-inkbar");
+    const wrap = root.querySelector(".n-inkwrap"), bar = root.querySelector(".n-pencil");
     if (!wrap || !bar) return;
     wrap.classList.toggle("inking", inkOn);
-    root.querySelectorAll(".n-inktoggle").forEach((b) => { b.classList.toggle("on", inkOn); b.setAttribute("aria-pressed", String(inkOn)); });
-    const tmp = document.createElement("div"); tmp.innerHTML = inkBarHTML(); bar.replaceWith(tmp.firstElementChild);
+    const b = body(); if (b) b.setAttribute("contenteditable", inkOn ? "false" : "true");
+    const tmp = document.createElement("div"); tmp.innerHTML = pencilHTML(); bar.replaceWith(tmp.firstElementChild);
     if (inkOn && document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
+
   function wireEditor() {
     const b = body(), ti = root.querySelector("[data-ntitle]");
     updateWords();
@@ -555,13 +593,14 @@
       if (was && was.pin) renderHome();
     });
     else if (x.dataset.ndel != null) K.confirmDel(x, () => { db.notes = db.notes.filter((n) => n.id !== cur.id); cur = null; S.save(); render(); renderHome(); });
-    else if (x.dataset.inkmode != null) { inkOn = !inkOn; inkUI(); }
-    else if (x.dataset.inktool) { inkTool = x.dataset.inktool; inkUI(); }
-    else if (x.dataset.inkcolor) { inkColor = x.dataset.inkcolor; if (inkTool === "e") inkTool = HL_COLORS.includes(inkColor) ? "h" : "p"; inkPref(); inkUI(); }
-    else if (x.dataset.inkw) { inkW = +x.dataset.inkw; if (inkTool === "e") inkTool = "p"; inkPref(); inkUI(); }
+    else if (x.dataset.inkmode != null) { inkOn = !inkOn; popOpen = false; inkUI(); }
+    else if (x.dataset.inktool) { if (inkTool === x.dataset.inktool) popOpen = !popOpen; else { inkTool = x.dataset.inktool; popOpen = false; } inkPref(); inkUI(); }
+    else if (x.dataset.inkpop != null) { popOpen = !popOpen; inkUI(); }
+    else if (x.dataset.inkcolor) { toolC[inkTool] = x.dataset.inkcolor; inkPref(); inkUI(); }
+    else if (x.dataset.inksize) { toolS[inkTool] = +x.dataset.inksize; inkPref(); inkUI(); }
     else if (x.dataset.inkundo != null) { const w = root.querySelector(".n-inkwrap"); if (w && w._undo) w._undo(); }
     else if (x.dataset.inkredo != null) { const w = root.querySelector(".n-inkwrap"); if (w && w._redo) w._redo(); }
-    else if (x.dataset.inkclear != null) K.confirmDel(x, () => { const w = root.querySelector(".n-inkwrap"); if (w && w._clear) w._clear(); });
+    else if (x.dataset.inkclear != null) K.confirmDel(x, () => { const w = root.querySelector(".n-inkwrap"); if (w && w._clear) w._clear(); popOpen = false; inkUI(); });
     else if (x.dataset.cmd) exec(x.dataset.cmd);
     else if (x.dataset.pop) {
       const box = root.querySelector(`[data-box="${x.dataset.pop}"]`), was = box.hidden;

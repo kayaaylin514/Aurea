@@ -147,17 +147,32 @@
 .n-ink.live { z-index: 2; }
 .n-inkwrap.inking .n-ink.live { pointer-events: auto; cursor: crosshair; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .n-inkwrap.inking .n-body { -webkit-user-select: none; user-select: none; }
-.n-inktoggle { width: auto; padding: 0 10px; gap: 4px; font-size: 13px; font-weight: 600; }
-.n-inktoggle span { color: var(--accent); }
-.n-inktoggle.on { background: var(--accent); }
-.n-inktoggle.on span { color: var(--on-accent); }
-.n-inkbar { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0 0; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 14px; background: var(--accent-soft); }
-.n-inkbar[hidden] { display: none; }
-.n-inkgrp { display: inline-flex; align-items: center; gap: 4px; }
+/* Kalem modu (yalnızca tablet): Apple Notlar gibi yüzen kalem düğmesi + alttaki kalem çubuğu */
+.n-pencil { position: fixed; z-index: 40; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-end; }
+.n-pencil.on { right: auto; left: 50%; transform: translateX(-50%); align-items: center; gap: 6px; padding: 0 10px 0 8px; height: 84px; border-radius: 28px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 34px rgba(0,0,0,.22); }
+.n-pmode { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; padding: 0; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--accent); box-shadow: 0 6px 22px rgba(0,0,0,.18); }
+.n-pencil.on .n-pmode { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: none; }
+.n-ptools { display: flex; align-items: flex-end; gap: 2px; height: 84px; overflow: hidden; padding-left: 4px; }
+.n-ptool { width: 50px; height: 84px; padding: 0; border: 0; background: none; cursor: pointer; display: flex; justify-content: center; align-items: flex-start; }
+.n-ptool svg { transform: translateY(26px); transition: transform .18s ease; }
+.n-ptool.on svg { transform: translateY(6px); }
+.n-psep { width: 1px; align-self: center; height: 40px; background: var(--line); margin: 0 6px; }
+.n-pbtn { width: 38px; height: 38px; align-self: center; border: 0; border-radius: 50%; background: none; color: var(--ink); font-size: 20px; cursor: pointer; }
+.n-pbtn:active { background: var(--accent-soft); }
+.n-pcol { width: 40px; height: 40px; align-self: center; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); padding: 4px; cursor: pointer; margin-left: 2px; }
+.n-pcol.open { border-color: var(--accent); }
+.n-pcol i { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.n-ppop { position: absolute; bottom: calc(100% + 10px); right: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 34px rgba(0,0,0,.22); }
+.n-ppgrid { display: flex; flex-wrap: wrap; gap: 8px; max-width: 300px; }
+.n-ppgrid .n-inksw { width: 30px; height: 30px; }
+.n-ppgrid .n-inkw { width: 38px; height: 38px; }
+.n-pclear { border: 1px solid var(--line); background: none; color: var(--accent); border-radius: 12px; padding: 8px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.n-pclear.confirm { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .n-inksw { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; }
 .n-inksw.on { box-shadow: 0 0 0 2px var(--accent); }
-.n-inkw { width: 30px; height: 30px; border-radius: 8px; border: 1px solid transparent; background: none; display: grid; place-items: center; cursor: pointer; padding: 0; }
-.n-inkw i { display: block; border-radius: 50%; background: var(--ink); }
-.n-inkw.on { border-color: var(--accent); background: var(--surface); }
-.n-inkdone { margin-left: auto; padding: 6px 16px; font-size: 13px; }
+.n-inkw { border-radius: 10px; border: 1px solid transparent; background: none; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.n-inkw i { display: block; border-radius: 50%; }
+.n-inkw.on { border-color: var(--accent); background: var(--accent-soft); }
+/* kalem çubuğu notun son satırlarını kapatmasın */
+.n-editor:has(.n-pencil.on) .n-foot { padding-bottom: 110px; }
 .n-homeink { display: block; color: var(--ink); margin-top: 4px; }
