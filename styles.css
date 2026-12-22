@@ -573,8 +573,8 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adj
 @media (max-width: 640px) {
   .home-layout { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
   .home-layout .home-left, .home-layout .cal-side { display: contents; }
-  .home-layout .cal-upcoming { order: 1; }
-  .home-layout .cal-day { order: 2; }
+  .home-layout .cal-day { order: 1; }
+  .home-layout .cal-upcoming { order: 2; }
   .home-layout .cal-main { order: 3; }
   .home-layout #shop-root { order: 4; }
   .home-layout #todo-root { order: 5; }
@@ -820,3 +820,19 @@ html.kb-open dialog.sheet[open] {
   max-height: calc(var(--vvh, 100dvh) - 16px); overflow-y: auto;
 }
 :is(html[data-device="phone"], html[data-device="tablet"]) .sheet::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ---------- iPad yatay ana sayfa: ekran 4'e bölünür — solda 1 sütun (o günün kayıtları, yaklaşanlar, alınacaklar, yapılacaklar),
+   sağdaki 3 sütun takvim ---------- */
+html[data-device="tablet"] .home-layout {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  grid-template-rows: auto auto auto auto auto 1fr; gap: 16px; align-items: start;
+}
+html[data-device="tablet"] .home-layout .home-left, html[data-device="tablet"] .home-layout .cal-side,
+html[data-device="tablet"] .home-layout #calendar-root, html[data-device="tablet"] .home-layout .cal-wrap { display: contents; }
+html[data-device="tablet"] .home-layout .cal-main { grid-column: 2; grid-row: 1 / 7; }
+html[data-device="tablet"] .home-layout .cal-day { grid-column: 1; grid-row: 1; }
+html[data-device="tablet"] .home-layout .cal-upcoming { grid-column: 1; grid-row: 2; }
+html[data-device="tablet"] .home-layout #shop-root { grid-column: 1; grid-row: 3; }
+html[data-device="tablet"] .home-layout #todo-root { grid-column: 1; grid-row: 4; }
+html[data-device="tablet"] .home-layout #home-notes-root { grid-column: 1; grid-row: 5; }
+html[data-device="tablet"] .home-layout > *, html[data-device="tablet"] .home-layout .cal-card { min-width: 0; }

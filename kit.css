@@ -453,3 +453,19 @@ html.rd-open, html.rd-open body { overflow: hidden; }
 .rd-pg { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #ddd; }
 .rd-pg input { width: 58px; padding: 6px 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; font: inherit; text-align: center; }
 .rd-pg i { font-style: normal; }
+
+/* ---------- Moda: daha kısa kartlar, satırda 4 (telefon 2, dikey tablet 5); kategori ve renk alt alta, sık ----------- */
+html:not([data-device="phone"]) .m-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.m-cards .card-art { aspect-ratio: 4 / 5; }
+.m-cards .card-body { padding: 10px 12px 12px; }
+.m-cards .card-name { font-size: 19px; margin: 0 0 3px; }
+.m-cards .card-meta { flex-direction: column; gap: 0; line-height: 1.35; font-size: 12.5px; }
+.m-cards .card-meta:empty { display: none; }
+.m-cards .stars.small { margin: 0 0 2px; }
+/* Fikirler: gardırop / kombin kartlarıyla aynı boy ve aynı sütun sayısı */
+.m-idea-img { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: var(--accent-soft); }
+.m-idea-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.m-idea-img.empty { aspect-ratio: 4 / 5; }
+.m-idea-body b { font-family: "Cormorant Garamond", serif; font-size: 19px; }
+html:not([data-device="phone"]) .m-board { --mcols: 4; gap: 14px; }
+html[data-device="phone"]:not([data-tablet]) .m-board { --mcols: 2; gap: 10px; }

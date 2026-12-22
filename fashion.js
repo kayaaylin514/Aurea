@@ -131,7 +131,7 @@
           <div class="card-art">${collage(o)}</div>
           <div class="card-body"><h3 class="card-name">${esc(o.name || t("m.outfit"))}</h3>
             ${o.rating ? `<div class="stars small">${starsHTML(o.rating)}</div>` : ""}
-            <div class="card-meta">${o.occasion ? `<span>${t("m.occ." + o.occasion)}</span>` : ""}<span>${t("m.nPieces", { n: pieceCount(o) })}</span></div></div>
+            <div class="card-meta">${o.occasion ? `<span>${t("m.occ." + o.occasion)}</span>` : ""}</div></div>
         </button>`).join("") : `<div class="empty" style="grid-column:1/-1"><p>${t(db.items.length >= 2 ? "m.noOutfits" : "m.needItems")}</p></div>`}
       </div>`;
     } else if (tab === "hair" || tab === "makeup") {
