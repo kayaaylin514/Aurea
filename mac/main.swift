@@ -203,6 +203,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         webView.loadHTMLString(html, baseURL: nil)
     }
 
+    // Sayfanın işlemi kapanırsa (bellek vb.) boş kalmasın
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { reloadPage() }
+
     @objc func reloadPage() {
         if webView.url?.host == siteHost { webView.reload() } else { webView.load(URLRequest(url: siteURL)) }
     }

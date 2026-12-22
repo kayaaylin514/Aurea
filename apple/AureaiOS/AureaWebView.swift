@@ -58,6 +58,7 @@ struct AureaWebView: UIViewRepresentable {
         if #available(iOS 16.4, *) { wv.isInspectable = true } // Safari → Geliştir menüsünden incelenebilir
         #endif
         context.coordinator.webView = wv
+        context.coordinator.home = url
         WatchBridge.shared.webView = wv
         wv.load(URLRequest(url: url))
         return wv
@@ -67,6 +68,8 @@ struct AureaWebView: UIViewRepresentable {
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
         weak var webView: WKWebView?
+        var home: URL?
+        private var retryT: Timer?
         private var downloads: [WKDownload: URL] = [:]
 
         private func isExternal(_ url: URL) -> Bool {
@@ -118,6 +121,18 @@ struct AureaWebView: UIViewRepresentable {
             <div><h2>Aurea</h2><p>İnternet bağlantısı yok.<br>Bağlanınca uygulamayı yeniden aç.</p></div></body></html>
             """
             webView.loadHTMLString(html, baseURL: nil)
+            // Bağlantı gelince kendiliğinden yeniden dene (uygulamayı kapatıp açmaya gerek kalmasın)
+            retryT?.invalidate()
+            retryT = Timer.scheduledTimer(withTimeInterval: 5, repeats: false) { [weak self, weak webView] _ in
+                guard let self, let webView, let home = self.home else { return }
+                webView.load(URLRequest(url: home))
+            }
+        }
+
+        // iOS arka planda sayfanın işlemini kapatırsa (bellek) sayfa boş / bozuk kalmasın: yeniden yükle
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            if let u = webView.url, u.scheme?.hasPrefix("http") == true { webView.reload() }
+            else if let home { webView.load(URLRequest(url: home)) }
         }
 
         // target="_blank": dış link → Safari; iç içerik (ör. diyet dosyası) → üstte açılan ayrı görünüm

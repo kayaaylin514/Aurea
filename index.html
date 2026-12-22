@@ -406,6 +406,26 @@
   <script src="assistant-nlu.js"></script>
   <script src="assistant.js"></script>
   <script>
+    // Stil dosyaları yüklenemezse (bağlantı kopması, site güncellenirken vb.) sayfa düz yazı olarak kalmasın:
+    // eksik CSS'i yeniden iste; yine olmazsa sayfayı bir kez yenile.
+    (function () {
+      var ok = function () { return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() !== ""; };
+      var local = function () { return [].slice.call(document.querySelectorAll('link[rel="stylesheet"]')).filter(function (l) { return l.href.indexOf(location.origin) === 0; }); };
+      var broken = function () { return local().filter(function (l) { try { return !l.sheet || !l.sheet.cssRules.length; } catch (e) { return false; } }); };
+      function heal() {
+        var bad = broken();
+        if (ok() && !bad.length) return;
+        bad.forEach(function (l) { var n = l.cloneNode(); n.href = l.href.split("?")[0] + "?r=" + Date.now(); l.parentNode.insertBefore(n, l.nextSibling); n.onload = function () { l.remove(); }; });
+        setTimeout(function () {
+          if (ok() && !broken().length) return;
+          var last = +(sessionStorage.getItem("aurea.cssReload") || 0);
+          if (Date.now() - last > 20000) { sessionStorage.setItem("aurea.cssReload", Date.now()); location.reload(); }
+        }, 2500);
+      }
+      window.__aureaCssHeal = heal;
+      if (document.readyState === "complete") heal(); else window.addEventListener("load", heal);
+      document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") heal(); });
+    })();
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("sw.js").then((reg) => {
         // Uygulama arka plandan öne gelince yeni sürüm var mı bak (iOS uygulamayı kapatmadan askıda tutuyor)
