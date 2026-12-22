@@ -242,6 +242,7 @@
         <section class="n-editor">${cur ? editorHTML(cur) : `<div class="n-emptyhead">${sideBtn()}</div><div class="n-empty big"><p>${t(db.notes.length ? "n.pick" : "n.empty")}</p><button class="btn-primary" data-nnew>＋ ${t("n.new")}</button></div>`}</section>
       </div>`;
     if (cur) { wireEditor(); wireInk(); }
+    inkLock();
   }
 
   function body() { return root.querySelector(".n-body"); }
@@ -535,14 +536,26 @@
     };
     wrap._clear = () => { if (!strokes().length) return; inkUndo.push({ clear: strokes().slice() }); inkRedo = []; cur.ink = []; body()._minH0 = 0; redraw(); inkChanged(); };
   }
+  // Kalem modunda yazı alanları kilitlenir: iOS (Scribble) el yazısını yakındaki bir yazı kutusuna metin olarak çevirmesin;
+  // "Başlık" / "Yazmaya başla" gibi yer tutucu yazılar da görünmesin
+  function inkLock() {
+    const on = inkOn && isTab();
+    root.classList.toggle("n-inkmode", on);
+    root.querySelectorAll("input:not([type=checkbox]), textarea").forEach((el) => {
+      if (on) { if (!el.hasAttribute("data-inkro")) { el.setAttribute("data-inkro", el.readOnly ? "1" : "0"); el.readOnly = true; } }
+      else if (el.hasAttribute("data-inkro")) { el.readOnly = el.getAttribute("data-inkro") === "1"; el.removeAttribute("data-inkro"); }
+    });
+    const b = body(); if (b) b.setAttribute("contenteditable", on ? "false" : "true");
+  }
   function inkUI() {
     const wrap = root.querySelector(".n-inkwrap"), bar = root.querySelector(".n-pen");
     if (!wrap || !bar) return;
     wrap.classList.toggle("inking", inkOn);
-    const b = body(); if (b) b.setAttribute("contenteditable", inkOn ? "false" : "true");
     const tmp = document.createElement("div"); tmp.innerHTML = pencilHTML(); bar.replaceWith(tmp.firstElementChild);
     if (inkOn && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    inkLock();
   }
+
 
   function wireEditor() {
     const b = body(), ti = root.querySelector("[data-ntitle]");
