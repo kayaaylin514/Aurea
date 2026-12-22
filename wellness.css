@@ -164,3 +164,17 @@
 }
 .w-masked .w-in { pointer-events: none; }
 .w-prefbox { max-width: calc(100vw - 2 * var(--page-x, 18px)); }
+
+/* Aylık kilo özeti: başlangıç kilosu kaldırıldı — kalan kutular tek satırda yan yana (boşluk kalmaz) */
+.w-summary { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+/* Ölçüm tarihi tek satır; tarih kutusu küçük */
+.w-mdate { flex-wrap: nowrap; white-space: nowrap; }
+.w-mdate input[type=date], html[data-device] .w-mdate input[type=date] {
+  width: 150px !important; max-width: 150px !important; min-width: 0; flex: none; min-height: 34px !important; padding: 4px 8px;
+}
+/* Dokunmatik ekranlarda kilo / ölçü kutuları parmakla kolay seçilsin */
+html[data-device] .w-in { min-height: 38px; padding: 6px 8px; }
+html[data-device] .w-table td { padding-top: 4px; padding-bottom: 4px; }
+/* Değerler gizliyken de kutuya dokunup yazılabilsin; yazarken görünür olsun */
+.w-masked .w-in { pointer-events: auto; }
+.w-masked .w-in:focus { filter: none; }

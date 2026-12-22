@@ -218,7 +218,6 @@
             <section class="w-card">
               <div class="w-head">${t("w.weightSummary")}</div>
               <div class="w-summary">
-                <div><small>${t("w.startWeight")}</small><b data-ws="start"></b></div>
                 <div><small>${t("w.currentWeight")}</small><b data-ws="current"></b></div>
                 ${P.hideGoal ? "" : `<div><small>${t("w.toGoal")} (${fmt(TARGET)} kg)</small><b data-ws="goal"></b></div>`}
                 <div><small>${t("w.monthlyChange")}</small><b data-ws="change"></b></div>
@@ -296,7 +295,6 @@
     const start = entries[0] ?? null;
     const current = entries.length ? entries[entries.length - 1] : null;
     const u = unitN(mo.wUnit), ul = u ? " " + String(mo.wUnit).trim() : " kg";
-    setText('[data-ws="start"]', start != null ? fmt(start) + ul : "–");
     setText('[data-ws="current"]', current != null ? fmt(current) + ul : "–");
     // Hedef kg cinsinden: başka birimde yazılan kilolar hedefle karşılaştırılmaz
     setText('[data-ws="goal"]', isKg(u) ? goalText(current) : t("w.unitDiff"));
@@ -371,6 +369,9 @@
   }));
 
   roots.forEach((root) => root.addEventListener("click", (e) => {
+    // dokunmatik ekranda kutuya tam isabet etmek zor: hücrenin herhangi bir yerine dokununca kutu açılsın (klavye gelir)
+    const cell = e.target.closest(".w-table td");
+    if (cell && !e.target.closest("input, button")) { const inp = cell.querySelector("input:not([type=checkbox])"); if (inp) { inp.focus(); return; } }
     const t = e.target.closest("button");
     if (!t) return;
     if (t.dataset.year) { Y += +t.dataset.year; render(); }
