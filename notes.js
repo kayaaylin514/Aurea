@@ -195,13 +195,13 @@
         ${tb("justifyLeft", `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg>`, "n.left")}${tb("justifyCenter", `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg>`, "n.center")}${tb("justifyRight", `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg>`, "n.right")}${tb("justifyFull", `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>`, "n.justify")}
         <span class="n-sep"></span>
         ${tb("insertHorizontalRule", "―", "n.hr")}${tb("removeFormat", "⌫", "n.clear")}${tb("undo", "↶", "n.undo")}${tb("redo", "↷", "n.redo")}
+        ${pencilHTML()}
       </div>
       <input class="n-titlein" data-ntitle value="${esc(n.title)}" placeholder="${t("n.titlePh")}" autocomplete="off" />
       <div class="n-inkwrap ${inkOn && isTab() ? "inking" : ""}">
         <div class="n-body" contenteditable="${inkOn && isTab() ? "false" : "true"}" spellcheck="true" data-placeholder="${t("n.bodyPh")}">${n.html || ""}</div>
         <canvas class="n-ink" aria-hidden="true"></canvas><canvas class="n-ink live" aria-hidden="true"></canvas>
       </div>
-      ${pencilHTML()}
       <div class="n-foot"><span class="n-words"></span><span class="n-saved" aria-live="polite"></span></div>`;
   }
 
@@ -395,25 +395,26 @@
     return `<svg viewBox="0 0 36 72" width="48" height="96" aria-hidden="true">${tips[tl]}</svg>`;
   }
   const PENCIL_ICON = `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M16.9 3.6a2.2 2.2 0 0 1 3.1 0l.4.4a2.2 2.2 0 0 1 0 3.1L9.6 17.9 4.8 19.6a.6.6 0 0 1-.8-.8l1.7-4.8z"/></svg>`;
+  // Kalem: araç çubuğunda geri al / yinele oklarının yanında. Basınca yanında aynı boyda küçük bir menü açılır.
+  const toolIcon = (tl) => toolSVG(tl).replace('viewBox="0 0 36 72" width="48" height="96"', 'viewBox="4 0 28 46" width="16" height="26"');
   function pencilHTML() {
     if (!isTab()) return "";
     const tl = inkTool, col = toolC[tl], sizes = PEN_SIZES[tl];
-    return `<div class="n-pencil ${inkOn ? "on" : ""}">
-      ${inkOn && popOpen ? `<div class="n-ppop" role="dialog" aria-label="${t("n.color")}">
-        ${tl === "e" ? "" : `<div class="n-ppgrid">${colorsFor(tl).map((c) => `<button type="button" class="n-inksw ${c === col ? "on" : ""}" data-inkcolor="${c}" style="background:${cssCol(c)}" title="${c === "auto" ? t("n.autoColor") : c}" aria-label="${c === "auto" ? t("n.autoColor") : c}"></button>`).join("")}</div>
-        <div class="n-ppgrid">${sizes.map((w, i) => `<button type="button" class="n-inkw ${i === toolS[tl] ? "on" : ""}" data-inksize="${i}" title="${t("n.inkWidth")} ${i + 1}" aria-label="${t("n.inkWidth")} ${i + 1}"><i style="width:${6 + i * 5}px;height:${6 + i * 5}px;background:${cssCol(col)}"></i></button>`).join("")}</div>`}
-        <button type="button" class="n-pclear" data-inkclear>🗑 ${t("n.inkClear")}</button>
-      </div>` : ""}
-      <button type="button" class="n-pmode" data-inkmode aria-pressed="${inkOn}" title="${t(inkOn ? "n.inkDone" : "n.ink")}" aria-label="${t(inkOn ? "n.inkDone" : "n.ink")}">${PENCIL_ICON}</button>
-      ${inkOn ? `<div class="n-ptools" role="toolbar" aria-label="${t("n.ink")}">
-        ${TOOLS.map((x) => `<button type="button" class="n-ptool ${x === tl ? "on" : ""}" data-inktool="${x}" title="${t(TOOL_LBL[x])}" aria-label="${t(TOOL_LBL[x])}" aria-pressed="${x === tl}">${toolSVG(x)}</button>`).join("")}
-        <span class="n-psep"></span>
-        <button type="button" class="n-pbtn" data-inkundo title="${t("n.undo")}" aria-label="${t("n.undo")}">↶</button>
-        <button type="button" class="n-pbtn" data-inkredo title="${t("n.redo")}" aria-label="${t("n.redo")}">↷</button>
-        <button type="button" class="n-pcol ${popOpen ? "open" : ""}" data-inkpop title="${t("n.color")}" aria-label="${t("n.color")}" aria-expanded="${popOpen}"><i style="background:${tl === "e" ? "conic-gradient(#c00000,#ffc000,#00b050,#0070c0,#7030a0,#c00000)" : cssCol(col)}"></i></button>
-      </div>` : ""}
-    </div>`;
+    return `<span class="n-pen ${inkOn ? "on" : ""}">
+      <span class="n-sep"></span>
+      <button type="button" class="n-tb n-pmode ${inkOn ? "on" : ""}" data-inkmode aria-pressed="${inkOn}" title="${t(inkOn ? "n.inkDone" : "n.ink")}" aria-label="${t(inkOn ? "n.inkDone" : "n.ink")}">${PENCIL_ICON}</button>
+      ${inkOn ? `<span class="n-penmenu" role="toolbar" aria-label="${t("n.ink")}">
+        ${TOOLS.map((x) => `<button type="button" class="n-tb n-ptool ${x === tl ? "on" : ""}" data-inktool="${x}" title="${t(TOOL_LBL[x])}" aria-label="${t(TOOL_LBL[x])}" aria-pressed="${x === tl}">${toolIcon(x)}</button>`).join("")}
+        <span class="n-pop n-pcolwrap"><button type="button" class="n-tb n-pcol" data-inkpop title="${t("n.color")}" aria-label="${t("n.color")}" aria-expanded="${popOpen}"><i style="background:${tl === "e" ? "conic-gradient(#c00000,#ffc000,#00b050,#0070c0,#7030a0,#c00000)" : cssCol(col)}"></i></button>
+        ${popOpen ? `<span class="n-ppop" role="dialog" aria-label="${t("n.color")}">
+          ${tl === "e" ? "" : `<span class="n-ppgrid">${colorsFor(tl).map((c) => `<button type="button" class="n-inksw ${c === col ? "on" : ""}" data-inkcolor="${c}" style="background:${cssCol(c)}" title="${c === "auto" ? t("n.autoColor") : c}" aria-label="${c === "auto" ? t("n.autoColor") : c}"></button>`).join("")}</span>
+          <span class="n-ppgrid">${sizes.map((w, i) => `<button type="button" class="n-inkw ${i === toolS[tl] ? "on" : ""}" data-inksize="${i}" title="${t("n.inkWidth")} ${i + 1}" aria-label="${t("n.inkWidth")} ${i + 1}"><i style="width:${5 + i * 4}px;height:${5 + i * 4}px;background:${cssCol(col)}"></i></button>`).join("")}</span>`}
+          <button type="button" class="n-pclear" data-inkclear>🗑 ${t("n.inkClear")}</button>
+        </span>` : ""}</span>
+      </span>` : ""}
+    </span>`;
   }
+
   function wireInk() {
     const wrap = root.querySelector(".n-inkwrap"); if (!wrap || !cur) return;
     const [base, live] = wrap.querySelectorAll("canvas");
@@ -535,7 +536,7 @@
     wrap._clear = () => { if (!strokes().length) return; inkUndo.push({ clear: strokes().slice() }); inkRedo = []; cur.ink = []; body()._minH0 = 0; redraw(); inkChanged(); };
   }
   function inkUI() {
-    const wrap = root.querySelector(".n-inkwrap"), bar = root.querySelector(".n-pencil");
+    const wrap = root.querySelector(".n-inkwrap"), bar = root.querySelector(".n-pen");
     if (!wrap || !bar) return;
     wrap.classList.toggle("inking", inkOn);
     const b = body(); if (b) b.setAttribute("contenteditable", inkOn ? "false" : "true");
@@ -601,6 +602,7 @@
     else if (x.dataset.inkundo != null) { const w = root.querySelector(".n-inkwrap"); if (w && w._undo) w._undo(); }
     else if (x.dataset.inkredo != null) { const w = root.querySelector(".n-inkwrap"); if (w && w._redo) w._redo(); }
     else if (x.dataset.inkclear != null) K.confirmDel(x, () => { const w = root.querySelector(".n-inkwrap"); if (w && w._clear) w._clear(); popOpen = false; inkUI(); });
+    else if (x.dataset.cmd && inkOn && isTab() && (x.dataset.cmd === "undo" || x.dataset.cmd === "redo")) { const w = root.querySelector(".n-inkwrap"); if (w) (x.dataset.cmd === "undo" ? w._undo : w._redo)(); }
     else if (x.dataset.cmd) exec(x.dataset.cmd);
     else if (x.dataset.pop) {
       const box = root.querySelector(`[data-box="${x.dataset.pop}"]`), was = box.hidden;
