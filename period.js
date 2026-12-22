@@ -1,6 +1,7 @@
 // ---------- Regl takibi ----------
 // localStorage "aurea.period": { items: [{ id, start: "YYYY-MM-DD", end: "YYYY-MM-DD" | "", flow: "" | light | medium | heavy, sym: [], note }], mask: bool }
-// Hassas veri: genel aramaya, ana sayfaya ya da takvime gönderilmez. Tahmin / teşhis yapılmaz; yalnızca girilen kayıtlar gösterilir.
+// Hassas veri: genel aramaya, ana sayfaya ya da takvime gönderilmez. Teşhis yapılmaz.
+// Gelecek döngüler yalnızca girilen kayıtların ortalamasından kabaca tahmin edilir (takvimde kesik çizgili).
 (() => {
   const KEY = "aurea.period";
   const root = document.getElementById("period-root");
@@ -25,6 +26,26 @@
   const recOn = (k) => db.items.find((x) => x.start <= k && k <= endOf(x));
   const fmtD = (k, opt = { day: "numeric", month: "short", year: "numeric" }) => fromKey(k).toLocaleDateString(I18N.locale(), opt);
 
+  const addDays = (k, n) => { const d = fromKey(k); d.setDate(d.getDate() + n); return keyOf(d); };
+  const avg = (a) => a.reduce((s, n) => s + n, 0) / a.length;
+  // Tahmin: kayıtlı başlangıçlar arasındaki aralıkların (15–60 gün) son 6 tanesinin ortalaması; süre, bitişi girilmiş kayıtların ortalaması
+  function predict() {
+    const starts = [...new Set(db.items.map((x) => x.start))].sort();
+    if (starts.length < 2) return null;
+    const gaps = starts.slice(1).map((k, i) => dayDiff(starts[i], k)).filter((g) => g >= 15 && g <= 60).slice(-6);
+    if (!gaps.length) return null;
+    const cyc = Math.round(avg(gaps));
+    const lens = db.items.filter((x) => x.end).map((x) => dayDiff(x.start, x.end) + 1).filter((n) => n > 0 && n <= 15).slice(-6);
+    const len = lens.length ? Math.round(avg(lens)) : 5;
+    const t0 = today();
+    let next = addDays(starts[starts.length - 1], cyc);
+    while (addDays(next, len - 1) < t0) next = addDays(next, cyc);
+    const list = [0, 1, 2].map((i) => { const st = addDays(next, i * cyc); return { start: st, end: addDays(st, len - 1) }; });
+    return { cyc, len, list };
+  }
+  let pred = null;
+  const predOn = (k) => !recOn(k) && pred && pred.list.some((p) => p.start <= k && k <= p.end);
+
   function calendar() {
     const y = month.getFullYear(), m = month.getMonth();
     const first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
@@ -34,8 +55,8 @@
     for (let d = 1; d <= days; d++) {
       const k = `${y}-${pad(m + 1)}-${pad(d)}`, r = recOn(k), isT = k === today();
       const edge = r ? (k === r.start ? " first" : "") + (k === endOf(r) ? " last" : "") : "";
-      cells.push(`<button type="button" class="pr-cell${r ? " on" + edge : ""}${isT ? " today" : ""}${form && form.id && r && r.id === form.id ? " sel" : ""}" data-day="${k}"
-        aria-label="${fmtD(k, { day: "numeric", month: "long" })}${r ? " · " + t("pr.marked") : ""}">${d}</button>`);
+      cells.push(`<button type="button" class="pr-cell${r ? " on" + edge : ""}${predOn(k) ? " pred" : ""}${isT ? " today" : ""}${form && form.id && r && r.id === form.id ? " sel" : ""}" data-day="${k}"
+        aria-label="${fmtD(k, { day: "numeric", month: "long" })}${r ? " · " + t("pr.marked") : predOn(k) ? " · " + t("pr.predicted") : ""}">${d}</button>`);
     }
     return `<div class="pr-cal"><div class="pr-wd">${wd.map((w) => `<span>${w}</span>`).join("")}</div><div class="pr-grid">${cells.join("")}</div></div>`;
   }
@@ -43,8 +64,8 @@
   function formCard() {
     const f = form, isNew = !f.id;
     return `
-      <section class="d-card pr-form">
-        <div class="d-head"><h3>${t(isNew ? "pr.newTitle" : "pr.editTitle")}</h3></div>
+      <div class="pr-form">
+        <h3 class="pr-ftitle">${t(isNew ? "pr.newTitle" : "pr.editTitle")}</h3>
         <form class="pr-fgrid">
           <label><span>${t("pr.start")}</span><input type="date" name="start" required value="${f.start || ""}" max="${today()}" /></label>
           <label><span>${t("pr.end")} <small>(${t("pr.optional")})</small></span><input type="date" name="end" value="${f.end || ""}" /></label>
@@ -61,13 +82,14 @@
             <button class="btn-primary" type="submit">${t("save")}</button></span>
           </div>
         </form>
-      </section>`;
+      </div>`;
   }
 
   function render() {
     const now = new Date(), isNow = month.getFullYear() === now.getFullYear() && month.getMonth() === now.getMonth();
     const list = [...db.items].sort((a, b) => b.start.localeCompare(a.start));
     root.classList.remove("pr-masked"); // gizleme kaldırıldı; kayıtlar hep görünür
+    pred = predict();
     root.innerHTML = `
       <div class="pr-body">
         <section class="d-card pr-calcard">
@@ -79,8 +101,18 @@
             ${isNow ? "" : `<button class="btn-ghost d-today" data-month="0">${t("sl.thisMonth")}</button>`}
           </div>
           ${calendar()}
+          ${pred ? `<div class="pr-legend"><span><i class="pr-lg on"></i>${t("pr.marked")}</span><span><i class="pr-lg pred"></i>${t("pr.predicted")}</span></div>` : ""}
         </section>
-        ${form ? formCard() : ""}
+        <div class="pr-side">
+        <section class="d-card pr-future">
+          <div class="d-head"><h3>${t("pr.future")}</h3></div>
+          ${pred ? `<ul class="pr-list pr-flist">${pred.list.map((p) => {
+            const n = dayDiff(today(), p.start);
+            return `<li><div class="pr-when"><b>${t("pr.expected", { d: fmtD(p.start, { day: "numeric", month: "long", year: "numeric" }) })}</b>
+              <span>${n > 0 ? t("pr.inDays", { n }) : n === 0 ? t("pr.todayExp") : t("pr.started")} · ${t("pr.mayLast", { n: pred.len })}</span></div></li>`;
+          }).join("")}</ul>
+          <p class="pr-avg">${t("pr.avgCycle", { n: pred.cyc })} · ${t("pr.avgLen", { n: pred.len })}</p>` : `<p class="d-empty">${t("pr.predNeed")}</p>`}
+        </section>
         <section class="d-card pr-history">
           <div class="d-head"><h3>${t("pr.history")}</h3></div>
           ${list.length ? `<ul class="pr-list">${list.map((x, i) => {
@@ -97,10 +129,19 @@
             </li>`;
           }).join("")}</ul>` : `<p class="d-empty">${t("pr.none")}</p>`}
         </section>
-      </div>`;
+        </div>
+      </div>
+      ${form ? `<dialog class="sheet pr-dlg">${formCard()}</dialog>` : ""}`;
+    const dlg = root.querySelector(".pr-dlg");
+    if (dlg) {
+      dlg.showModal();
+      dlg.addEventListener("cancel", () => { form = null; msg = ""; setTimeout(render, 0); });
+      dlg.addEventListener("click", (e) => { if (e.target === dlg) { form = null; msg = ""; render(); } }); // pencere dışına dokununca kapanır
+    }
   }
 
-  function openForm(x) { form = x ? { ...x, sym: [...(x.sym || [])] } : { start: today(), end: "", flow: "", sym: [], note: "" }; msg = ""; render(); const el = root.querySelector(".pr-form"); if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+  // "+ Kayıt ekle" ya da takvimdeki bir gün → kayıt kartı açılır
+  function openForm(x) { form = x ? { ...x, sym: [...(x.sym || [])] } : { start: today(), end: "", flow: "", sym: [], note: "" }; msg = ""; render(); }
 
   root.addEventListener("submit", (e) => {
     e.preventDefault();

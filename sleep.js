@@ -31,9 +31,8 @@
     return `${pad(Math.floor(c / 60))}:${pad(c % 60)}`;
   };
 
-  // iPhone: formda yalnızca saatler; tarih arka planda tutulur. Kalkış, kaydın günü (yeni kayıtta bugün);
+  // Formda yalnızca saatler (tüm cihazlar); tarih arka planda tutulur. Kalkış, kaydın günü (yeni kayıtta bugün);
   // yatış saati kalkıştan sonra ya da aynıysa bir önceki gecedir (gece yarısını aşan uyku doğru hesaplanır).
-  const phone = () => document.documentElement.dataset.device === "phone";
   function syncTimes(fm) {
     if (!fm || !fm.elements.startT) return;
     const wd = fm.elements.end.dataset.wday, st = fm.elements.startT.value, et = fm.elements.endT.value;
@@ -67,12 +66,9 @@
       <section class="d-card sl-form">
         <div class="d-head"><h3>${t(cur ? "sl.editTitle" : "sl.addTitle")}</h3></div>
         <form class="sl-grid">
-          ${phone() ? `
           <input type="hidden" name="start" value="${f.start}" /><input type="hidden" name="end" value="${f.end}" data-wday="${f.end.slice(0, 10)}" />
           <label><span>${t("sl.start")}</span><input type="time" name="startT" required value="${time(f.start)}" /></label>
-          <label><span>${t("sl.end")}</span><input type="time" name="endT" required value="${time(f.end)}" /></label>` : `
-          <label><span>${t("sl.start")}</span><input type="datetime-local" name="start" required value="${f.start}" /></label>
-          <label><span>${t("sl.end")}</span><input type="datetime-local" name="end" required value="${f.end}" /></label>`}
+          <label><span>${t("sl.end")}</span><input type="time" name="endT" required value="${time(f.end)}" /></label>
           <div class="sl-qwrap"><span class="field-label">${t("sl.quality")}</span>
             <div class="sl-q" role="radiogroup" aria-label="${t("sl.quality")}">${[1, 2, 3, 4, 5].map((n) => `<label title="${t("sl.q" + n)}"><input type="radio" name="q" value="${n}" ${f.q === n ? "checked" : ""} /><span>${QE[n]}<small>${t("sl.q" + n)}</small></span></label>`).join("")}</div>
           </div>

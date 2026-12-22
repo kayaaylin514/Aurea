@@ -28,6 +28,7 @@ struct AureaWebView: UIViewRepresentable {
         wv.allowsBackForwardNavigationGestures = true
         wv.scrollView.contentInsetAdjustmentBehavior = .never // güvenli alanları sayfa kendisi yönetir
         wv.scrollView.bouncesZoom = false                      // yakınlaştırma / uzaklaştırma yok
+        wv.scrollView.bounces = false                          // sayfa başında / sonunda esneyip koyu boşluk göstermesin
         wv.isOpaque = false
         wv.backgroundColor = .systemBackground
         #if DEBUG

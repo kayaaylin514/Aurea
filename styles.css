@@ -755,3 +755,62 @@ html[data-device="phone"]:not([data-tablet]) .m-cards { grid-template-columns: r
 /* iPad dikey takvim: etkinlik adları günün altında okunur (saat gizli), hücreler biraz daha kısa */
 html[data-tablet="portrait"] .cal-cell { min-height: 76px; }
 html[data-tablet="portrait"] .cal-ev b, html[data-tablet="portrait"] .cal-ev .cal-rep { display: none; }
+
+/* =====================================================================
+   iPad yatay (html[data-device="tablet"]): üst şerit ve menü telefondaki gibi, boyutlar iPad'e göre
+   ===================================================================== */
+html[data-device="tablet"] body:not(.is-home) .topbar .home-btn { display: grid; }   /* ev simgesi robotun yanında */
+html[data-device="tablet"] .menu-item[data-go="home"] { display: none; }
+html[data-device="tablet"] body:not(.is-home) .pets { display: none; }               /* köpekler yalnızca ana sayfada */
+html[data-device="tablet"] body:not(.is-home) .topbar { justify-content: flex-end; }
+/* tema ve dil ☰ menüsünde */
+html[data-device="tablet"] .prefs:not(.menu-prefs) { display: none !important; }
+html[data-device="tablet"] body.is-home::after { display: none; }
+html[data-device="tablet"] body.is-home { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); }
+html[data-device="tablet"] .menu-panel .prefs.menu-prefs {
+  display: flex !important; position: static; transform: none; inset: auto;
+  width: 100%; justify-content: center; gap: 10px; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--line);
+}
+html[data-device="tablet"] .menu-prefs .theme-toggle { width: 44px; height: 44px; box-shadow: none; }
+html[data-device="tablet"] .menu-prefs .lang-switch { box-shadow: none; }
+html[data-device="tablet"] .menu-prefs .lang-switch button { min-width: 52px; min-height: 40px; }
+/* Wellness: telefondaki gibi tek satır, yalnızca simge; iPad boyutunda */
+html[data-device="tablet"] .hub-groups { flex-direction: row; }
+html[data-device="tablet"] .hub-groups .hub-tabs { width: 100%; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 5px; border-radius: 20px; }
+html[data-device="tablet"] .hub-groups .hub-tab { min-height: 54px; padding: 0; border-radius: 15px; gap: 0; }
+html[data-device="tablet"] .hub-groups .hub-tab svg { width: 26px; height: 26px; }
+html[data-device="tablet"] .hub-groups .hub-tab b {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+html[data-device="tablet"] .hub-groups .hub-tab.on { box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent); }
+/* iPad: tarih / saat kutuları iOS'un kendi genişliğine taşmaz, diğer kutularla aynı kenar boşluğunda (ör. Giderler › Ekle) */
+html[data-device="tablet"] input[type=date], html[data-device="tablet"] input[type=time],
+html[data-device="tablet"] input[type=datetime-local], html[data-device="tablet"] input[type=month] {
+  -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box;
+  width: 100%; min-width: 0; max-width: 100%; min-height: 44px; text-align: left;
+}
+html[data-device="tablet"] input::-webkit-date-and-time-value { text-align: left; margin: 0; }
+:is(html[data-device="tablet"], html[data-device="phone"]) .kit-form .row > label { min-width: 0; }
+/* Sayfanın başında / sonunda fazladan kaydırma (koyu boşluk) yok */
+html, body { overscroll-behavior: none; }
+/* iPad: açılır pencereler görünür ekran yüksekliğine göre (klavye açıkken de), içerik kendi içinde kayar */
+html[data-device="tablet"] .sheet, html[data-tablet] .sheet {
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 32px);
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+}
+/* iPad yatay · tarif kartı: geniş; sağ üstte fotoğraf, solunda ad + temel bilgiler (süre, porsiyon, malzeme sayısı, besin değerleri),
+   altta tam genişlikte sırasıyla malzemeler ve yapılış */
+html[data-device="tablet"] #recipe-detail { width: min(1040px, calc(100vw - 48px)); }
+html[data-device="tablet"] #recipe-detail[open] {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; align-content: start;
+  grid-template-areas: "bar bar" "head photo" "stats photo" "nutri photo";
+  grid-template-rows: auto auto auto 1fr;
+}
+html[data-device="tablet"] #recipe-detail .detail-bar { grid-area: bar; }
+html[data-device="tablet"] #recipe-detail .detail-photo { grid-area: photo; height: 100%; min-height: 300px; max-height: 420px; border-radius: 20px; margin: 64px 28px 0 0; width: calc(100% - 28px); align-self: start; }
+html[data-device="tablet"] #recipe-detail .detail-head { grid-area: head; padding-top: 64px; background: none; }
+html[data-device="tablet"] #recipe-detail .stats { grid-area: stats; align-self: start; }
+html[data-device="tablet"] #recipe-detail .detail-body { display: contents; }
+html[data-device="tablet"] #recipe-detail .detail-body > .k-nutriview { grid-area: nutri; padding: 0 28px; margin-top: 16px; align-self: start; }
+html[data-device="tablet"] #recipe-detail .detail-body > :not(.k-nutriview) { grid-column: 1 / -1; margin-left: 28px; margin-right: 28px; }
+html[data-device="tablet"] #recipe-detail .detail-body > :last-child { margin-bottom: 28px; }

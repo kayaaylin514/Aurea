@@ -132,3 +132,25 @@
 .n-x { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 11px; cursor: pointer; }
 .n-x:hover { background: var(--accent-soft); color: var(--accent); }
 .n-x.confirm { width: auto; padding: 0 10px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 600; }
+
+/* ---------- El yazısı (Apple Pencil) ---------- */
+.n-inkwrap { position: relative; flex: 1; display: flex; flex-direction: column; }
+.n-inkwrap .n-body { flex: 1; }
+.n-ink { position: absolute; left: 0; top: 0; pointer-events: none; }
+.n-ink.live { z-index: 2; }
+.n-inkwrap.inking .n-ink.live { pointer-events: auto; cursor: crosshair; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.n-inkwrap.inking .n-body { -webkit-user-select: none; user-select: none; }
+.n-inktoggle { width: auto; padding: 0 10px; gap: 4px; font-size: 13px; font-weight: 600; }
+.n-inktoggle span { color: var(--accent); }
+.n-inktoggle.on { background: var(--accent); }
+.n-inktoggle.on span { color: var(--on-accent); }
+.n-inkbar { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0 0; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 14px; background: var(--accent-soft); }
+.n-inkbar[hidden] { display: none; }
+.n-inkgrp { display: inline-flex; align-items: center; gap: 4px; }
+.n-inksw { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; }
+.n-inksw.on { box-shadow: 0 0 0 2px var(--accent); }
+.n-inkw { width: 30px; height: 30px; border-radius: 8px; border: 1px solid transparent; background: none; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.n-inkw i { display: block; border-radius: 50%; background: var(--ink); }
+.n-inkw.on { border-color: var(--accent); background: var(--surface); }
+.n-inkdone { margin-left: auto; padding: 6px 16px; font-size: 13px; }
+.n-homeink { display: block; color: var(--ink); margin-top: 4px; }

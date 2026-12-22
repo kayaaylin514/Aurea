@@ -142,6 +142,8 @@ const hubOf = (v) => Object.keys(HUBS).find((k) => HUBS[k].views.some(([x]) => x
 const hubLast = (h) => { let v = ""; try { v = localStorage.getItem("aurea.hub." + h) || ""; } catch {} return HUBS[h].views.some(([x]) => x === v) ? v : HUBS[h].views[0][0]; };
 window.AureaHubs = { HUBS, hubOf };
 const isPhone = () => document.documentElement.dataset.device === "phone";
+// iPhone ve iPad (dikey ve yatay): ortak dokunmatik düzen parçaları (menüde tema/dil, tek satır Wellness sekmeleri…)
+const isTouchApp = () => ["phone", "tablet"].includes(document.documentElement.dataset.device);
 const viewFromHash = () => {
   const h = location.hash.slice(1);
   if (HUBS[h]) return hubLast(h);
@@ -161,9 +163,9 @@ Object.entries(HUBS).forEach(([hub, cfg]) => cfg.views.forEach(([v]) => {
     // gruplu sekmeler: her grup ayrı satır, her sekmede simge + ad
     let i = 0;
     // iPhone: tek satır, yalnızca simgeler (adlar ekranda görünmez ama erişilebilir ad olarak kalır)
-    const rows = isPhone() ? [cfg.views] : cfg.groups.map((n) => cfg.views.slice(i, (i += n)));
+    const rows = isTouchApp() ? [cfg.views] : cfg.groups.map((n) => cfg.views.slice(i, (i += n)));
     head.insertAdjacentHTML("afterend", `<div class="hub-groups">${rows.map((row) => `<nav class="hub-tabs hub-tabs-${row.length}" role="tablist">${row.map(([x, k]) =>
-      `<button type="button" role="tab" class="hub-tab ${x === v ? "on" : ""}" aria-selected="${x === v}" data-go="${x}">${(isPhone() && PHONE_ICONS[x]) || HUB_ICONS[x] || ""}<b data-i18n="${k}">${t(k)}</b></button>`).join("")}</nav>`).join("")}</div>`);
+      `<button type="button" role="tab" class="hub-tab ${x === v ? "on" : ""}" aria-selected="${x === v}" data-go="${x}">${(isTouchApp() && PHONE_ICONS[x]) || HUB_ICONS[x] || ""}<b data-i18n="${k}">${t(k)}</b></button>`).join("")}</nav>`).join("")}</div>`);
     return;
   }
   if (cfg.views.length < 2) return; // tek sekmeli çatıda sekme çubuğu yok
@@ -191,8 +193,8 @@ function show(view) {
   if (view === "settings" && window.renderSettings) window.renderSettings();
   window.scrollTo({ top: 0 });
 }
-// ---------- iPhone klavyesi: her alana uygun klavye, odaklanan alan görünür kalsın ----------
-if (isPhone()) {
+// ---------- iPhone / iPad klavyesi: her alana uygun klavye, odaklanan alan görünür kalsın ----------
+if (isTouchApp()) {
   const tuneInput = (el) => {
     if (el.dataset.kbd) return;
     el.dataset.kbd = "1";
@@ -226,7 +228,7 @@ if (isPhone()) {
 const menuBtn = $("#menu-btn");
 const menuPanel = $("#menu-panel");
 // iPhone: tema ve dil düğmeleri sayfada değil, ☰ menüsünün en altında (seçim her yerde geçerli, kalıcı)
-if (isPhone() && menuPanel) { const p = $(".prefs"); if (p) { p.classList.add("menu-prefs"); menuPanel.appendChild(p); } }
+if (isTouchApp() && menuPanel) { const p = $(".prefs"); if (p) { p.classList.add("menu-prefs"); menuPanel.appendChild(p); } }
 function closeMenu() {
   if (!menuPanel || menuPanel.hidden) return;
   menuPanel.hidden = true;

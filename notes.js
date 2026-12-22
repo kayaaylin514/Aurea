@@ -148,7 +148,7 @@
     if (!list.length) return `<div class="n-empty"><p>${t("n.noMatch")}</p></div>`;
     return list.map((n) => `<div class="n-itemwrap"><button class="n-item ${cur && cur.id === n.id ? "on" : ""}" data-nopen="${n.id}">
         <b>${n.pin ? `<span class="n-pin">📌</span>` : ""}${esc(n.title || t("n.untitled"))}</b>
-        <small><span>${fmtDate(n.at)}</span>${esc((n.text || "").slice(0, 90))}</small>
+        <small><span>${fmtDate(n.at)}</span>${esc((n.text || "").slice(0, 90)) || (n.ink && n.ink.length ? "✍️ " + t("n.inkNote") : "")}</small>
       </button><button class="n-x" data-nxdel="${n.id}" title="${t("delete")}" aria-label="${t("delete")}: ${esc(n.title || t("n.untitled"))}">✕</button></div>`).join("");
   }
   function renderList() {
@@ -197,9 +197,15 @@
         ${tb("justifyLeft", `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg>`, "n.left")}${tb("justifyCenter", `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg>`, "n.center")}${tb("justifyRight", `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg>`, "n.right")}${tb("justifyFull", `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>`, "n.justify")}
         <span class="n-sep"></span>
         ${tb("insertHorizontalRule", "―", "n.hr")}${tb("removeFormat", "⌫", "n.clear")}${tb("undo", "↶", "n.undo")}${tb("redo", "↷", "n.redo")}
+        <span class="n-sep"></span>
+        <button type="button" class="n-tb n-inktoggle ${inkOn ? "on" : ""}" data-inkmode aria-pressed="${inkOn}" title="${t("n.ink")}" aria-label="${t("n.ink")}">✍️ <span>${t("n.ink")}</span></button>
+        ${inkBarHTML()}
       </div>
       <input class="n-titlein" data-ntitle value="${esc(n.title)}" placeholder="${t("n.titlePh")}" autocomplete="off" />
-      <div class="n-body" contenteditable="true" spellcheck="true" data-placeholder="${t("n.bodyPh")}">${n.html || ""}</div>
+      <div class="n-inkwrap ${inkOn ? "inking" : ""}">
+        <div class="n-body" contenteditable="true" spellcheck="true" data-placeholder="${t("n.bodyPh")}">${n.html || ""}</div>
+        <canvas class="n-ink" aria-hidden="true"></canvas><canvas class="n-ink live" aria-hidden="true"></canvas>
+      </div>
       <div class="n-foot"><span class="n-words"></span><span class="n-saved" aria-live="polite"></span></div>`;
   }
 
@@ -225,7 +231,7 @@
         </aside>
         <section class="n-editor">${cur ? editorHTML(cur) : `<div class="n-empty big"><p>${t(db.notes.length ? "n.pick" : "n.empty")}</p><button class="btn-primary" data-nnew>＋ ${t("n.new")}</button></div>`}</section>
       </div>`;
-    if (cur) wireEditor();
+    if (cur) { wireEditor(); wireInk(); }
   }
 
   function body() { return root.querySelector(".n-body"); }
@@ -248,18 +254,19 @@
 
   // Boş not açık bırakılıp başka yere geçilirse silinsin
   function dropIfEmpty() {
-    if (cur && !cur.title.trim() && !(cur.text || "").trim()) { db.notes = db.notes.filter((n) => n.id !== cur.id); S.save(); }
+    if (cur && !cur.title.trim() && !(cur.text || "").trim() && !(cur.ink && cur.ink.length)) { db.notes = db.notes.filter((n) => n.id !== cur.id); S.save(); }
   }
   function open(id) {
     clearTimeout(timer); if (cur) saveNow();
     if (cur && cur.id !== id) dropIfEmpty();
     cur = db.notes.find((n) => n.id === id) || null;
+    inkUndo = []; inkRedo = [];
     render();
   }
   function create() {
     clearTimeout(timer); if (cur) { saveNow(); dropIfEmpty(); }
     const n = { id: K.uid(), title: "", html: "", text: "", pin: false, created: Date.now(), at: Date.now() };
-    db.notes.push(n); S.save(); cur = n; render();
+    db.notes.push(n); S.save(); cur = n; inkUndo = []; inkRedo = []; render();
     root.querySelector("[data-ntitle]").focus();
   }
 
@@ -345,6 +352,147 @@
       blk.value = BLOCKS.some(([k]) => k === v) ? v : "p";
     }
   }
+
+  // ---- El yazısı (Apple Pencil / kalem / parmak / fare) — Freenotes / Apple Notlar gibi ----
+  // Not başına çizgiler: cur.ink = [{ c: renk|"auto", w: kalınlık, t: "p"(kalem)|"h"(fosforlu), p: [x,y,x,y,…] }]
+  // Koordinatlar not gövdesine göre CSS pikseli. "auto" renk temaya göre (açıkta koyu, koyuda açık) çizilir.
+  let inkOn = false, inkTool = "p", inkColor = "auto", inkW = 3, penSeen = false;
+  let inkUndo = [], inkRedo = [];
+  const INK_COLORS = ["auto", "#7b1e3a", "#2f5a8a", "#2f6b4f", "#b4631c", "#c00000"];
+  const HL_COLORS = ["#ffd84d", "#f4a6bf", "#9fe0b0", "#a9cdf5"];
+  const INK_W = [2, 3, 5, 8];
+  try { const p = JSON.parse(localStorage.getItem("aurea.notes.ink") || "{}"); if (p.c) inkColor = p.c; if (p.w) inkW = p.w; } catch {}
+  const inkPref = () => { try { localStorage.setItem("aurea.notes.ink", JSON.stringify({ c: inkColor, w: inkW })); } catch {} };
+  function inkBarHTML() {
+    const cols = inkTool === "h" ? HL_COLORS : INK_COLORS;
+    const cur0 = inkTool === "h" ? (HL_COLORS.includes(inkColor) ? inkColor : HL_COLORS[0]) : (INK_COLORS.includes(inkColor) ? inkColor : "auto");
+    return `<div class="n-inkbar" ${inkOn ? "" : "hidden"} role="toolbar" aria-label="${t("n.ink")}">
+      <span class="n-inkgrp">
+        <button type="button" class="n-tb ${inkTool === "p" ? "on" : ""}" data-inktool="p" title="${t("n.pen")}" aria-label="${t("n.pen")}">🖊️</button>
+        <button type="button" class="n-tb ${inkTool === "h" ? "on" : ""}" data-inktool="h" title="${t("n.highlighter")}" aria-label="${t("n.highlighter")}">🖍️</button>
+        <button type="button" class="n-tb ${inkTool === "e" ? "on" : ""}" data-inktool="e" title="${t("n.eraser")}" aria-label="${t("n.eraser")}">🧽</button>
+      </span>
+      <span class="n-sep"></span>
+      <span class="n-inkgrp">${cols.map((c) => `<button type="button" class="n-inksw ${c === cur0 ? "on" : ""}" data-inkcolor="${c}" style="background:${c === "auto" ? "var(--ink)" : c}" title="${c === "auto" ? t("n.autoColor") : c}" aria-label="${c === "auto" ? t("n.autoColor") : c}"></button>`).join("")}</span>
+      <span class="n-sep"></span>
+      <span class="n-inkgrp">${INK_W.map((w) => `<button type="button" class="n-inkw ${w === inkW ? "on" : ""}" data-inkw="${w}" title="${t("n.inkWidth")} ${w}" aria-label="${t("n.inkWidth")} ${w}"><i style="width:${w + 3}px;height:${w + 3}px"></i></button>`).join("")}</span>
+      <span class="n-sep"></span>
+      <button type="button" class="n-tb" data-inkundo title="${t("n.undo")}" aria-label="${t("n.undo")}">↶</button>
+      <button type="button" class="n-tb" data-inkredo title="${t("n.redo")}" aria-label="${t("n.redo")}">↷</button>
+      <button type="button" class="n-tb n-inkclear" data-inkclear title="${t("n.inkClear")}" aria-label="${t("n.inkClear")}">🗑</button>
+      <button type="button" class="btn-primary n-inkdone" data-inkmode>${t("n.inkDone")}</button>
+    </div>`;
+  }
+  function wireInk() {
+    const wrap = root.querySelector(".n-inkwrap"); if (!wrap || !cur) return;
+    const [base, live] = wrap.querySelectorAll("canvas");
+    const strokes = () => (cur.ink || (cur.ink = []));
+    let W = 0, H = 0, dpr = 1, drawing = null, erasing = null, lastBar = 0;
+    const inkCol = () => getComputedStyle(wrap).getPropertyValue("--ink").trim() || getComputedStyle(body()).color;
+    const colorOf = (s) => (s.c === "auto" ? inkCol() : s.c);
+    function paint(ctx, s) {
+      const p = s.p; if (!p || p.length < 2) return;
+      ctx.save();
+      ctx.strokeStyle = ctx.fillStyle = colorOf(s);
+      ctx.globalAlpha = s.t === "h" ? 0.38 : 1;
+      ctx.lineWidth = s.t === "h" ? s.w * 4 + 6 : s.w;
+      ctx.lineCap = s.t === "h" ? "butt" : "round"; ctx.lineJoin = "round";
+      if (p.length === 2) { ctx.beginPath(); ctx.arc(p[0], p[1], ctx.lineWidth / 2, 0, 7); ctx.fill(); ctx.restore(); return; }
+      ctx.beginPath(); ctx.moveTo(p[0], p[1]);
+      // pürüzsüz çizgi: noktaların orta noktalarından geçen eğriler
+      for (let i = 2; i < p.length - 2; i += 2) ctx.quadraticCurveTo(p[i], p[i + 1], (p[i] + p[i + 2]) / 2, (p[i + 1] + p[i + 3]) / 2);
+      ctx.lineTo(p[p.length - 2], p[p.length - 1]);
+      ctx.stroke(); ctx.restore();
+    }
+    const ctxOf = (c) => { const x = c.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); return x; };
+    function redraw() { const x = ctxOf(base); x.clearRect(0, 0, W, H); strokes().forEach((s) => paint(x, s)); }
+    const maxY = () => strokes().reduce((m, s) => { for (let i = 1; i < s.p.length; i += 2) if (s.p[i] > m) m = s.p[i]; return m; }, 0);
+    // Not gövdesi en alttaki çizginin altına kadar uzasın (yazmaya devam etmek için boşluk da kalsın)
+    function fit(extra = 0) {
+      const b = body(); if (!b) return;
+      const need = Math.max(0, maxY() + 140 + extra);
+      b.style.minHeight = need ? Math.max(need, b._minH0 || 0) + "px" : "";
+      const w = wrap.clientWidth, h = wrap.clientHeight;
+      if (w === W && h === H) return;
+      W = w; H = h; dpr = Math.min(window.devicePixelRatio || 1, Math.sqrt(16e6 / Math.max(1, W * H)), 3);
+      [base, live].forEach((c) => { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + "px"; c.style.height = H + "px"; });
+      redraw();
+    }
+    fit();
+    if (window.ResizeObserver) new ResizeObserver(() => fit()).observe(wrap);
+    wrap._redraw = () => { W = 0; fit(); };
+    const pos = (e) => { const r = wrap.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 10) / 10, Math.round((e.clientY - r.top) * 10) / 10]; };
+    // Kalem varken parmak çizmesin (avuç içi); sayfayı kaydırsın
+    const accept = (e) => { if (e.pointerType === "pen") { penSeen = true; return true; } if (e.pointerType === "touch") return !penSeen; return e.button === 0; };
+    live.addEventListener("touchstart", (e) => { const tt = e.touches[0] && e.touches[0].touchType; if (inkOn && (tt === "stylus" || !penSeen)) e.preventDefault(); }, { passive: false });
+    live.addEventListener("touchmove", (e) => { if (drawing || erasing) e.preventDefault(); }, { passive: false });
+    const evs = (e) => { const l = e.getCoalescedEvents ? e.getCoalescedEvents() : null; return l && l.length ? l : [e]; };
+    function eraseAt(x, y) {
+      const r = 10, list = strokes();
+      for (let i = list.length - 1; i >= 0; i--) {
+        const s = list[i], rr = r + (s.t === "h" ? s.w * 2 + 3 : s.w / 2);
+        for (let j = 0; j < s.p.length; j += 2) {
+          const dx = s.p[j] - x, dy = s.p[j + 1] - y;
+          if (dx * dx + dy * dy <= rr * rr) { erasing.push([i, s]); list.splice(i, 1); break; }
+        }
+      }
+    }
+    live.addEventListener("pointerdown", (e) => {
+      if (!inkOn || !accept(e)) return;
+      e.preventDefault(); try { live.setPointerCapture(e.pointerId); } catch {}
+      const [x, y] = pos(e);
+      if (inkTool === "e") { erasing = []; eraseAt(x, y); redraw(); return; }
+      const c = inkTool === "h" ? (HL_COLORS.includes(inkColor) ? inkColor : HL_COLORS[0]) : (INK_COLORS.includes(inkColor) ? inkColor : "auto");
+      drawing = { c, w: inkW, t: inkTool, p: [x, y], id: e.pointerId };
+    });
+    live.addEventListener("pointermove", (e) => {
+      if (erasing) { evs(e).forEach((ev) => eraseAt(...pos(ev))); redraw(); return; }
+      if (!drawing || e.pointerId !== drawing.id) return;
+      e.preventDefault();
+      const p = drawing.p;
+      evs(e).forEach((ev) => {
+        const [x, y] = pos(ev), lx = p[p.length - 2], ly = p[p.length - 1];
+        if ((x - lx) * (x - lx) + (y - ly) * (y - ly) >= 1.2) p.push(x, y);
+      });
+      const x = ctxOf(live); x.clearRect(0, 0, W, H); paint(x, drawing);
+      // sayfanın sonuna yaklaşınca not kendiliğinden uzasın
+      const ly = p[p.length - 1];
+      if (ly > H - 90 && Date.now() - lastBar > 300) { lastBar = Date.now(); const b = body(); b._minH0 = H + 400; b.style.minHeight = H + 400 + "px"; fit(); }
+    });
+    const end = () => {
+      if (erasing) { if (erasing.length) { inkUndo.push({ erase: erasing }); inkRedo = []; inkChanged(); } erasing = null; return; }
+      if (!drawing) return;
+      const s = { c: drawing.c, w: drawing.w, t: drawing.t, p: drawing.p };
+      drawing = null; ctxOf(live).clearRect(0, 0, W, H);
+      strokes().push(s); paint(ctxOf(base), s);
+      inkUndo.push({ add: s }); inkRedo = []; inkChanged();
+    };
+    live.addEventListener("pointerup", end); live.addEventListener("pointercancel", end);
+    function inkChanged() { fit(); saveSoon(); }
+    wrap._undo = () => {
+      const op = inkUndo.pop(); if (!op) return;
+      if (op.add) { const i = strokes().lastIndexOf(op.add); if (i >= 0) strokes().splice(i, 1); }
+      else if (op.erase) op.erase.slice().reverse().forEach(([i, s]) => strokes().splice(Math.min(i, strokes().length), 0, s));
+      else if (op.clear) cur.ink = op.clear.slice();
+      inkRedo.push(op); redraw(); inkChanged();
+    };
+    wrap._redo = () => {
+      const op = inkRedo.pop(); if (!op) return;
+      if (op.add) strokes().push(op.add);
+      else if (op.erase) op.erase.forEach(([, s]) => { const i = strokes().indexOf(s); if (i >= 0) strokes().splice(i, 1); });
+      else if (op.clear) cur.ink = [];
+      inkUndo.push(op); redraw(); inkChanged();
+    };
+    wrap._clear = () => { if (!strokes().length) return; inkUndo.push({ clear: strokes().slice() }); inkRedo = []; cur.ink = []; body()._minH0 = 0; redraw(); inkChanged(); };
+  }
+  function inkUI() {
+    const wrap = root.querySelector(".n-inkwrap"), bar = root.querySelector(".n-inkbar");
+    if (!wrap || !bar) return;
+    wrap.classList.toggle("inking", inkOn);
+    root.querySelectorAll(".n-inktoggle").forEach((b) => { b.classList.toggle("on", inkOn); b.setAttribute("aria-pressed", String(inkOn)); });
+    const tmp = document.createElement("div"); tmp.innerHTML = inkBarHTML(); bar.replaceWith(tmp.firstElementChild);
+    if (inkOn && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
   function wireEditor() {
     const b = body(), ti = root.querySelector("[data-ntitle]");
     updateWords();
@@ -395,6 +543,13 @@
       if (was && was.pin) renderHome();
     });
     else if (x.dataset.ndel != null) K.confirmDel(x, () => { db.notes = db.notes.filter((n) => n.id !== cur.id); cur = null; S.save(); render(); renderHome(); });
+    else if (x.dataset.inkmode != null) { inkOn = !inkOn; inkUI(); }
+    else if (x.dataset.inktool) { inkTool = x.dataset.inktool; inkUI(); }
+    else if (x.dataset.inkcolor) { inkColor = x.dataset.inkcolor; if (inkTool === "e") inkTool = HL_COLORS.includes(inkColor) ? "h" : "p"; inkPref(); inkUI(); }
+    else if (x.dataset.inkw) { inkW = +x.dataset.inkw; if (inkTool === "e") inkTool = "p"; inkPref(); inkUI(); }
+    else if (x.dataset.inkundo != null) { const w = root.querySelector(".n-inkwrap"); if (w && w._undo) w._undo(); }
+    else if (x.dataset.inkredo != null) { const w = root.querySelector(".n-inkwrap"); if (w && w._redo) w._redo(); }
+    else if (x.dataset.inkclear != null) K.confirmDel(x, () => { const w = root.querySelector(".n-inkwrap"); if (w && w._clear) w._clear(); });
     else if (x.dataset.cmd) exec(x.dataset.cmd);
     else if (x.dataset.pop) {
       const box = root.querySelector(`[data-box="${x.dataset.pop}"]`), was = box.hidden;
@@ -451,8 +606,19 @@
     home.innerHTML = pins.map((n) => `<section class="cal-card n-homecard" data-hnote="${n.id}">
         <div class="todo-head"><h3>${esc(n.title || t("n.untitled"))}</h3>
           <span class="n-hometools"><button class="n-homeopen" data-hopen="${n.id}" title="${t("n.openNote")}" aria-label="${t("n.openNote")}">✎</button><button class="n-homeopen" data-hunpin="${n.id}" title="${t("n.unpinHome")}" aria-label="${t("n.unpinHome")}">✕</button></span></div>
-        <div class="n-body n-homebody">${n.html || ""}</div>
+        <div class="n-body n-homebody">${n.html || ""}</div>${n.ink && n.ink.length ? `<canvas class="n-homeink" data-hink="${n.id}" aria-label="✍️ ${t("n.inkNote")}"></canvas>` : ""}
       </section>`).join("");
+    // el yazısını kart genişliğine sığacak şekilde küçük önizleme olarak çiz
+    home.querySelectorAll("[data-hink]").forEach((cv) => {
+      const n = db.notes.find((x) => x.id === cv.dataset.hink); if (!n) return;
+      let mx = 0, my = 0; n.ink.forEach((s) => { for (let i = 0; i < s.p.length; i += 2) { mx = Math.max(mx, s.p[i]); my = Math.max(my, s.p[i + 1]); } });
+      const w = cv.parentElement.clientWidth - 8 || 300, k = Math.min(1, w / (mx + 20)), h = Math.min(320, (my + 20) * k), d = window.devicePixelRatio || 1;
+      cv.width = w * d; cv.height = h * d; cv.style.width = w + "px"; cv.style.height = h + "px";
+      const x = cv.getContext("2d"); x.setTransform(d * k, 0, 0, d * k, 0, 0);
+      const ink = getComputedStyle(cv).color;
+      n.ink.forEach((s) => { const p = s.p; x.save(); x.strokeStyle = x.fillStyle = s.c === "auto" ? ink : s.c; x.globalAlpha = s.t === "h" ? .38 : 1; x.lineWidth = s.t === "h" ? s.w * 4 + 6 : s.w; x.lineCap = "round"; x.lineJoin = "round";
+        x.beginPath(); x.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); if (p.length === 2) x.lineTo(p[0] + .1, p[1]); x.stroke(); x.restore(); });
+    });
   }
   if (home) {
     home.addEventListener("click", (e) => {
@@ -475,6 +641,8 @@
     location.hash = "notes";
     setTimeout(() => open(id), 0);
   }
+  // tema değişince "otomatik" renkli el yazısı yeni temaya göre yeniden çizilsin
+  new MutationObserver(() => { const w = root.querySelector(".n-inkwrap"); if (w && w._redraw) w._redraw(); renderHome(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   window.addEventListener("aurea:lang", () => { if (cur) { clearTimeout(timer); saveNow(); } render(); renderHome(); });
   window.renderNotes = () => { if (!root.querySelector(".n-layout")) render(); else renderList(); };
   window.AureaNotes = {
