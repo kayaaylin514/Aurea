@@ -7,6 +7,9 @@
   --line: #eee1e4;
   --accent: #7b1e3a;
   --accent-soft: #f7e7ec;
+  --on-accent: #ffffff;      /* vurgu renginin üstündeki yazı */
+  --accent-hi: #b5476a;      /* geçişlerin açık ucu (logo, su göstergesi) */
+  --accent-deep: #4d0f23;    /* geçişlerin koyu ucu */
   --shadow: 0 6px 24px rgba(90, 20, 40, 0.08);
   --radius: 18px;
 }
@@ -36,7 +39,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   font-weight: 600;
   letter-spacing: .04em;
   margin: 0;
-  background: linear-gradient(135deg, #b5476a, var(--accent) 50%, #4d0f23);
+  background: linear-gradient(135deg, var(--accent-hi), var(--accent) 50%, var(--accent-deep));
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .hero-date { color: var(--muted); text-transform: uppercase; letter-spacing: .15em; font-size: 12px; margin: 0; }
@@ -80,7 +83,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Buttons */
 .btn-primary {
-  background: var(--accent); color: #fff; border: 0; border-radius: 999px; padding: 10px 18px; font-weight: 600;
+  background: var(--accent); color: var(--on-accent); border: 0; border-radius: 999px; padding: 10px 18px; font-weight: 600;
 }
 .btn-ghost { background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 10px 18px; }
 .btn-danger { background: transparent; border: 1px solid #b3261e; color: #b3261e; border-radius: 999px; padding: 10px 18px; }
@@ -122,7 +125,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); color: var(--accent); font-size: 15px; line-height: 1;
 }
 .bubble-btn:hover { background: var(--accent-soft); }
-.bubble-btn.del.confirm { width: auto; padding: 0 14px; border-radius: 999px; background: var(--accent); border-color: var(--accent); color: #fff; font-size: 13px; font-weight: 600; }
+.bubble-btn.del.confirm { width: auto; padding: 0 14px; border-radius: 999px; background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-size: 13px; font-weight: 600; }
 .detail-head:not(.has-photo) { padding-top: 64px; }
 
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 28px; margin-top: 16px; }
@@ -203,8 +206,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .tag-item span { color: var(--muted); font-size: 12px; }
 .tag-item:hover { background: var(--accent-soft); }
-.tag-item.on { background: var(--accent); color: #fff; font-weight: 600; }
-.tag-item.on span { color: rgba(255, 255, 255, .8); }
+.tag-item.on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.tag-item.on span { color: var(--on-accent); opacity: .75; }
 .tag-hint { color: var(--muted); font-size: 12px; margin: 6px 12px; }
 @media (max-width: 720px) {
   .recipes-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -227,7 +230,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tag-picker { display: flex; flex-wrap: wrap; gap: 6px; }
 .tag-picker small { color: var(--muted); }
 .tag-chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; font-size: 13px; }
-.tag-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tag-chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .tag-add { display: flex; gap: 8px; }
 .tag-add input { flex: 1; min-width: 0; }
 .tag-add .btn-ghost { padding: 8px 16px; }
@@ -257,7 +260,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border: 0; background: none; border-radius: 999px; padding: 6px 11px;
   font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--muted);
 }
-.lang-switch button.on { background: var(--accent); color: #fff; }
+.lang-switch button.on { background: var(--accent); color: var(--on-accent); }
 /* Saat — sol alt, dil düğmesiyle aynı boyda */
 .clock {
   position: fixed; z-index: 20;
@@ -279,20 +282,23 @@ button { font: inherit; color: inherit; cursor: pointer; }
   body { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 }
 
-/* ---------- Dark theme (bordo tonları korunur) ---------- */
+/* ---------- Dark theme: siyah zemin, vurgular soluk beyaz ve gri tonlar ---------- */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  /* Karanlık tema: zemin tamamen siyah, vurgular bordo */
+  /* Karanlık tema: zemin tamamen siyah; vurgular hafif soluk (kırık) beyaz, yumuşak zeminler koyu gri */
   --bg: #000000;
   --surface: #121212;
   --ink: #f2f2f2;
   --muted: #a0a0a0;
   --line: #2a2a2a;
-  --accent: #a52c4c;
-  --accent-soft: #3a1622;
+  --accent: #e6e2dd;
+  --accent-soft: #262423;
+  --on-accent: #141414;
+  --accent-hi: #f6f3ef;
+  --accent-deep: #a8a29b;
   --shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
 }
-:root[data-theme="dark"] .brand { background-image: linear-gradient(135deg, #b23a58, #a52c4c 50%, #7b1e3a); }
+:root[data-theme="dark"] .brand { background-image: linear-gradient(135deg, #f6f3ef, #e6e2dd 50%, #a8a29b); }
 :root[data-theme="dark"] .btn-danger { border-color: #ef6b62; color: #ef6b62; }
 :root[data-theme="dark"] .d-x.confirm { background: #c4362c; }
 
@@ -331,7 +337,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border: 1px solid var(--line); background: var(--surface); color: var(--ink);
 }
 .tag-new input:focus { outline: none; border-color: var(--accent); }
-.tag-new button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; font-size: 18px; flex: none; }
+.tag-new button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--accent); color: var(--on-accent); font-size: 18px; flex: none; }
 @media (max-width: 720px) {
   .tag-row { flex: none; }
   .tag-row .tag-item { flex: none; }
@@ -381,7 +387,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .tag-edit:focus { outline: none; border-style: solid; }
 .tag-row.editing .tag-x { color: var(--accent); }
-.tag-x.confirm { width: auto; padding: 0 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; }
+.tag-x.confirm { width: auto; padding: 0 8px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 600; }
 @media (max-width: 720px) {
   .tag-row.editing { flex: none; }
   .tag-row.editing .tag-edit { width: 120px; flex: none; }
@@ -494,7 +500,7 @@ body { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 .pet-heart {
   position: absolute; top: calc(100% + 6px); left: 50%; width: 84px; height: 77px; margin-left: -42px;
   display: flex; align-items: center; justify-content: center; padding-bottom: 12px; box-sizing: border-box;
-  color: #fff; font-family: "Cormorant Garamond", Georgia, serif; font-size: 17px; font-weight: 700; letter-spacing: .2px;
+  color: var(--on-accent); font-family: "Cormorant Garamond", Georgia, serif; font-size: 17px; font-weight: 700; letter-spacing: .2px;
   pointer-events: none; opacity: 0; transform: scale(.3); transform-origin: 50% 0; z-index: 40;
   filter: drop-shadow(0 4px 8px rgba(77, 15, 35, .25));
 }

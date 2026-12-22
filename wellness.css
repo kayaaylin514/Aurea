@@ -17,7 +17,7 @@
 .w-year b { font-size: 17px; min-width: 44px; text-align: center; }
 .w-chips { display: flex; gap: 6px; overflow-x: auto; flex: 1; padding-bottom: 2px; }
 .w-chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-size: 13px; white-space: nowrap; }
-.w-chip.on { background: var(--w-acc); border-color: var(--w-acc); color: #fff; font-weight: 600; }
+.w-chip.on { background: var(--w-acc); border-color: var(--w-acc); color: var(--on-accent); font-weight: 600; }
 
 /* Dashboard */
 .w-dash { color: var(--w-ink); display: flex; flex-direction: column; gap: 16px; }
@@ -57,7 +57,7 @@
   display: inline-grid; place-content: center; vertical-align: middle; transition: background .12s;
 }
 .w-box:checked { background: var(--w-acc); border-color: var(--w-acc); }
-.w-box:checked::after { content: "✓"; color: #fff; font-size: 12px; font-weight: 700; line-height: 1; }
+.w-box:checked::after { content: "✓"; color: var(--on-accent); font-size: 12px; font-weight: 700; line-height: 1; }
 @media (pointer: coarse) { .w-box { width: 24px; height: 24px; } }
 
 /* Monthly progress bars */
@@ -103,7 +103,7 @@
 
 /* ---------- Yearly Overview ---------- */
 .w-chip-year { border-color: var(--w-acc); color: var(--w-acc); font-weight: 600; }
-.w-chip-year.on { color: #fff; }
+.w-chip-year.on { color: var(--on-accent); }
 
 .wy-title { background: #5c122a; color: #fff; padding: 14px 18px; border-radius: 10px; }
 .wy-title h3 { margin: 0; font-size: 22px; }
@@ -133,16 +133,16 @@
 
 /* Dark theme */
 :root[data-theme="dark"] #view-habits, :root[data-theme="dark"] #view-weight, :root[data-theme="dark"] #view-finance {
-  --w-head: #5c122a;
+  --w-head: #3d3a37;
   --w-sub: #1c1c1c;
   --w-bg: #121212;
   --w-ink: #f2f2f2;
   --w-muted: #a0a0a0;
-  --w-acc: #a52c4c;
+  --w-acc: #e6e2dd;
   --w-box: #000000;
-  --w-today: #3a1622;
+  --w-today: #2c2a28;
 }
-:root[data-theme="dark"] .wy-title { background: #5c122a; }
+:root[data-theme="dark"] .wy-title { background: #3d3a37; }
 
 /* ---------- Kilo: gizlilik, birimler, bölümler ---------- */
 .w-prefs { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; margin: -6px 0 14px; }

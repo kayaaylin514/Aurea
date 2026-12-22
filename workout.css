@@ -11,7 +11,7 @@
 }
 .wo-table td { border-top: 1px solid var(--line); border-right: 1px solid var(--line); padding: 0; }
 .wo-table td:last-child, .wo-table th:last-child { border-right: 0; }
-.wo-table th.today { background: var(--accent); color: #fff; }
+.wo-table th.today { background: var(--accent); color: var(--on-accent); }
 .wo-table td.today { background: var(--accent-soft); }
 .wo-cell { display: flex; align-items: center; }
 .wo-cell input {
@@ -19,7 +19,7 @@
 }
 .wo-cell input:focus { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; background: var(--surface); }
 .wo-play {
-  width: 24px; height: 24px; margin-right: 6px; border-radius: 50%; border: 0; background: var(--accent); color: #fff;
+  width: 24px; height: 24px; margin-right: 6px; border-radius: 50%; border: 0; background: var(--accent); color: var(--on-accent);
   font-size: 9px; flex: none; padding: 0 0 0 2px;
 }
 .wo-rowx { width: 40px; text-align: center; }
@@ -34,7 +34,7 @@
 .wo-videohead .btn-primary { padding: 8px 16px; font-size: 14px; }
 .wo-filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; align-items: center; }
 .wo-filter { flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; font-size: 13px; }
-.wo-filter.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.wo-filter.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .wo-sep { flex: none; width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
 
 .wo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
@@ -69,12 +69,12 @@
 .fc4 { background: #ede3ea; color: #5a2d4a; }
 .fc5 { background: #f6e0e8; color: #8e2a4a; }
 /* Karanlık temada kategori etiketleri: farklı bordo zeminler, açık yazı */
-:root[data-theme="dark"] .fc0 { background: #4a1426; color: #f2ecee; }
-:root[data-theme="dark"] .fc1 { background: #5c122a; color: #f2ecee; }
-:root[data-theme="dark"] .fc2 { background: #33232a; color: #e6dde0; }
-:root[data-theme="dark"] .fc3 { background: #3e1a20; color: #f2ecee; }
-:root[data-theme="dark"] .fc4 { background: #3a1830; color: #f2ecee; }
-:root[data-theme="dark"] .fc5 { background: #6b1a35; color: #f2ecee; }
+:root[data-theme="dark"] .fc0 { background: #2e2c2a; color: #eeeae6; }
+:root[data-theme="dark"] .fc1 { background: #3a3735; color: #eeeae6; }
+:root[data-theme="dark"] .fc2 { background: #262423; color: #e2ded9; }
+:root[data-theme="dark"] .fc3 { background: #33312f; color: #eeeae6; }
+:root[data-theme="dark"] .fc4 { background: #2a2827; color: #eeeae6; }
+:root[data-theme="dark"] .fc5 { background: #45423f; color: #f4f1ed; }
 
 /* Detail */
 .wo-detail { width: min(760px, calc(100vw - 24px)); }
@@ -103,7 +103,7 @@
 .wo-small { max-width: 160px; }
 .wo-pick { display: flex; flex-wrap: wrap; gap: 6px; }
 .wo-chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 400; }
-.wo-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.wo-chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .wo-addchip { display: flex; gap: 8px; }
 .wo-addchip .btn-ghost { padding: 8px 16px; }
 .wo-coverrow { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }

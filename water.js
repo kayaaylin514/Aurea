@@ -59,9 +59,9 @@
     const h = 150, top = 14, fill = Math.max(0, Math.min(1, pct)) * (h - top - 6);
     return `<svg class="w-glass" viewBox="0 0 120 160" aria-hidden="true">
       <defs><clipPath id="w-clip"><path d="M18 ${top} L102 ${top} L92 ${h} L28 ${h} Z"/></clipPath>
-        <linearGradient id="w-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b5476a"/><stop offset="1" style="stop-color:var(--accent)"/></linearGradient></defs>
+        <linearGradient id="w-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent-hi)"/><stop offset="1" style="stop-color:var(--accent)"/></linearGradient></defs>
       <g clip-path="url(#w-clip)"><rect class="w-water" x="0" y="${h - fill}" width="120" height="${fill + 2}" fill="url(#w-grad)"/>
-        ${fill > 4 ? `<path class="w-wave" d="M0 ${h - fill} q15 -5 30 0 t30 0 t30 0 t30 0 v6 h-120 z" fill="#c9617f" opacity=".55"/>` : ""}</g>
+        ${fill > 4 ? `<path class="w-wave" d="M0 ${h - fill} q15 -5 30 0 t30 0 t30 0 t30 0 v6 h-120 z" style="fill:var(--wave, #c9617f)" opacity=".55"/>` : ""}</g>
       <path d="M18 ${top} L102 ${top} L92 ${h} L28 ${h} Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
     </svg>`;
   }

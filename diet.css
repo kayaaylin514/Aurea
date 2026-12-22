@@ -85,7 +85,7 @@
 .d-opt-count { flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 2px 9px; border-radius: 999px; font-variant-numeric: tabular-nums; }
 .d-opt p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
 .d-opt.full { opacity: .62; }
-.d-opt.full .d-opt-count { background: var(--accent); color: #fff; }
+.d-opt.full .d-opt-count { background: var(--accent); color: var(--on-accent); }
 .d-opt.over { border-color: #b3261e; }
 .d-opt.over .d-opt-count { background: #b3261e; color: #fff; }
 /* düzenleme */
@@ -122,12 +122,12 @@
 /* Diyet arşivi */
 .d-modebtns { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
 .d-libbtn { border: 1px solid var(--accent); color: var(--accent); background: var(--surface); border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
-.d-libbtn.on { background: var(--accent); color: #fff; }
+.d-libbtn.on { background: var(--accent); color: var(--on-accent); }
 .d-libtabs, .d-libweeks { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 .d-libchip { border: 1px solid var(--line); background: var(--surface); color: inherit; border-radius: 999px; padding: 7px 14px; font-size: 14px; cursor: pointer; }
 .d-libchip small { opacity: .65; margin-left: 2px; font-variant-numeric: tabular-nums; }
 .d-libchip.sm { padding: 4px 10px; font-size: 12.5px; }
-.d-libchip.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.d-libchip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 .d-libsearch { width: 100%; box-sizing: border-box; border: 1px solid var(--line); background: var(--bg); color: inherit; border-radius: 10px; padding: 9px 12px; font: inherit; font-size: 14px; margin-bottom: 14px; }
 .d-libsearch:focus { outline: none; border-color: var(--accent); }
 .d-libgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; align-items: start; }
@@ -186,7 +186,7 @@
 .pl-detailbtns { display: flex; gap: 8px; flex-wrap: wrap; }
 .pl-minecheck { flex-direction: row !important; align-items: center; gap: 8px !important; }
 .pl-minecheck input { width: 18px; height: 18px; accent-color: var(--accent); }
-.d-libmine { background: var(--accent) !important; color: #fff !important; }
+.d-libmine { background: var(--accent) !important; color: var(--on-accent) !important; }
 .d-libmode { align-self: flex-start; }
 .d-libform [hidden] { display: none !important; }
 .d-libdays span { display: flex; align-items: center; gap: 8px; font-weight: 400; }

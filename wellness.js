@@ -445,10 +445,11 @@
     const base = dark ? [18, 18, 18] : [255, 255, 255];
     return Array.from({ length: 12 }, (_, i) => {
       const k = i / 11;
-      const from = dark ? [142, 46, 74] : [214, 158, 175], to = dark ? [58, 10, 28] : [92, 18, 42];
+      // Karanlık temada bordo yerine soluk beyazdan koyu griye
+      const from = dark ? [226, 222, 217] : [214, 158, 175], to = dark ? [62, 59, 56] : [92, 18, 42];
       const c = from.map((v, j) => Math.round(v + (to[j] - v) * k));
       const tint = c.map((v, j) => Math.round(v + (base[j] - v) * (dark ? 0.8 : 0.86)));
-      return { head: `rgb(${c})`, text: !dark && i < 4 ? "#3a1d26" : "#fff", tint: `rgb(${tint})` };
+      return { head: `rgb(${c})`, text: dark ? (i < 6 ? "#141414" : "#f2f2f2") : (i < 4 ? "#3a1d26" : "#fff"), tint: `rgb(${tint})` };
     });
   };
 
