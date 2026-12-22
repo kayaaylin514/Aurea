@@ -172,7 +172,7 @@
       K.close();
       AureaReader.open({ title: b.title, blob, page: b.page || 1,
         onPage: (n) => { b.page = n; S.save(); },
-        onClose: () => { render(); detail(b); } });
+        onClose: () => { render(); } });
       return;
     }
     const src = readerURL + (b.page ? `#page=${b.page}` : "");
