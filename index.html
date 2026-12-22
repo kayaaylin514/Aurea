@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>Aurea</title>
   <meta name="theme-color" content="#ffffff" />
   <meta name="color-scheme" content="light dark" />
@@ -102,8 +102,8 @@
     <!-- HOME -->
     <section class="view active" id="view-home">
       <header class="hero">
-        <p class="hero-date" id="today"></p>
         <h1 class="brand">Aurea</h1>
+        <p class="hero-date" id="today"></p>
       </header>
 
       <div class="home-layout">
@@ -121,7 +121,6 @@
     <section class="view" id="view-recipes">
       <header class="page-head">
         <div class="page-title">
-          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
           <h2 data-i18n="r.title">Tarifler</h2>
         </div>
         <button class="btn-primary" id="add-recipe" data-i18n="r.new">+ Yeni tarif</button>
@@ -148,7 +147,6 @@
     <section class="view" id="view-diet">
       <header class="page-head">
         <div class="page-title">
-          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
           <h2 data-i18n="d.title">Tabak Fikirleri</h2>
         </div>
       </header>
@@ -158,7 +156,6 @@
     <section class="view" id="view-foodlog">
       <header class="page-head">
         <div class="page-title">
-          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
           <h2 data-i18n="nav.foodlog">Yemek Takibi</h2>
         </div>
       </header>
@@ -169,7 +166,6 @@
     <section class="view" id="view-mealprep">
       <header class="page-head">
         <div class="page-title">
-          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
           <h2 data-i18n="nav.mealplan">Yemek Planlama</h2>
         </div>
       </header>
@@ -184,7 +180,6 @@
     <section class="view" id="view-workout">
       <header class="page-head">
         <div class="page-title">
-          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
           <h2 data-i18n="wo.title">Spor</h2>
         </div>
       </header>
@@ -195,35 +190,24 @@
     <section class="view" id="view-water">
       <header class="page-head">
         <div class="page-title">
-          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
           <h2 data-i18n="water.title">Su</h2>
         </div>
       </header>
       <div id="water-root"></div>
-      <section class="d-card page-notes">
-        <div class="d-head"><h3 data-i18n="pn.title">Notlar</h3><small class="pn-saved" aria-live="polite"></small></div>
-        <textarea class="d-notes" data-page-notes="water" rows="10" data-i18n-ph="pn.ph.water"></textarea>
-      </section>
     </section>
 
     <section class="view" id="view-sleep">
       <header class="page-head">
         <div class="page-title">
-          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
           <h2 data-i18n="nav.sleep">Uyku</h2>
         </div>
       </header>
       <div id="sleep-root"></div>
-      <section class="d-card page-notes">
-        <div class="d-head"><h3 data-i18n="pn.title">Notlar</h3><small class="pn-saved" aria-live="polite"></small></div>
-        <textarea class="d-notes" data-page-notes="sleep" rows="10" data-i18n-ph="pn.ph.sleep"></textarea>
-      </section>
     </section>
 
     <section class="view" id="view-period">
       <header class="page-head">
         <div class="page-title">
-          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
           <h2 data-i18n="nav.period">Regl</h2>
         </div>
       </header>
@@ -233,7 +217,6 @@
     <section class="view" id="view-dietlib">
       <header class="page-head">
         <div class="page-title">
-          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
           <h2 data-i18n="nav.dietlib">Diyet Arşivi</h2>
         </div>
       </header>
@@ -243,7 +226,6 @@
     <section class="view" id="view-finance">
       <header class="page-head">
         <div class="page-title">
-          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
           <h2 data-i18n="fin.title">Giderler</h2>
         </div>
       </header>
@@ -253,7 +235,6 @@
     <section class="view" id="view-wishlist">
       <header class="page-head">
         <div class="page-title">
-          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
           <h2 data-i18n="wl.title">Wishlist</h2>
         </div>
       </header>
@@ -263,7 +244,6 @@
     <section class="view" id="view-fashion">
       <header class="page-head">
         <div class="page-title">
-          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
           <h2 data-i18n="m.title">Moda</h2>
         </div>
       </header>
@@ -277,7 +257,6 @@
     <section class="view" id="view-settings">
       <header class="page-head">
         <div class="page-title">
-          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
           <h2 data-i18n="nav.settings">Ayarlar</h2>
         </div>
       </header>
@@ -286,7 +265,6 @@
     <section class="view" id="view-notes">
       <header class="page-head">
         <div class="page-title">
-          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
           <h2 data-i18n="n.title">Notlar</h2>
         </div>
       </header>
@@ -296,7 +274,6 @@
     <section class="view" id="view-books">
       <header class="page-head">
         <div class="page-title">
-          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
           <h2 data-i18n="bk.title">Kitaplık</h2>
         </div>
       </header>
@@ -306,7 +283,6 @@
     <section class="view" id="view-ideas">
       <header class="page-head">
         <div class="page-title">
-          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
           <h2 data-i18n="ideas.title">Eklenebilecekler</h2>
         </div>
       </header>
@@ -317,7 +293,6 @@
     <section class="view" id="view-habits">
       <header class="page-head">
         <div class="page-title">
-          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
           <h2 data-i18n="habits.title">Alışkanlık Takibi</h2>
         </div>
       </header>
@@ -327,7 +302,6 @@
     <section class="view" id="view-weight">
       <header class="page-head">
         <div class="page-title">
-          <button class="back" data-go="home"><span>‹</span> <b data-i18n="back">Geri</b></button>
           <h2 data-i18n="weight.title">Kilo Takip</h2>
         </div>
       </header>

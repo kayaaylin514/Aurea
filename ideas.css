@@ -30,3 +30,6 @@
 }
 .idea-newsec:hover { border-color: var(--accent); background: var(--accent-soft); }
 @media (max-width: 560px) { .ideas-grid { grid-template-columns: 1fr; } }
+/* iPhone: metin alanı satırın kalan genişliğini doldursun (harf harf alt alta dizilmesin) */
+.idea-card .todo-item { flex-direction: row; gap: 10px; }
+.idea-card .todo-item > .idea-text { flex: 1 1 0; width: 0; min-width: 0; }

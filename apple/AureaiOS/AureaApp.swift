@@ -14,6 +14,13 @@ struct AureaApp: App {
 }
 
 enum AureaSite {
-    static let url = URL(string: "https://kayaaylin514.github.io/Aurea/")!
+    static let url: URL = {
+        #if DEBUG
+        // Yalnızca geliştirme sürümünde: simülatörde yerel test sunucusunu açmak için
+        // xcrun simctl launch <cihaz> io.github.kayaaylin514.aurea -AUREA_URL http://localhost:8765/
+        if let s = UserDefaults.standard.string(forKey: "AUREA_URL"), let u = URL(string: s) { return u }
+        #endif
+        return URL(string: "https://kayaaylin514.github.io/Aurea/")!
+    }()
     static var host: String { url.host! }
 }

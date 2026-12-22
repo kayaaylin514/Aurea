@@ -163,3 +163,4 @@
   filter: blur(6px); transition: filter .15s;
 }
 .w-masked .w-in { pointer-events: none; }
+.w-prefbox { max-width: calc(100vw - 2 * var(--page-x, 18px)); }

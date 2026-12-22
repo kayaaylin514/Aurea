@@ -171,4 +171,6 @@
   setTimeout(remindCheck, 6000);
 
   window.renderSettings = render;
+  // Sayfa doğrudan #settings ile açıldıysa (yenileme) hemen çiz
+  if (location.hash === "#settings") render();
 })();

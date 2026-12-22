@@ -1,5 +1,5 @@
 // ---------- Uyku ----------
-// localStorage "aurea.sleep": { items: [{ id, start: "YYYY-MM-DDTHH:MM", end: "YYYY-MM-DDTHH:MM", q: 0–5, note }] }
+// localStorage "aurea.sleep": { items: [{ id, start: "YYYY-MM-DDTHH:MM", end: "YYYY-MM-DDTHH:MM", q: 0–5, note? }] } — note: eski kayıtlarda kalır, artık gösterilmez
 // Süre yatış ve kalkış tarih-saatinden hesaplanır (gece yarısını aşması sorun değil). Kayıt, kalkılan güne aittir.
 (() => {
   const KEY = "aurea.sleep";
@@ -35,7 +35,7 @@
     const now = new Date();
     const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 7, 0);
     const start = new Date(end); start.setDate(start.getDate() - 1); start.setHours(23, 0);
-    return { start: dt(start), end: dt(end), q: 0, note: "" };
+    return { start: dt(start), end: dt(end), q: 0 };
   }
 
   function render() {
@@ -60,7 +60,6 @@
           <div class="sl-qwrap"><span class="field-label">${t("sl.quality")}</span>
             <div class="sl-q" role="radiogroup" aria-label="${t("sl.quality")}">${[1, 2, 3, 4, 5].map((n) => `<label title="${t("sl.q" + n)}"><input type="radio" name="q" value="${n}" ${f.q === n ? "checked" : ""} /><span>${QE[n]}<small>${t("sl.q" + n)}</small></span></label>`).join("")}</div>
           </div>
-          <label class="sl-note"><span>${t("sl.note")}</span><input name="note" value="${esc(f.note || "")}" placeholder="${t("sl.notePh")}" autocomplete="off" /></label>
           <p class="sl-dur" aria-live="polite"></p>
           <div class="sl-actions">
             ${cur ? `<button type="button" class="btn-ghost" data-cancel>${t("cancel")}</button>` : ""}
@@ -101,7 +100,6 @@
             <div class="sl-when"><b>${dayText(x.end)}</b><span>${time(x.start)} → ${time(x.end)}</span></div>
             <div class="sl-len">${fmtDur(mins(x))}</div>
             <div class="sl-qv" title="${x.q ? t("sl.q" + x.q) : ""}">${x.q ? QE[x.q] : ""}</div>
-            <div class="sl-n">${esc(x.note || "")}</div>
             <div class="sl-tools"><button class="bubble-btn" data-edit="${x.id}" aria-label="${t("edit")}" title="${t("edit")}">✎</button>
               <button class="bubble-btn del" data-del="${x.id}" aria-label="${t("delete")}" title="${t("delete")}">✕</button></div>
           </li>`).join("")}</ul>
@@ -126,7 +124,8 @@
     if (!parse(s) || !parse(en) || !(m > 0)) { msg = t("sl.errOrder"); render(); return; }
     if (m > 24 * 60) { msg = t("sl.errLong"); render(); return; }
     const q = +((fm.querySelector("input[name=q]:checked") || {}).value || 0);
-    const d = { start: s.slice(0, 16), end: en.slice(0, 16), q, note: fm.elements.note.value.trim() };
+    // Not alanı kaldırıldı; eski kayıtlardaki notlar silinmez (düzenlerken de korunur)
+    const d = { start: s.slice(0, 16), end: en.slice(0, 16), q };
     const cur = editing && db.items.find((x) => x.id === editing);
     if (cur) Object.assign(cur, d); else db.items.push({ id: uid(), ...d });
     save(); msg = ""; editing = null;

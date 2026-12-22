@@ -30,7 +30,8 @@
     W.save();
   }
   delete db.shop; S.save();
-  const TABS = ["wardrobe", "outfits", "hair", "makeup", "ideas", "shop", "style"];
+  // Saç / Makyaj sekmeleri kaldırıldı (kayıtları db.looks'ta durur; kombinlere bağlı olanlar kombin içinde görünür)
+  const TABS = ["wardrobe", "outfits", "ideas", "shop", "style"];
   const LOOK_ICON = { hair: "💇‍♀️", makeup: "💄" };
   // Türler (Üst, Alt…): kullanıcı ekleyebilir, adını değiştirebilir, silebilir. Hazır türlerin adı i18n'den gelir.
   const BASE_CATS = ["ust", "alt", "elbise", "body", "set", "dis", "ayakkabi", "canta", "aksesuar", "diger"];
@@ -182,7 +183,7 @@
     }
     root.innerHTML = `
       <div class="k-toolbar">
-        <div class="k-seg">${TABS.map((x) => { const n = { wardrobe: db.items.length, outfits: db.outfits.length, hair: db.looks.filter((l) => l.kind === "hair").length, makeup: db.looks.filter((l) => l.kind === "makeup").length, ideas: db.ideas.length, shop: shopList().length }[x]; return `<button class="${tab === x ? "on" : ""}" data-tab="${x}">${t("m.tab." + x)}${n != null ? ` <span>${n}</span>` : ""}</button>`; }).join("")}</div>
+        <div class="k-seg m-seg">${TABS.map((x) => { const n = { wardrobe: db.items.length, outfits: db.outfits.length, hair: db.looks.filter((l) => l.kind === "hair").length, makeup: db.looks.filter((l) => l.kind === "makeup").length, ideas: db.ideas.length, shop: shopList().length }[x]; return `<button class="${tab === x ? "on" : ""}" data-tab="${x}">${t("m.tab." + x)}${n != null ? ` <span>${n}</span>` : ""}</button>`; }).join("")}</div>
         <span class="k-total">${tab === "shop" ? shopTotal() : ""}</span>
         ${tab === "style" ? "" : `<button class="btn-primary" data-new>＋ ${t({ outfits: "m.newOutfit", hair: "m.newHair", makeup: "m.newMakeup", ideas: "m.newIdea", shop: "m.newShop" }[tab] || "m.newItem")}</button>`}
       </div>
@@ -298,8 +299,8 @@
         <label><span>${t("m.outfitName")}</span><input name="name" value="${esc(o.name || "")}" placeholder="${t("m.outfitPh")}" autocomplete="off" /></label>
         <div><span class="field-label">${t("m.pick")}</span>
           ${groups.length ? groups.map(([c, l]) => `<div class="m-pickgroup"><small>${catName(c)}</small><div class="m-pickrow">${l.map((x) => `<label class="m-pick"><input type="checkbox" name="it" value="${x.id}" ${sel.has(x.id) ? "checked" : ""} /><div>${img(x)}</div><small>${esc(x.name)}</small></label>`).join("")}</div></div>`).join("") : `<p class="w-left">${t("m.needItems")}</p>`}</div>
-        <div><span class="field-label">${t("m.pickLooks")}</span>
-          ${lookGroups.length ? lookGroups.map(([k, l]) => `<div class="m-pickgroup"><small>${LOOK_ICON[k]} ${t("m.tab." + k)}</small><div class="m-pickrow">${l.map((x) => `<label class="m-pick"><input type="checkbox" name="lk" value="${x.id}" ${selL.has(x.id) ? "checked" : ""} /><div>${lookImg(x)}</div><small>${esc(lookName(x))}</small></label>`).join("")}</div></div>`).join("") : `<p class="w-left">${t("m.noLooksYet")}</p>`}</div>
+${lookGroups.length ? `        <div><span class="field-label">${t("m.pickLooks")}</span>
+          ${lookGroups.length ? lookGroups.map(([k, l]) => `<div class="m-pickgroup"><small>${LOOK_ICON[k]} ${t("m.tab." + k)}</small><div class="m-pickrow">${l.map((x) => `<label class="m-pick"><input type="checkbox" name="lk" value="${x.id}" ${selL.has(x.id) ? "checked" : ""} /><div>${lookImg(x)}</div><small>${esc(lookName(x))}</small></label>`).join("")}</div></div>`).join("") : ""}</div>` : ""}
         <div><span class="field-label">${t("m.occasion")}</span>
           <div class="f-chips">${OCC.map((c) => `<label><input type="radio" name="occ" value="${c}" ${c === o.occasion ? "checked" : ""} /><span>${t("m.occ." + c)}</span></label>`).join("")}</div></div>
         <div class="rating-field"><span class="field-label">${t("r.rating")}</span><div class="stars rate m-rate">${starsHTML(rating, true)}</div></div>
@@ -392,7 +393,7 @@
       if (isNew) { it = { id: K.uid(), at: Date.now(), kind: k, ...d }; db.looks.push(it); } else Object.assign(it, d);
       await K.applyPhoto(lkey(it.id), p);
       it.extra = await K.saveExtra(lkey(it.id), ex.get());
-      S.save(); tab = k; render(); lookDetail(it);
+      S.save(); render(); lookDetail(it);
     });
   }
 

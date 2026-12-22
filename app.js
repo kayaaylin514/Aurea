@@ -122,9 +122,21 @@ const VIEWS = ["home", "recipes", "mealprep", "diet", "workout", "habits", "weig
 // Çatı sayfalar: Wellness (Kilo, Su, Spor, Sağlıklı Beslenme) ve Mutfak (Tarifler, Yemek Planlama).
 // Her alt sayfanın üstünde aynı sekme çubuğu durur; menüde sadece çatı sayfa görünür.
 const HUBS = {
-  wellness: { title: "nav.wellness", views: [["weight", "nav.weight"], ["water", "nav.water"], ["workout", "nav.workout"], ["diet", "nav.diet"], ["sleep", "nav.sleep"], ["period", "nav.period"], ["foodlog", "nav.foodlog"], ["dietlib", "nav.dietlib"]] },
+  // Wellness iki grup: üstte takip (Kilo · Su · Spor · Uyku · Regl), altta beslenme (Tabak Fikirleri · Diyet Arşivi · Yemek Takibi)
+  wellness: { title: "nav.wellness", views: [["weight", "nav.weight"], ["water", "nav.water"], ["workout", "nav.workout"], ["sleep", "nav.sleep"], ["period", "nav.period"], ["diet", "nav.diet"], ["dietlib", "nav.dietlib"], ["foodlog", "nav.foodlog"]], groups: [5, 3] },
   kitchen: { title: "nav.kitchen", views: [["recipes", "nav.recipes"], ["mealprep", "nav.mealplan"]] },
 };
+// Wellness sekme simgeleri (menüdeki çizgi simgelerle aynı stil)
+const HUB_ICONS = Object.fromEntries(Object.entries({
+  weight: '<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M8.6 10.2a4.6 4.6 0 0 1 6.8 0"/><path d="m12 9.6 1.4-1.8"/>',
+  water: '<path d="M12 3.8s-5.8 6.4-5.8 10.3a5.8 5.8 0 0 0 11.6 0c0-3.9-5.8-10.3-5.8-10.3z"/><path d="M9.4 14.6a2.7 2.7 0 0 0 2.4 2.5"/>',
+  workout: '<path d="M7 7.5v9M17 7.5v9M4.5 9.8v4.4M19.5 9.8v4.4M7 12h10"/>',
+  sleep: '<path d="M19.2 14.8A7.6 7.6 0 0 1 9.2 4.8a7.6 7.6 0 1 0 10 10z"/>',
+  period: '<circle cx="12" cy="12" r="8"/><path d="M12 8.2s-2.6 2.9-2.6 4.6a2.6 2.6 0 0 0 5.2 0c0-1.7-2.6-4.6-2.6-4.6z"/>',
+  diet: '<circle cx="13.5" cy="12" r="6.5"/><circle cx="13.5" cy="12" r="3.4"/><path d="M4.5 4.5v15M3 4.5v3.6a1.5 1.5 0 0 0 3 0V4.5"/>',
+  dietlib: '<rect x="4" y="4.5" width="16" height="4.5" rx="1.5"/><path d="M5.5 9v10h13V9M10 12.8h4"/>',
+  foodlog: '<rect x="5" y="4.5" width="14" height="16" rx="3"/><path d="M9 4.5V3.3M15 4.5V3.3M8.6 12.6l2.2 2.2 4.4-4.4"/>',
+}).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
 const hubOf = (v) => Object.keys(HUBS).find((k) => HUBS[k].views.some(([x]) => x === v));
 const hubLast = (h) => { let v = ""; try { v = localStorage.getItem("aurea.hub." + h) || ""; } catch {} return HUBS[h].views.some(([x]) => x === v) ? v : HUBS[h].views[0][0]; };
 window.AureaHubs = { HUBS, hubOf };
@@ -138,6 +150,14 @@ Object.entries(HUBS).forEach(([hub, cfg]) => cfg.views.forEach(([v]) => {
   if (!head) return;
   const h2 = head.querySelector("h2");
   if (h2) { h2.dataset.i18n = cfg.title; h2.textContent = t(cfg.title); }
+  if (cfg.groups) {
+    // gruplu sekmeler: her grup ayrı satır, her sekmede simge + ad
+    let i = 0;
+    const rows = cfg.groups.map((n) => cfg.views.slice(i, (i += n)));
+    head.insertAdjacentHTML("afterend", `<div class="hub-groups">${rows.map((row) => `<nav class="hub-tabs hub-tabs-${row.length}" role="tablist">${row.map(([x, k]) =>
+      `<button type="button" role="tab" class="hub-tab ${x === v ? "on" : ""}" aria-selected="${x === v}" data-go="${x}">${HUB_ICONS[x] || ""}<b data-i18n="${k}">${t(k)}</b></button>`).join("")}</nav>`).join("")}</div>`);
+    return;
+  }
   head.insertAdjacentHTML("afterend", `<nav class="hub-tabs" role="tablist">${cfg.views.map(([x, k]) =>
     `<button type="button" role="tab" class="hub-tab ${x === v ? "on" : ""}" aria-selected="${x === v}" data-go="${x}" data-i18n="${k}">${t(k)}</button>`).join("")}</nav>`);
 }));

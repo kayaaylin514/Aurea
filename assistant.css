@@ -24,8 +24,8 @@
 @keyframes ai-blink { 50% { opacity: .35; } }
 
 .ai-panel {
-  position: fixed; z-index: 45; right: clamp(14px, 3vw, 56px); top: 76px;
-  width: min(400px, calc(100vw - 28px)); max-height: min(640px, calc(100dvh - 100px));
+  position: fixed; z-index: 45; right: clamp(14px, 3vw, 56px); top: calc(var(--nav-total) + 10px);
+  width: min(400px, calc(100vw - 28px)); max-height: min(640px, calc(100dvh - var(--nav-total) - 24px));
   display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line);
   border-radius: var(--radius); box-shadow: 0 18px 50px rgba(60, 10, 25, .18); overflow: hidden;
 }
@@ -78,7 +78,7 @@
 @media (max-width: 520px) {
   .top-actions { gap: 7px; }
   .ai-btn { width: 40px; height: 40px; }
-  .ai-panel { left: 10px; right: 10px; width: auto; top: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 90px); }
+  .ai-panel { left: 10px; right: 10px; width: auto; top: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - var(--nav-total) - 20px - env(safe-area-inset-bottom, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) { .ai-btn::after, .ai-mic.on::after, .ai-dots i { animation: none !important; } }
 /* Dinleme modu açık ama tarayıcı ilk dokunuşu bekliyor */

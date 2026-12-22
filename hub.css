@@ -118,3 +118,17 @@
 .r-shopbtn { padding: 6px 12px; font-size: 13px; }
 .d-shopgroup { margin: 10px 0 2px; font-size: 13px; color: var(--accent); font-weight: 700; }
 .d-shopgroup:first-child { margin-top: 0; }
+
+/* ---------- Wellness: iki grup sekme (takip · beslenme), simge + ad, eşit boyda ---------- */
+.hub-groups { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px 12px; margin: -4px 0 20px; }
+.hub-groups .hub-tabs { margin: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 5px; border-radius: 20px; width: auto; }
+.hub-groups .hub-tab { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 16px; border-radius: 15px; min-height: 42px; }
+.hub-tab svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.hub-tab b { font-weight: inherit; }
+@media (max-width: 640px) {
+  /* telefon: gruplar alt alta, tam genişlik; simge üstte, ad altta — taşma ve kesilme yok */
+  .hub-groups { flex-direction: column; flex-wrap: nowrap; gap: 8px; }
+  .hub-groups .hub-tabs { width: 100%; gap: 3px; padding: 4px; border-radius: 18px; }
+  .hub-groups .hub-tab { flex-direction: column; gap: 4px; padding: 8px 4px; min-height: 58px; font-size: 12px; line-height: 1.2; white-space: normal; text-align: center; border-radius: 14px; }
+  .hub-groups .hub-tab svg { width: 21px; height: 21px; }
+}

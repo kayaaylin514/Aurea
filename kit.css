@@ -412,3 +412,14 @@ body:has(.b-ghost) { cursor: grabbing; }
 /* Karanlık tema: üretilen kitap kapakları ve su dalgası gri/beyaz tonlarda */
 :root[data-theme="dark"] .b-gen { background: linear-gradient(160deg, #55514d, #33312f 55%, #1d1c1b); color: #f2efeb; }
 :root[data-theme="dark"] { --wave: #cfcac4; }
+
+/* ---------- Telefon: sekme grupları taşmadan, hizalı ---------- */
+@media (max-width: 640px) {
+  .k-seg { border-radius: 18px; }
+  .k-seg button { min-height: 38px; }
+  /* Moda: 3 + 2 sekme, tam genişlik, adlar ve sayılar ortalı */
+  .k-seg.m-seg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; gap: 3px; }
+  .k-seg.m-seg button { grid-column: span 2; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 8px 6px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 14px; }
+  .k-seg.m-seg button:nth-child(n + 4) { grid-column: span 3; }
+  .k-seg.m-seg button span { margin-left: 0; }
+}

@@ -12,11 +12,18 @@ struct AureaWebView: UIViewRepresentable {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()                 // kayıtlar uygulamada kalıcı saklanır
         config.allowsInlineMediaPlayback = true
+        #if DEBUG
+        // Yalnızca geliştirme: simülatör testlerinde örnek veri / sayfa geçişi için betik (-AUREA_JS "...")
+        if let js = UserDefaults.standard.string(forKey: "AUREA_JS") {
+            config.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        }
+        #endif
         let wv = WKWebView(frame: .zero, configuration: config)
         wv.navigationDelegate = context.coordinator
         wv.uiDelegate = context.coordinator
         wv.allowsBackForwardNavigationGestures = true
         wv.scrollView.contentInsetAdjustmentBehavior = .never // güvenli alanları sayfa kendisi yönetir
+        wv.scrollView.bouncesZoom = false                      // yakınlaştırma / uzaklaştırma yok
         wv.isOpaque = false
         wv.backgroundColor = .systemBackground
         #if DEBUG
@@ -64,6 +71,12 @@ struct AureaWebView: UIViewRepresentable {
         }
         func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
         func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) { download.delegate = self }
+
+        // Yakınlaştırma kapalı: sayfa her yüklendiğinde iki parmak hareketi devre dışı
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            webView.scrollView.pinchGestureRecognizer?.isEnabled = false
+            webView.scrollView.setZoomScale(1, animated: false)
+        }
 
         // İnternet yoksa sade uyarı (service worker önbelleği varsa sayfa zaten açılır)
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {

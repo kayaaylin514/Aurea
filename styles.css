@@ -520,10 +520,36 @@ body { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 520px) { .pet-heart { width: 72px; height: 66px; margin-left: -36px; font-size: 15px; padding-bottom: 10px; } }
 @media (prefers-reduced-motion: reduce) { .pet.show .pet-heart { animation-duration: 2.2s; transform: none; } }
 
-/* Üstteki baloncuklar (köpekler, asistan, menü) kaydırınca da görünür kalsın */
-.topbar { position: sticky; top: env(safe-area-inset-top, 0px); pointer-events: none; }
-.topbar .pet, .topbar .top-actions > * { pointer-events: auto; }
+/* ---------- Sabit üst navigasyon (tüm cihazlar, tüm sayfalar) ----------
+   Köpekler solda, ＋ · asistan · arama · ☰ sağda; kaydırınca yerinde durur, içerik altından geçer.
+   --bub: baloncuk boyu, --nav-total: güvenli alan + şerit yüksekliği (sayfa içeriği bunun altından başlar). */
+:root {
+  --bub: 46px; --nav-gap: 10px; --nav-py: 12px; --page-x: clamp(18px, 3vw, 56px);
+  --nav-h: calc(var(--bub) + 2 * var(--nav-py));
+  --nav-total: calc(env(safe-area-inset-top, 0px) + var(--nav-h));
+}
+@media (max-width: 520px) {
+  /* telefon: sekiz baloncuk ekran genişliğine sığar (taşma ve üst üste binme olmaz) */
+  :root { --bub: clamp(34px, calc((100vw - 2 * var(--page-x) - 7 * 6px - 12px) / 8), 42px); --nav-gap: 6px; --nav-py: 8px; }
+}
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 35; margin: 0; gap: 12px;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--nav-py)) max(var(--page-x), env(safe-area-inset-right, 0px)) var(--nav-py) max(var(--page-x), env(safe-area-inset-left, 0px));
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  -webkit-backdrop-filter: saturate(1.3) blur(18px); backdrop-filter: saturate(1.3) blur(18px);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  pointer-events: auto;
+}
+@media (max-width: 520px) { .topbar { padding-top: calc(env(safe-area-inset-top, 0px) + var(--nav-py)); margin: 0; } }
+.pets, .top-actions { gap: var(--nav-gap); flex: none; }
+.pet-bubble, .topbar .ai-btn, .topbar .search-btn, .topbar .menu-btn { width: var(--bub); height: var(--bub); }
+#app { padding-top: calc(var(--nav-total) + 14px); }
 .menu-panel { position: fixed; }
+.hero { padding: 0 0 20px; }
+.hero-date { margin-top: 4px; }
+/* Sayfa içindeki yapışkan kenar çubukları da şeridin altında dursun */
+.tag-side, .n-side { top: calc(var(--nav-total) + 12px); }
+.n-side { max-height: calc(100vh - var(--nav-total) - 24px); }
 
 /* Asistanın açtığı tarif kartı: panel üstünde kalsın diye modal değil */
 .sheet.float { position: fixed; inset: 0; margin: auto; z-index: 40; height: fit-content; overflow: auto;
@@ -537,3 +563,43 @@ body { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 /* Asistanın malzeme filtresi ("soğansız tarifler") */
 .only-chip { display: flex; align-items: center; gap: 8px; justify-self: start; padding: 6px 8px 6px 14px; border-radius: 999px; background: var(--accent-soft, rgba(128, 0, 32, .08)); color: var(--accent); font-size: 14px; font-weight: 600; }
 .only-chip .tag-x { position: static; }
+
+/* Yakınlaştırma / uzaklaştırma yok (iki parmak ve çift dokunma) */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--nav-total) + 12px); }
+
+/* ---------- iPhone ana sayfa sırası ----------
+   Aurea + tarih → Yaklaşan etkinlikler → Seçili günün kayıtları → Aylık takvim → Alınacaklar → Yapılacaklar (→ sabitlenen notlar).
+   Mac / iPad'in sütunlu yerleşimi değişmez. */
+@media (max-width: 640px) {
+  .home-layout { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+  .home-layout .home-left, .home-layout .cal-side { display: contents; }
+  .home-layout .cal-upcoming { order: 1; }
+  .home-layout .cal-day { order: 2; }
+  .home-layout .cal-main { order: 3; }
+  .home-layout #shop-root { order: 4; }
+  .home-layout #todo-root { order: 5; }
+  .home-layout #home-notes-root { order: 6; }
+  .home-layout > *, .home-layout .cal-card { min-width: 0; }
+}
+
+/* ---------- Alttaki saat, tema ve dil düğmeleri kendi şeritlerinde (tüm cihazlar) ----------
+   İçerik bu şeridin altından geçer; düğmeler yazıların ve kartların üstüne binmez. */
+@media all {
+  body::after {
+    content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 19; pointer-events: none;
+    height: calc(env(safe-area-inset-bottom, 0px) + 66px);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    -webkit-backdrop-filter: saturate(1.3) blur(18px); backdrop-filter: saturate(1.3) blur(18px);
+    border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  }
+  .prefs, .clock { bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); }
+  body { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); }
+}
+
+/* Dokunmatik ekran: küçük düzenle / sil düğmelerinin dokunma alanı büyür (fare ile kullanılan Mac'te değişmez) */
+@media (pointer: coarse) {
+  .todo-del, .todo-edit { width: 36px; height: 36px; opacity: .55; font-size: 13px; }
+  .todo-edit { font-size: 15px; }
+  .tag-x { width: 34px; height: 34px; font-size: 12px; }
+  .menu-item { min-height: 44px; }
+}
