@@ -58,7 +58,7 @@
           <input class="n-hexin" data-hexin value="${db.recent[0] || "#7b1e3a"}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="${t("n.hexCode")}" placeholder="#7b1e3a" />
           <button type="button" class="btn-primary n-hexok" data-hexapply>${t("n.apply")}</button>
         </div>
-        <p class="n-cphint">${t("n.paletteHint")}</p>
+        
       </div>`;
   }
   function fillPop(mode) { const box = root.querySelector(`[data-box="${mode}"]`); if (box) { const h = box.querySelector("[data-hexin]"); const keep = h ? h.value : ""; box.innerHTML = colorPanel(mode); if (keep) { box.querySelector("[data-hexin]").value = keep; const n = normHex(keep); if (n) box.querySelector("[data-hexpick]").value = n; } } }

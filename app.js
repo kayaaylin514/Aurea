@@ -118,13 +118,13 @@ const $ = (s) => document.querySelector(s);
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---------- Navigation ----------
-const VIEWS = ["home", "recipes", "mealprep", "diet", "workout", "habits", "weight", "water", "sleep", "period", "foodlog", "dietlib", "finance", "wishlist", "fashion", "books", "notes", "ideas", "settings"];
+const VIEWS = ["home", "recipes", "diet", "workout", "habits", "weight", "water", "sleep", "period", "foodlog", "finance", "wishlist", "fashion", "books", "notes", "ideas", "settings"];
 // Çatı sayfalar: Wellness (Kilo, Su, Spor, Sağlıklı Beslenme) ve Mutfak (Tarifler, Yemek Planlama).
 // Her alt sayfanın üstünde aynı sekme çubuğu durur; menüde sadece çatı sayfa görünür.
 const HUBS = {
   // Wellness iki grup: üstte takip (Kilo · Su · Spor · Uyku · Regl), altta beslenme (Tabak Fikirleri · Diyet Arşivi · Yemek Takibi)
-  wellness: { title: "nav.wellness", views: [["weight", "nav.weight"], ["water", "nav.water"], ["workout", "nav.workout"], ["sleep", "nav.sleep"], ["period", "nav.period"], ["diet", "nav.diet"], ["dietlib", "nav.dietlib"], ["foodlog", "nav.foodlog"]], groups: [5, 3] },
-  kitchen: { title: "nav.kitchen", views: [["recipes", "nav.recipes"], ["mealprep", "nav.mealplan"]] },
+  wellness: { title: "nav.wellness", views: [["weight", "nav.weight"], ["water", "nav.water"], ["workout", "nav.workout"], ["sleep", "nav.sleep"], ["period", "nav.period"], ["diet", "nav.diet"], ["foodlog", "nav.foodlog"]], groups: [5, 2] },
+  kitchen: { title: "nav.kitchen", views: [["recipes", "nav.recipes"]] },
 };
 // Wellness sekme simgeleri (menüdeki çizgi simgelerle aynı stil)
 const HUB_ICONS = Object.fromEntries(Object.entries({
@@ -134,9 +134,10 @@ const HUB_ICONS = Object.fromEntries(Object.entries({
   sleep: '<path d="M19.2 14.8A7.6 7.6 0 0 1 9.2 4.8a7.6 7.6 0 1 0 10 10z"/>',
   period: '<circle cx="12" cy="12" r="8"/><path d="M12 8.2s-2.6 2.9-2.6 4.6a2.6 2.6 0 0 0 5.2 0c0-1.7-2.6-4.6-2.6-4.6z"/>',
   diet: '<circle cx="13.5" cy="12" r="6.5"/><circle cx="13.5" cy="12" r="3.4"/><path d="M4.5 4.5v15M3 4.5v3.6a1.5 1.5 0 0 0 3 0V4.5"/>',
-  dietlib: '<rect x="4" y="4.5" width="16" height="4.5" rx="1.5"/><path d="M5.5 9v10h13V9M10 12.8h4"/>',
   foodlog: '<rect x="5" y="4.5" width="14" height="16" rx="3"/><path d="M9 4.5V3.3M15 4.5V3.3M8.6 12.6l2.2 2.2 4.4-4.4"/>',
 }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
+// iPhone'da Yemek Takibi simgesi avokado
+const PHONE_ICONS = { foodlog: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c-2.7 0-4.1 2.7-4.7 5.6-.5 2.4-2.6 3.8-2.6 6.6a7.3 7.3 0 0 0 14.6 0c0-2.8-2.1-4.2-2.6-6.6-.6-2.9-2-5.6-4.7-5.6z"/><circle cx="12" cy="15.2" r="3"/></svg>' };
 const hubOf = (v) => Object.keys(HUBS).find((k) => HUBS[k].views.some(([x]) => x === v));
 const hubLast = (h) => { let v = ""; try { v = localStorage.getItem("aurea.hub." + h) || ""; } catch {} return HUBS[h].views.some(([x]) => x === v) ? v : HUBS[h].views[0][0]; };
 window.AureaHubs = { HUBS, hubOf };
@@ -145,6 +146,9 @@ const viewFromHash = () => {
   const h = location.hash.slice(1);
   if (HUBS[h]) return hubLast(h);
   // iPhone: Eklenebilecekler sayfası nota aktarıldıktan sonra yok
+  // kaldırılan sayfalar (veriler duruyor): eski bağlantılar en yakın sayfaya gider
+  if (h === "mealprep") return "recipes";
+  if (h === "dietlib") return "foodlog";
   if (h === "ideas" && isPhone() && document.documentElement.classList.contains("ideas-moved")) return "home";
   return VIEWS.includes(h) ? h : "home"; };
 Object.entries(HUBS).forEach(([hub, cfg]) => cfg.views.forEach(([v]) => {
@@ -156,11 +160,13 @@ Object.entries(HUBS).forEach(([hub, cfg]) => cfg.views.forEach(([v]) => {
   if (cfg.groups) {
     // gruplu sekmeler: her grup ayrı satır, her sekmede simge + ad
     let i = 0;
-    const rows = cfg.groups.map((n) => cfg.views.slice(i, (i += n)));
+    // iPhone: tek satır, yalnızca simgeler (adlar ekranda görünmez ama erişilebilir ad olarak kalır)
+    const rows = isPhone() ? [cfg.views] : cfg.groups.map((n) => cfg.views.slice(i, (i += n)));
     head.insertAdjacentHTML("afterend", `<div class="hub-groups">${rows.map((row) => `<nav class="hub-tabs hub-tabs-${row.length}" role="tablist">${row.map(([x, k]) =>
-      `<button type="button" role="tab" class="hub-tab ${x === v ? "on" : ""}" aria-selected="${x === v}" data-go="${x}">${HUB_ICONS[x] || ""}<b data-i18n="${k}">${t(k)}</b></button>`).join("")}</nav>`).join("")}</div>`);
+      `<button type="button" role="tab" class="hub-tab ${x === v ? "on" : ""}" aria-selected="${x === v}" data-go="${x}">${(isPhone() && PHONE_ICONS[x]) || HUB_ICONS[x] || ""}<b data-i18n="${k}">${t(k)}</b></button>`).join("")}</nav>`).join("")}</div>`);
     return;
   }
+  if (cfg.views.length < 2) return; // tek sekmeli çatıda sekme çubuğu yok
   head.insertAdjacentHTML("afterend", `<nav class="hub-tabs" role="tablist">${cfg.views.map(([x, k]) =>
     `<button type="button" role="tab" class="hub-tab ${x === v ? "on" : ""}" aria-selected="${x === v}" data-go="${x}" data-i18n="${k}">${t(k)}</button>`).join("")}</nav>`);
 }));
@@ -172,10 +178,9 @@ function show(view) {
   const hub = hubOf(view);
   document.querySelectorAll(".menu-item").forEach((t) => t.classList.toggle("active", t.dataset.go === view || t.dataset.go === hub));
   if (hub) try { localStorage.setItem("aurea.hub." + hub, view); } catch {}
-  if (view === "mealprep" && window.renderMealPrep) window.renderMealPrep();
   closeMenu();
   if (view === "habits" || view === "weight") window.renderWellness();
-  if ((view === "foodlog" || view === "dietlib") && window.renderDiet) window.renderDiet();
+  if (view === "foodlog" && window.renderDiet) window.renderDiet();
   if (view === "diet" && window.AureaPlates) window.AureaPlates.render();
   if (view === "water" && window.renderWater) window.renderWater();
   if (view === "sleep" && window.renderSleep) window.renderSleep();
@@ -186,9 +191,42 @@ function show(view) {
   if (view === "settings" && window.renderSettings) window.renderSettings();
   window.scrollTo({ top: 0 });
 }
+// ---------- iPhone klavyesi: her alana uygun klavye, odaklanan alan görünür kalsın ----------
+if (isPhone()) {
+  const tuneInput = (el) => {
+    if (el.dataset.kbd) return;
+    el.dataset.kbd = "1";
+    const ty = el.type, nm = (el.name || el.dataset.f || el.dataset.set || "").toLowerCase();
+    if (!el.inputMode) {
+      if (ty === "number") el.inputMode = el.step && el.step !== "any" && Number(el.step) >= 1 ? "numeric" : "decimal";
+      else if (ty === "text" && /price|amount|budget|goal|fiyat|tutar/.test(nm)) el.inputMode = "decimal";
+      else if (ty === "url") el.inputMode = "url";
+      else if (ty === "email") el.inputMode = "email";
+      else if (ty === "search") el.inputMode = "search";
+    }
+    if (/url|link/.test(nm) || el.inputMode === "url") { el.autocapitalize = "off"; el.spellcheck = false; }
+  };
+  const scanInputs = (n) => { if (n.nodeType !== 1) return; if (n.tagName === "INPUT") tuneInput(n); else n.querySelectorAll("input").forEach(tuneInput); };
+  scanInputs(document.body);
+  new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(scanInputs))).observe(document.body, { childList: true, subtree: true });
+  // Klavye açıldıktan sonra alan klavyenin ya da üst şeridin altında kaldıysa ortaya kaydır
+  const TYPING = "input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]), textarea, select, [contenteditable=true]";
+  document.addEventListener("focusin", (e) => {
+    const el = e.target;
+    if (!el.matches || !el.matches(TYPING)) return;
+    setTimeout(() => {
+      if (document.activeElement !== el) return;
+      const r = el.getBoundingClientRect(), vv = window.visualViewport, h = vv ? vv.height : innerHeight;
+      if (r.bottom > h - 16 || r.top < 70) el.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, 380);
+  });
+}
+
 // ---------- Ana sayfa menüsü (☰): bölümler baloncuk olarak açılır ----------
 const menuBtn = $("#menu-btn");
 const menuPanel = $("#menu-panel");
+// iPhone: tema ve dil düğmeleri sayfada değil, ☰ menüsünün en altında (seçim her yerde geçerli, kalıcı)
+if (isPhone() && menuPanel) { const p = $(".prefs"); if (p) { p.classList.add("menu-prefs"); menuPanel.appendChild(p); } }
 function closeMenu() {
   if (!menuPanel || menuPanel.hidden) return;
   menuPanel.hidden = true;
@@ -303,7 +341,7 @@ function renderTagList() {
   $("#tag-list").classList.toggle("editing", editingTags);
   if (editingTags) {
     const all = orderedTags();
-    $("#tag-list").innerHTML = `<p class="tag-hint">${t("r.editHint")}</p>` + all.map(([tag, n], i) => `<div class="tag-row editing">
+    $("#tag-list").innerHTML = all.map(([tag, n], i) => `<div class="tag-row editing">
           <button class="tag-move" data-move="-1" data-tag-move="${esc(tag)}" aria-label="${esc(t("r.moveUp"))}" ${i === 0 ? "disabled" : ""}>▲</button>
           <button class="tag-move" data-move="1" data-tag-move="${esc(tag)}" aria-label="${esc(t("r.moveDown"))}" ${i === all.length - 1 ? "disabled" : ""}>▼</button>
           <input class="tag-edit" value="${esc(tagLabel(tag))}" data-old="${esc(tag)}" aria-label="${esc(tagLabel(tag))}" />
@@ -820,7 +858,7 @@ window.addEventListener("aurea:lang", () => {
   renderRecipes();
   const v = viewFromHash();
   if (v === "habits" || v === "weight") window.renderWellness();
-  if ((v === "foodlog" || v === "dietlib") && window.renderDiet) window.renderDiet();
+  if (v === "foodlog" && window.renderDiet) window.renderDiet();
   if (v === "diet" && window.AureaPlates) window.AureaPlates.render();
   if (window.renderMealPrep) window.renderMealPrep();
   if (window.renderWater) window.renderWater();

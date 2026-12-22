@@ -183,8 +183,8 @@
             <button class="${editingOpts ? "btn-primary" : "btn-ghost"}" data-opts-edit>${editingOpts ? t("d.optDone") : hasOpts(w) ? t("d.optEdit") : t("d.optStart")}</button>
           </div>
         </div>
-        ${!editingOpts && hasOpts(w) ? `<p class="d-hint">${t("d.optsHint")}</p>` : ""}
-        ${editingOpts ? `<p class="d-hint">${t("d.optsEditHint")}</p>` : ""}
+        
+        
         ${body}
       </section>`;
   }
@@ -225,7 +225,7 @@
         <label>${t("d.libName")}<input name="name" required value="${esc(e.name)}" /></label>
         <label>${t("d.libItems")}<textarea name="items" rows="8">${esc(e.items.join("\n"))}</textarea></label>
         ${e.custom ? `<label class="d-libdays">${t("d.libTimes")}<span><input name="times" type="number" min="1" max="7" step="1" inputmode="numeric" value="${e.times || ""}" placeholder="–" /> ${t("d.libTimesUnit")}</span></label>` : ""}
-        ${e.custom ? "" : `<p class="cal-hint">${t("d.libEditHint")}</p>`}
+        
         <div class="d-libform-actions">
           ${e.custom ? `<button type="button" class="btn-ghost danger" data-delc>${t("delete")}</button>` : e.edited ? `<button type="button" class="btn-ghost" data-reset>${t("d.libReset")}</button>` : "<span></span>"}
           <span><button type="button" class="btn-ghost" data-close>${t("cancel")}</button>
@@ -330,7 +330,7 @@
     return `
       <section class="d-card d-lib">
         <div class="d-head"><h3>${t("d.libTitle")}</h3><button class="btn-primary" data-lib-new>＋ ${t("d.libNew")}</button></div>
-        <p class="d-hint">${t("d.libHint", { week: weekLabel() })}</p>
+        
         <div class="d-libtabs" role="tablist">
           ${MEALS.map((k) => `<button class="d-libchip ${k === libMeal ? "on" : ""}" data-lib-meal="${k}" role="tab" aria-selected="${k === libMeal}">${t("meal." + k)} <small>${libList(k).length}</small></button>`).join("")}
         </div>
@@ -401,7 +401,7 @@
       </div>
       ${`
 
-      ${optionsCard(w, prevWeek)}
+      ${document.documentElement.dataset.device === "phone" ? "" : optionsCard(w, prevWeek)}
 
       <section class="d-card">
         <div class="d-head">
@@ -415,7 +415,7 @@
             const day = (w.days && w.days[i]) || {};
             return `
               <div class="d-day ${isToday ? "today" : ""}">
-                <div class="d-dayhead"><b>${name}${[1, 3, 6].includes(i) ? ` <span class="mp-star" aria-label="${t("mp.star")}" title="${t("mp.star")}">★</span>` : ""}</b><span>${date.toLocaleDateString(I18N.locale(), { day: "numeric", month: "short" })}${isToday ? ` · ${t("d.today")}` : ""}</span></div>
+                <div class="d-dayhead"><b>${name}</b><span>${date.toLocaleDateString(I18N.locale(), { day: "numeric", month: "short" })}${isToday ? ` · ${t("d.today")}` : ""}</span></div>
                 ${MEALS.map((k) => `
                   <div class="d-meal">
                     <span>${t("meal." + k)}</span>

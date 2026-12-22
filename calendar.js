@@ -664,7 +664,7 @@
     <dialog id="cal-tags" class="sheet">
       <form class="cal-form" id="cal-tags-form">
         <h3 data-i18n="cal.tags">${t("cal.tags")}</h3>
-        <p class="cal-hint" data-i18n="cal.tagsHint">${t("cal.tagsHint")}</p>
+        
         <div class="cal-tagrows" id="cal-tagrows"></div>
         <button type="button" class="btn-ghost cal-newtag" id="cal-newtag" data-i18n="cal.newTag">${t("cal.newTag")}</button>
         <div class="cal-actions">

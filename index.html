@@ -74,12 +74,12 @@
       </header>
       <form class="ai-settings" hidden>
         <label class="ai-switch"><input name="listen" type="checkbox" /> <span data-i18n="ai.listen">Dinleme modu</span></label>
-        <p class="ai-hint" data-i18n="ai.listenHint"></p>
+        
         <label class="ai-switch"><input name="barge" type="checkbox" checked /> <span data-i18n="ai.barge">Konuşurken "dur" deyince sussun</span></label>
-        <p class="ai-hint" data-i18n="ai.bargeHint"></p>
+        
         <label><span data-i18n="ai.lang">Asistanın dili</span>
           <select name="lang"><option value="" data-i18n="ai.langAuto">Uygulamanın diliyle aynı</option><option value="tr">Türkçe</option><option value="en">English</option></select></label>
-        <p class="ai-hint" data-i18n="ai.langHint"></p>
+        
         <label><span data-i18n="ai.rate">Konuşma hızı</span><select name="rate">
           <option value="1" data-i18n="ai.rate1">Normal</option><option value="1.1" data-i18n="ai.rate15">Biraz hızlı</option><option value="1.2" data-i18n="ai.rate2">Hızlı</option>
           <option value="1.4" data-i18n="ai.rate3">Daha hızlı</option><option value="1.6" data-i18n="ai.rate4">Çok hızlı</option></select></label>
@@ -87,7 +87,7 @@
           <button type="button" class="ai-try" data-try="tr" data-i18n="ai.try">Dinle</button></div>
         <div class="ai-voice"><label><span data-i18n="ai.voiceEn">İngilizce ses</span><select name="voiceEn"></select></label>
           <button type="button" class="ai-try" data-try="en" data-i18n="ai.try">Dinle</button></div>
-        <p class="ai-hint" data-i18n="ai.voiceHint"></p>
+        
         <p class="ai-hint"><span data-i18n="ai.siriHint"></span> <code class="ai-siri-url"></code></p>
         <button type="submit" class="btn-primary" data-i18n="ai.save">Kaydet</button>
       </form>
@@ -168,20 +168,6 @@
       <div id="diet-root"></div>
     </section>
 
-    <!-- MEAL PREP (Mutfak › Yemek Planlama) -->
-    <section class="view" id="view-mealprep">
-      <header class="page-head">
-        <div class="page-title">
-          <h2 data-i18n="nav.mealplan">Yemek Planlama</h2>
-        </div>
-      </header>
-      <div id="mealprep-root"></div>
-      <section class="d-card page-notes">
-        <div class="d-head"><h3 data-i18n="pn.title">Notlar</h3><small class="pn-saved" aria-live="polite"></small></div>
-        <textarea class="d-notes" data-page-notes="mealprep" rows="10" data-i18n-ph="pn.ph.mealprep"></textarea>
-      </section>
-    </section>
-
     <!-- WORKOUT -->
     <section class="view" id="view-workout">
       <header class="page-head">
@@ -189,7 +175,7 @@
           <h2 data-i18n="wo.title">Spor</h2>
         </div>
       </header>
-      <div id="workout-root"></div>
+      <div id="workout-root" hidden></div>
     </section>
 
     <!-- WELLNESS -->
@@ -218,15 +204,6 @@
         </div>
       </header>
       <div id="period-root"></div>
-    </section>
-
-    <section class="view" id="view-dietlib">
-      <header class="page-head">
-        <div class="page-title">
-          <h2 data-i18n="nav.dietlib">Diyet Arşivi</h2>
-        </div>
-      </header>
-      <div id="dietlib-root"></div>
     </section>
 
     <section class="view" id="view-finance">
@@ -292,7 +269,6 @@
           <h2 data-i18n="ideas.title">Eklenebilecekler</h2>
         </div>
       </header>
-      <p class="soon" data-i18n="ideas.hint">Yazıların üstüne tıklayıp düzenleyebilirsin.</p>
       <div id="ideas-root"></div>
     </section>
 
@@ -384,7 +360,6 @@
   <script src="workout.js"></script>
   <script src="ideas.js"></script>
   <script src="pagenotes.js"></script>
-  <script src="mealprep.js"></script>
   <script src="water.js"></script>
   <script src="sleep.js"></script>
   <script src="period.js"></script>

@@ -54,7 +54,6 @@
           <div class="pr-full"><span class="field-label">${t("pr.sym")} <small>(${t("pr.optional")})</small></span>
             <div class="f-chips">${SYM.map((k) => `<label><input type="checkbox" name="sym" value="${k}" ${(f.sym || []).includes(k) ? "checked" : ""} /><span>${t("pr.sym." + k)}</span></label>`).join("")}</div></div>
           <label class="pr-full"><span>${t("pr.note")}</span><textarea name="note" rows="2" placeholder="${t("pr.notePh")}">${esc(f.note || "")}</textarea></label>
-          <p class="pr-hint pr-full">${t("pr.endHint")}</p>
           ${msg ? `<p class="sl-msg pr-full" role="alert">${esc(msg)}</p>` : ""}
           <div class="pr-actions pr-full">
             ${isNew ? "<span></span>" : `<button type="button" class="btn-ghost danger" data-delrec="${f.id}">${t("delete")}</button>`}
@@ -68,12 +67,8 @@
   function render() {
     const now = new Date(), isNow = month.getFullYear() === now.getFullYear() && month.getMonth() === now.getMonth();
     const list = [...db.items].sort((a, b) => b.start.localeCompare(a.start));
-    root.classList.toggle("pr-masked", !!db.mask);
+    root.classList.remove("pr-masked"); // gizleme kaldırıldı; kayıtlar hep görünür
     root.innerHTML = `
-      <div class="pr-privacy">
-        <button class="btn-ghost" data-mask aria-pressed="${!!db.mask}">${db.mask ? "👁 " + t("pr.show") : "🙈 " + t("pr.hide")}</button>
-        <span class="pr-hint">${t("pr.privacyHint")}</span>
-      </div>
       <div class="pr-body">
         <section class="d-card pr-calcard">
           <div class="d-head"><h3>${t("pr.calendar")}</h3><button class="btn-primary" data-new>＋ ${t("pr.add")}</button></div>
@@ -84,7 +79,6 @@
             ${isNow ? "" : `<button class="btn-ghost d-today" data-month="0">${t("sl.thisMonth")}</button>`}
           </div>
           ${calendar()}
-          <p class="pr-hint">${t("pr.calHint")}</p>
         </section>
         ${form ? formCard() : ""}
         <section class="d-card pr-history">
@@ -101,7 +95,7 @@
               <div class="sl-tools"><button class="bubble-btn" data-edit="${x.id}" aria-label="${t("edit")}" title="${t("edit")}">✎</button>
                 <button class="bubble-btn del" data-del="${x.id}" aria-label="${t("delete")}" title="${t("delete")}">✕</button></div>
             </li>`;
-          }).join("")}</ul><p class="pr-hint">${t("pr.gapHint")}</p>` : `<p class="d-empty">${t("pr.none")}</p>`}
+          }).join("")}</ul>` : `<p class="d-empty">${t("pr.none")}</p>`}
         </section>
       </div>`;
   }

@@ -158,7 +158,7 @@
           <label><span>${t("wa.goal")}</span><input data-set="goal" type="number" inputmode="numeric" min="250" max="8000" step="50" value="${db.goal}" /> <small>ml</small></label>
         </div>
         <h4 class="w-ctitle">${t("wa.containers")}</h4>
-        <p class="w-chint">${t("wa.containersHint")}</p>
+        
         <div class="w-clist">
           ${db.containers.map((c) => `
             <div class="w-crow">

@@ -8,7 +8,10 @@ struct AureaApp: App {
     var body: some Scene {
         WindowGroup {
             AureaWebView(url: AureaSite.url)
-                .ignoresSafeArea()          // çentik/alt çubuk boşlukları sayfanın kendi CSS'inde (env(safe-area-inset-*))
+                // Çentik / alt çubuk boşlukları sayfanın kendi CSS'inde (env(safe-area-inset-*)).
+                // Klavye alanı hariç: klavye açılınca görünüm klavyenin üstüne kadar kısalır, böylece odaklanan alan
+                // (açılır pencerelerdeki alanlar dahil) klavyenin arkasında kalmaz; klavye kapanınca eski boyuna döner.
+                .ignoresSafeArea(.container)
         }
     }
 }

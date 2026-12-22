@@ -263,7 +263,7 @@
           <div class="cal-field"><span>${t("todo.subs")}</span><div class="todo-subedit">${subsHTML()}</div>
             <button type="button" class="btn-ghost cal-addfile" data-subadd>${t("todo.addSub")}</button></div>
           <label class="cal-check"><input name="onCal" type="checkbox" ${i.onCal ? "checked" : ""} /> <span>${t("todo.showOnCal")}</span></label>
-          <p class="cal-hint">${t("todo.onCalHint")}</p>
+          
           <div class="cal-actions">
             <button type="button" class="btn-danger" data-ldel ${isNew ? "hidden" : ""}>${t("delete")}</button><span></span>
             <button type="button" class="btn-ghost" data-lcancel>${t("cancel")}</button>
@@ -399,7 +399,7 @@
         const sh = K.open(`
           <form class="kit-form d-libshop">
             <h3>${esc(title || t("d.libShopTitle"))}</h3>
-            <p class="cal-hint">${sub ? esc(sub) + " — " : ""}${t("d.libShopHint")}</p>
+            ${sub ? `<p class="cal-hint">${esc(sub)}</p>` : ""}
             <div class="d-shoprows">${groups.filter((g) => g.lines.length).map((g) => `
               ${g.label ? `<h4 class="d-shopgroup">${esc(g.label)}</h4>` : ""}
               ${g.lines.map((line) => { const off = typeof line === "object" && line.off; const p = parseLine(typeof line === "object" ? line.text : line); n++; return `

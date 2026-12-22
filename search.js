@@ -32,8 +32,8 @@
     const add = (g, items) => items.length && out.push([g, items]);
 
     // Sayfalar
-    const pages = [["home", "nav.home"], ["wellness", "nav.wellness"], ["kitchen", "nav.kitchen"], ["recipes", "nav.recipes"], ["mealprep", "nav.mealplan"],
-      ["weight", "nav.weight"], ["water", "nav.water"], ["workout", "nav.workout"], ["diet", "nav.diet"], ["sleep", "nav.sleep"], ["period", "nav.period"], ["foodlog", "nav.foodlog"], ["dietlib", "nav.dietlib"], ["habits", "nav.habits"], ["finance", "nav.finance"],
+    const pages = [["home", "nav.home"], ["wellness", "nav.wellness"], ["kitchen", "nav.kitchen"], ["recipes", "nav.recipes"],
+      ["weight", "nav.weight"], ["water", "nav.water"], ["workout", "nav.workout"], ["diet", "nav.diet"], ["sleep", "nav.sleep"], ["period", "nav.period"], ["foodlog", "nav.foodlog"], ["habits", "nav.habits"], ["finance", "nav.finance"],
       ["wishlist", "nav.wishlist"], ["fashion", "nav.fashion"], ["books", "nav.books"], ["notes", "nav.notes"], ["ideas", "nav.ideas"], ["settings", "nav.settings"]];
     add("pages", pages.filter(([v]) => !(v === "ideas" && document.documentElement.dataset.device === "phone")).map(([v, k]) => ({ title: t(k), text: t(k) + " " + v, page: true, go: () => { location.hash = v; } })));
 
@@ -78,9 +78,6 @@
       if (grp) grp[1].push(...items); else add("fashion", items);
     }
 
-    // Spor: antrenman videoları
-    if (G.AureaWorkout) add("workout", G.AureaWorkout.videos().map((v) => ({ title: v.name, sub: [...v.cats, ...v.focus].slice(0, 3).join(", "),
-      text: [v.name, ...v.cats, ...v.focus].join(" "), go: () => G.AureaWorkout.open(v.id) })));
     // Alışkanlıklar (ad listesi; alışkanlık sayfasına gider)
     const wl2 = read("aurea.wellness");
     if (wl2 && wl2.months) {
@@ -94,27 +91,10 @@
       title: x.title || "—", sub: (x.items || "").toString().split("\n").slice(0, 3).join(", "),
       text: [x.title, x.items, x.note].join(" "), go: () => G.AureaPlates.open(x.id) })));
 
-    const dlx = (read("aurea.dietlib") || {}).edits || {};
-    if (G.AureaDietLib) add("diet", G.AureaDietLib.items.map((o) => (dlx[o.id] ? { ...o, ...dlx[o.id] } : o)).map((e) => ({
-      title: e.name, sub: t("meal." + e.meal) + " · " + e.items.slice(0, 3).join(", "),
-      text: [e.name, ...e.items].join(" "),
-      go: () => { G.__dietLib = { meal: e.meal, q: e.name }; if (location.hash !== "#dietlib") location.hash = "dietlib"; else G.renderDiet && G.renderDiet(); } })));
-
     const fin = read("aurea.finance");
     if (fin && Array.isArray(fin.items)) add("finance", fin.items.filter((x) => x.note).map((x) => ({
       title: x.note, sub: x.date + " · " + x.amount + " " + (fin.cur || ""), text: x.note, go: () => { location.hash = "finance"; } })));
 
-    const mp = read("aurea.mealprep");
-    if (mp && mp.weeks) {
-      const items = [];
-      Object.entries(mp.weeks).forEach(([wk, w]) => Object.entries((w && w.plan) || {}).forEach(([day, meals]) => Object.entries(meals || {}).forEach(([meal, txt]) => {
-        if (!txt || !String(txt).trim()) return;
-        const [y, m, d] = wk.split("-").map(Number), date = new Date(y, m - 1, d + +day);
-        items.push({ title: String(txt).split("\n")[0], sub: date.toLocaleDateString(I18N.locale(), { weekday: "long", day: "numeric", month: "long" }) + " · " + t("mp.meal." + meal),
-          text: String(txt), go: () => { location.hash = "mealprep"; setTimeout(() => G.AureaMealPrep && G.AureaMealPrep.show(date), 30); } });
-      })));
-      add("mealprep", items);
-    }
 
     const ideas = read("aurea.ideas");
     // iPhone'da Eklenebilecekler sayfası yok: içeriği "Eklenebilecekler" notunda (Notlar araması bulur)
@@ -150,7 +130,7 @@
 
   function render() {
     const q = inp.value.trim();
-    if (!q) { hits = []; res.innerHTML = `<p class="srch-hint">${t("srch.hint")}</p>`; return; }
+    if (!q) { hits = []; res.innerHTML = ""; return; }
     const groups = search(q);
     hits = groups.flatMap(([, items]) => items);
     cursor = 0;

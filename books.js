@@ -52,7 +52,7 @@
         <label class="btn-primary b-upload">＋ ${t("bk.addPdf")}<input type="file" accept="application/pdf,.pdf" multiple hidden data-upload /></label>
       </div>
       ${db.items.length > 6 ? `<input class="search" type="search" data-search value="${esc(q)}" placeholder="${t("bk.search")}" />` : ""}
-      ${list.length > 1 ? `<p class="b-draghint">${t("bk.dragHint")}</p>` : ""}
+      
       <div class="b-shelf">
         ${list.length ? list.map((b) => `<button class="b-book" data-open="${b.id}">
           <div class="b-cover">${cover(b)}${b.fav ? `<span class="b-favbadge" aria-label="${t("bk.fav")}">♥</span>` : ""}${b.status === "done" ? `<span class="k-badge done">✓</span>` : b.status === "reading" ? `<span class="k-badge">${t("bk.s.reading")}</span>` : ""}</div>

@@ -32,7 +32,7 @@
     el.innerHTML = `
       <section class="d-card pl-card">
         <div class="d-head"><h3>${t("pl.title")}</h3><button class="btn-primary" data-pl-new>＋ ${t("pl.add")}</button></div>
-        <p class="d-hint">${t("pl.hint")}</p>
+        
         <div class="f-chips m-filter pl-filter">
           <button class="${!meal && !favOnly ? "on" : ""}" data-pl-meal="">${t("m.all")} <span>${db.items.length}</span></button>
           ${MEALS.map((m) => `<button class="${meal === m ? "on" : ""}" data-pl-meal="${m}">${t("pl.meal." + m)} <span>${n(m)}</span></button>`).join("")}
@@ -75,7 +75,7 @@
         ${x.items ? `<h4>${t("pl.items")}</h4><ul class="pl-items">${x.items.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
         ${x.links.length ? `<h4>${t("m.links")}</h4><div class="m-idealinks">${x.links.map((l) => `<a class="m-idealink" href="${esc(l.url)}" target="_blank" rel="noopener"><b>${esc(kind(l.url))}</b></a>`).join("")}</div>` : ""}
         ${x.note ? `<h4>${t("m.note")}</h4><p class="notes">${esc(x.note)}</p>` : ""}
-        ${window.AureaDietAdd ? `<h4>${t("pl.toWeek")}</h4><p class="d-hint pl-weekhint">${t("pl.toWeekHint", { week: window.AureaDietAdd.weekLabel() })}</p>
+        ${window.AureaDietAdd ? `<h4>${t("pl.toWeek")}</h4>
           <div class="pl-weekbtns">${["kahvalti", "ara1", "aksam"].map((m) => `<button class="${mealsOf(x).some((k) => DIET_MEAL[k] === m) ? "btn-primary" : "btn-ghost"}" data-toweek="${m}">＋ ${t("meal." + m)}</button>`).join("")}</div>` : ""}
       </div>`, "k-detail");
     sh.querySelector("[data-close]").onclick = K.close;

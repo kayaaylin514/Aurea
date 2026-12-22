@@ -136,7 +136,7 @@
       </div>`;
     } else if (tab === "hair" || tab === "makeup") {
       const list = db.looks.filter((x) => x.kind === tab).sort((a, b) => b.at - a.at);
-      body = `<p class="w-left m-tabhint">${t("m.lookHint." + tab)}</p>
+      body = `
         <div class="cards k-cards m-cards">
           ${list.length ? list.map((x) => { const n = db.outfits.filter((o) => (o.looks || []).includes(x.id)).length; return `<button class="card k-card m-card" data-look="${x.id}">
             <div class="card-art">${lookImg(x)}${K.photoBadge(lkey(x.id), x.extra)}</div>
@@ -145,7 +145,7 @@
         </div>`;
     } else if (tab === "ideas") {
       const list = db.ideas.slice().sort((a, b) => b.at - a.at);
-      body = list.length ? `<p class="w-left m-tabhint">${t("m.ideasHint")}</p><div class="m-board">${list.map((x) => {
+      body = list.length ? `<div class="m-board">${list.map((x) => {
         const im = photoImg(ikey(x.id));
         return `<button class="m-idea" data-idea="${x.id}">
           ${im ? `<div class="m-idea-img">${im}${K.photoBadge(ikey(x.id), x.extra)}</div>` : `<div class="m-idea-img empty"><span>🔗</span></div>`}
@@ -374,7 +374,7 @@ ${lookGroups.length ? `        <div><span class="field-label">${t("m.pickLooks")
         <label><span>${t("m.name")}</span><input name="name" value="${esc(x.name || "")}" placeholder="${t("m.lookNamePh." + k)}" autocomplete="off" /></label>
         <label><span>${t("m.lookProducts")}</span><textarea name="products" rows="3" placeholder="${t("m.lookProductsPh." + k)}">${esc(x.products || "")}</textarea></label>
         ${linkField(x.links, true)}
-        <p class="w-left m-formhint">${t("m.lookLinksHint")}</p>
+        
         <label><span>${t("m.note")}</span><textarea name="note" rows="3" placeholder="${t("m.lookNotePh")}">${esc(x.note || "")}</textarea></label>
         <div class="form-actions"><button type="button" class="btn-ghost" data-cancel>${t("cancel")}</button><button type="submit" class="btn-primary">${t("save")}</button></div>
       </form>`);
@@ -427,7 +427,7 @@ ${lookGroups.length ? `        <div><span class="field-label">${t("m.pickLooks")
         <div class="k-photo-slot"></div><div class="k-extra-slot"></div>
         <label><span>${t("m.ideaTitle")}</span><input name="title" value="${esc(x.title || "")}" placeholder="${t("m.ideaTitlePh")}" autocomplete="off" /></label>
         ${linkField(x.links, true)}
-        <p class="w-left m-formhint">${t("m.ideaLinksHint")}</p>
+        
         <label><span>${t("m.note")}</span><textarea name="note" rows="3" placeholder="${t("m.ideaNotePh")}">${esc(x.note || "")}</textarea></label>
         <div class="form-actions"><button type="button" class="btn-ghost" data-cancel>${t("cancel")}</button><button type="submit" class="btn-primary">${t("save")}</button></div>
       </form>`);

@@ -653,3 +653,90 @@ html[data-device="phone"][data-theme="dark"] {
 html[data-device="phone"][data-theme="dark"] .page-head h2 { color: #e3ded8; }
 html[data-device="phone"][data-theme="dark"] { --accent: #ddd8d2; --accent-hi: #e9e5e0; --accent-deep: #9d978f; }
 html[data-device="phone"][data-theme="dark"] .brand { background-image: linear-gradient(135deg, #ebe7e2, #dcd7d1 50%, #a39d96); }
+
+/* =====================================================================
+   iPhone — düzenleme turu 4 (html[data-device="phone"]); Mac ve iPad etkilenmez
+   ===================================================================== */
+/* Tema ve dil düğmeleri ☰ menüsünün en altında; sayfalarda (ana sayfa dahil) görünmez */
+html[data-device="phone"] .prefs:not(.menu-prefs) { display: none !important; }
+html[data-device="phone"] body.is-home::after { display: none; }
+html[data-device="phone"] body.is-home { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); }
+html[data-device="phone"] .menu-panel .prefs.menu-prefs {
+  display: flex !important; position: static; transform: none; inset: auto;
+  width: 100%; justify-content: center; gap: 10px; margin-top: 4px; padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+html[data-device="phone"] .menu-prefs .theme-toggle { width: 44px; height: 44px; box-shadow: none; }
+html[data-device="phone"] .menu-prefs .lang-switch { box-shadow: none; }
+html[data-device="phone"] .menu-prefs .lang-switch button { min-width: 48px; min-height: 38px; }
+
+/* Klavye: 16px altı yazı iOS'ta sayfayı yakınlaştırır; alanlar 16px, klavye kapanınca düzen bozulmaz */
+html[data-device="phone"] input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),
+html[data-device="phone"] textarea, html[data-device="phone"] select { font-size: 16px !important; }
+
+/* Tarih / saat alanları: iOS'un kendi genişliği yerine kutuya sığar, sola hizalı, dokunmaya uygun */
+html[data-device="phone"] input[type=date], html[data-device="phone"] input[type=time],
+html[data-device="phone"] input[type=datetime-local], html[data-device="phone"] input[type=month] {
+  -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box;
+  width: 100%; min-width: 0; max-width: 100%; min-height: 46px; text-align: left; line-height: 1.3;
+}
+html[data-device="phone"] input::-webkit-date-and-time-value { text-align: left; margin: 0; }
+
+/* Açılır pencereler: ekrandan geniş değil, uzun olanlar kendi içinde dikey kayar, yatay kayma yok */
+html[data-device="phone"] .sheet {
+  width: calc(100vw - 20px); max-width: calc(100vw - 20px);
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px);
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+}
+html[data-device="phone"] .sheet * { min-width: 0; }
+html[data-device="phone"] .sheet img, html[data-device="phone"] .sheet video { max-width: 100%; }
+
+/* Takvim etkinlik formu: tarih tam satır; başlangıç ve bitiş eşit iki sütun; kaydet / vazgeç hep görünür */
+html[data-device="phone"] .cal-form { padding: 20px 16px 0; gap: 12px; }
+html[data-device="phone"] .cal-form h3 { font-size: 26px; }
+html[data-device="phone"] .cal-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+html[data-device="phone"] .cal-row > label { min-width: 0; }
+html[data-device="phone"] .cal-pick { min-height: 38px; padding: 6px 13px 6px 9px; }
+html[data-device="phone"] .cal-check { min-height: 44px; }
+html[data-device="phone"] .cal-actions {
+  position: sticky; bottom: 0; z-index: 2; margin: 4px -16px 0; padding: 12px 16px;
+  background: var(--surface); border-top: 1px solid var(--line);
+}
+html[data-device="phone"] .cal-actions button { min-height: 44px; }
+html[data-device="phone"] #cal-event-form .cal-actions { grid-template-columns: auto 1fr auto auto; }
+
+/* Wellness: yedi sekme tek satırda, yalnızca simge; adı ekranda yok ama erişilebilir ad olarak duruyor */
+html[data-device="phone"] .hub-groups { flex-direction: row; }
+html[data-device="phone"] .hub-groups .hub-tabs { width: 100%; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 4px; border-radius: 18px; }
+html[data-device="phone"] .hub-groups .hub-tab { min-height: 46px; padding: 0; border-radius: 14px; gap: 0; }
+html[data-device="phone"] .hub-groups .hub-tab svg { width: 23px; height: 23px; }
+html[data-device="phone"] .hub-groups .hub-tab b {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+html[data-device="phone"] .hub-groups .hub-tab.on { box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent); }
+
+/* Hafta / gün / ay seçicileri: sayfa kenarlarına hizalı tam genişlik, yükseklik aynı; oklar hep iki uçta */
+html[data-device="phone"] .d-weekbar { display: flex; flex-wrap: nowrap; width: 100%; gap: 8px; }
+html[data-device="phone"] .d-weekbar .d-weeklabel { flex: 1; min-width: 0; }
+html[data-device="phone"] .d-weekbar .d-weeklabel b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-device="phone"] .d-weekbar .d-arrow { flex: none; order: 0; }
+html[data-device="phone"] .d-weekbar .d-weeklabel { order: 1; }
+html[data-device="phone"] .d-weekbar .d-today { order: 2; flex: none; padding: 7px 12px; height: 38px; white-space: nowrap; }
+html[data-device="phone"] .d-weekbar .d-arrow ~ .d-arrow { order: 3; }
+html[data-device="phone"] .w-monthbar { flex-wrap: nowrap; width: 100%; gap: 10px; }
+html[data-device="phone"] .w-monthbar .w-chips { min-width: 0; }
+html[data-device="phone"] .w-monthnav { flex: 1; justify-content: space-between; min-width: 0; }
+html[data-device="phone"] .w-monthnav b { min-width: 0; flex: 1; }
+
+/* Uyku formu: yatış / kalkış yalnızca saat, iki eşit sütun; kalite seçenekleri eşit boyda */
+html[data-device="phone"] .sl-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+html[data-device="phone"] .sl-grid label { min-width: 0; }
+html[data-device="phone"] .sl-grid input[type=time] { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: inherit; font: inherit; }
+html[data-device="phone"] .sl-q label { display: flex; min-width: 0; }
+html[data-device="phone"] .sl-q span { flex: 1; justify-content: center; min-height: 66px; }
+html[data-device="phone"] .sl-dur, html[data-device="phone"] .sl-actions { grid-column: 1 / -1; }
+html[data-device="phone"] .sl-actions button { min-height: 44px; flex: 1; }
+
+/* Spor: sayfa boş (simge ve bağlantı duruyor, kayıtlar saklanıyor) — tüm cihazlar */
+#workout-root { display: none !important; }
+html[data-device="phone"] .w-card { overflow-x: auto; }

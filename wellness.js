@@ -385,7 +385,7 @@
     <dialog id="habit-dialog" class="sheet">
       <form id="habit-form" class="w-form">
         <h3 data-i18n="w.habits">${t("w.habits")}</h3>
-        <p class="w-hint" data-i18n="w.habitsHint">${t("w.habitsHint")}</p>
+        
         <textarea name="list" rows="14"></textarea>
         <div class="form-actions">
           <button type="button" class="btn-ghost" data-cancel data-i18n="cancel">${t("cancel")}</button>

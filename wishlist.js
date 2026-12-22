@@ -51,7 +51,6 @@
       ${editTags ? `<section class="d-card wl-tagpanel">
         <div class="wl-taglist">${db.tags.map((g) => `<div class="wl-tagrow"><input data-tagname="${g.id}" value="${esc(g.name)}" aria-label="${t("wl.tagName")}" /><button class="wl-fashtag ${isFashionTag(g.id) ? "on" : ""}" data-tagfashion="${g.id}" title="${t("wl.fashionTag")}" aria-pressed="${isFashionTag(g.id)}">👗</button><span class="wl-tagn">${all.filter((x) => (x.tags || []).includes(g.id)).length}</span><button class="tag-x" data-tagdel="${g.id}" aria-label="${t("delete")}">✕</button></div>`).join("")}</div>
         <form class="wl-tagadd" data-tagadd><input name="tag" placeholder="${t("wl.newTagPh")}" autocomplete="off" /><button class="btn-primary" type="submit">＋ ${t("wl.addTag")}</button></form>
-        <p class="w-left">${t("wl.tagsHint")}</p>
       </section>` : ""}
       <div class="cards k-cards">
         ${list.length ? list.map((x) => `

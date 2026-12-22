@@ -34,7 +34,7 @@
 
 .w-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
 .w-stack { display: flex; flex-direction: column; gap: 16px; }
-@media (max-width: 760px) { .w-two { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .w-two, .w-two.w-nodaily { grid-template-columns: minmax(0, 1fr); } .w-stack, .w-card { min-width: 0; } }
 
 /* Habit grid */
 .w-scroll { overflow-x: auto; }

@@ -31,6 +31,18 @@
     return `${pad(Math.floor(c / 60))}:${pad(c % 60)}`;
   };
 
+  // iPhone: formda yalnızca saatler; tarih arka planda tutulur. Kalkış, kaydın günü (yeni kayıtta bugün);
+  // yatış saati kalkıştan sonra ya da aynıysa bir önceki gecedir (gece yarısını aşan uyku doğru hesaplanır).
+  const phone = () => document.documentElement.dataset.device === "phone";
+  function syncTimes(fm) {
+    if (!fm || !fm.elements.startT) return;
+    const wd = fm.elements.end.dataset.wday, st = fm.elements.startT.value, et = fm.elements.endT.value;
+    if (!wd || !st || !et) { fm.elements.start.value = ""; fm.elements.end.value = ""; return; }
+    const w = parse(`${wd}T${et}`), b = parse(`${wd}T${st}`);
+    if (b >= w) b.setDate(b.getDate() - 1);
+    fm.elements.start.value = dt(b); fm.elements.end.value = dt(w);
+  }
+
   function defaults() {
     const now = new Date();
     const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 7, 0);
@@ -55,8 +67,12 @@
       <section class="d-card sl-form">
         <div class="d-head"><h3>${t(cur ? "sl.editTitle" : "sl.addTitle")}</h3></div>
         <form class="sl-grid">
+          ${phone() ? `
+          <input type="hidden" name="start" value="${f.start}" /><input type="hidden" name="end" value="${f.end}" data-wday="${f.end.slice(0, 10)}" />
+          <label><span>${t("sl.start")}</span><input type="time" name="startT" required value="${time(f.start)}" /></label>
+          <label><span>${t("sl.end")}</span><input type="time" name="endT" required value="${time(f.end)}" /></label>` : `
           <label><span>${t("sl.start")}</span><input type="datetime-local" name="start" required value="${f.start}" /></label>
-          <label><span>${t("sl.end")}</span><input type="datetime-local" name="end" required value="${f.end}" /></label>
+          <label><span>${t("sl.end")}</span><input type="datetime-local" name="end" required value="${f.end}" /></label>`}
           <div class="sl-qwrap"><span class="field-label">${t("sl.quality")}</span>
             <div class="sl-q" role="radiogroup" aria-label="${t("sl.quality")}">${[1, 2, 3, 4, 5].map((n) => `<label title="${t("sl.q" + n)}"><input type="radio" name="q" value="${n}" ${f.q === n ? "checked" : ""} /><span>${QE[n]}<small>${t("sl.q" + n)}</small></span></label>`).join("")}</div>
           </div>
@@ -116,9 +132,13 @@
     out.classList.toggle("bad", !(m > 0 && m <= 24 * 60));
   }
 
-  root.addEventListener("input", (e) => { if (e.target.name === "start" || e.target.name === "end") showDur(); });
+  root.addEventListener("input", (e) => {
+    if (e.target.name === "startT" || e.target.name === "endT") syncTimes(e.target.form);
+    if (/^(start|end)T?$/.test(e.target.name)) showDur();
+  });
   root.addEventListener("submit", (e) => {
     e.preventDefault();
+    syncTimes(e.target);
     const fm = e.target, s = fm.elements.start.value, en = fm.elements.end.value;
     const m = Math.round((parse(en) - parse(s)) / 60000);
     if (!parse(s) || !parse(en) || !(m > 0)) { msg = t("sl.errOrder"); render(); return; }
