@@ -744,12 +744,15 @@ html[data-device="phone"] .w-card { overflow-x: auto; }
 /* =====================================================================
    iPad dikey (html[data-tablet="portrait"]): iPhone düzeni, iPad genişliğinde
    ===================================================================== */
-/* Ana sayfa tek ekrana sığsın: solda yaklaşanlar + seçili gün, sağda takvim; altta alınacaklar ve yapılacaklar yan yana */
+/* Ana sayfa: telefondaki sıra (yaklaşanlar → gün → takvim → alınacaklar → yapılacaklar), ekranı doldurur, kaydırma yok.
+   Yaklaşanlar ile gün yan yana, takvim tam genişlik, alttaki iki liste yan yana; uzayan liste kendi kutusunda kayar. */
+html[data-tablet="portrait"] body.is-home { height: 100dvh; overflow: hidden; padding-bottom: 0; }
+html[data-tablet="portrait"] #view-home.active { display: flex; flex-direction: column; height: calc(100dvh - var(--nav-total) - 8px); }
 html[data-tablet="portrait"] .home-layout {
-  display: grid; gap: 14px; align-items: start;
+  flex: 1; min-height: 0; display: grid; gap: 12px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas: "up cal" "day cal" "shop todo" "notes notes";
-  grid-template-rows: min-content 1fr auto auto;
+  grid-template-areas: "up day" "cal cal" "shop todo";
+  grid-template-rows: auto auto minmax(0, 1fr);
 }
 html[data-tablet="portrait"] .home-layout .home-left,
 html[data-tablet="portrait"] .home-layout .cal-side,
@@ -760,15 +763,35 @@ html[data-tablet="portrait"] .home-layout .cal-day { grid-area: day; }
 html[data-tablet="portrait"] .home-layout .cal-main { grid-area: cal; }
 html[data-tablet="portrait"] .home-layout #shop-root { grid-area: shop; }
 html[data-tablet="portrait"] .home-layout #todo-root { grid-area: todo; }
-html[data-tablet="portrait"] .home-layout #home-notes-root { grid-area: notes; }
+html[data-tablet="portrait"] .home-layout #home-notes-root { display: none; }
 html[data-tablet="portrait"] .home-layout > *, html[data-tablet="portrait"] .home-layout .cal-card { min-width: 0; margin: 0; }
-html[data-tablet="portrait"] .hero { padding-bottom: 6px; }
+html[data-tablet="portrait"] .home-layout .cal-upcoming, html[data-tablet="portrait"] .home-layout .cal-day { max-height: 250px; overflow-y: auto; }
+html[data-tablet="portrait"] .home-layout #shop-root, html[data-tablet="portrait"] .home-layout #todo-root { min-height: 0; display: flex; flex-direction: column; }
+html[data-tablet="portrait"] .home-layout #shop-root > *, html[data-tablet="portrait"] .home-layout #todo-root > * { flex: 1; min-height: 0; overflow-y: auto; margin: 0; }
+html[data-tablet="portrait"] .hero { padding-top: 0; padding-bottom: 0; margin-bottom: 8px; }
 
 /* Kart listeleri (tarifler, moda, tabak fikirleri…): bir satırda beş kart */
 html[data-tablet="portrait"] .cards { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 html[data-tablet="portrait"] .cards .card-name { font-size: 15px; }
 html[data-tablet="portrait"] .m-board { --mcols: 5; }
 html[data-tablet="portrait"] .pl-board { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-html[data-tablet="portrait"] .home-layout .cal-day { align-self: start; }
 html[data-tablet="portrait"] .cal-cell { min-height: 46px; padding: 4px 2px; }
-html[data-tablet="portrait"] .hero { padding-top: 0; margin-bottom: 8px; }
+html[data-tablet="portrait"] #recipe-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }  /* tarifler: satırda dört */
+/* iPhone · Moda: satırda iki kart */
+html[data-device="phone"]:not([data-tablet]) .m-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+/* iPad dikey ana sayfa: telefondaki gibi kompakt takvim (etkinlikler renkli nokta) — her şey tek ekrana sığsın */
+html[data-tablet="portrait"] #view-home .cal-card { padding: 12px 14px; }
+html[data-tablet="portrait"] #view-home .cal-head { margin-bottom: 6px; }
+html[data-tablet="portrait"] #view-home .cal-grid { gap: 2px; }
+html[data-tablet="portrait"] #view-home .cal-cell { min-height: 34px; align-items: center; padding: 3px 2px; border-color: transparent; }
+html[data-tablet="portrait"] #view-home .cal-evs { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 3px; }
+html[data-tablet="portrait"] #view-home .cal-ev { width: 7px; height: 7px; padding: 0; border-radius: 50%; font-size: 0; }
+html[data-tablet="portrait"] #view-home .cal-more { font-size: 9px; padding: 0; }
+html[data-tablet="portrait"] #view-home .cal-legend { margin-top: 8px; }
+html[data-tablet="portrait"] .home-layout .cal-upcoming, html[data-tablet="portrait"] .home-layout .cal-day { max-height: 210px; }
+html[data-tablet="portrait"] #view-home .hero .brand { margin-bottom: 0; }
+html[data-tablet="portrait"] #view-home .cal-cell { min-height: 30px; padding: 2px; }
+html[data-tablet="portrait"] .home-layout .cal-upcoming, html[data-tablet="portrait"] .home-layout .cal-day { max-height: 180px; }
+html[data-tablet="portrait"] #view-home .hero { margin-bottom: 4px; }
+html[data-tablet="portrait"] #view-home .hero .brand { font-size: 60px; line-height: 1; }
+html[data-tablet="portrait"] .home-layout { gap: 10px; }
