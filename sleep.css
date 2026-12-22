@@ -76,6 +76,13 @@
   .sl-q small { font-size: 10.5px; line-height: 1.2; }
   .sl-list li { grid-template-columns: minmax(0, 1fr) auto 28px auto; gap: 8px; }
 }
+/* iPad dikey (gerçek boyutta çizilir): yukarıdaki dar ekran kuralları burada da geçerli */
+html[data-tablet] {
+  .sl-q { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .sl-q span { min-width: 0; padding: 8px 2px; font-size: 21px; text-align: center; }
+  .sl-q small { font-size: 10.5px; line-height: 1.2; }
+  .sl-list li { grid-template-columns: minmax(0, 1fr) auto 28px auto; gap: 8px; }
+}
 
 /* ---------- Regl: tek sayfa — solda takvim, sağda gelecek ve geçmiş döngüler; kayıt formu açılır kartta ---------- */
 .pr-body { display: grid; gap: 16px; align-items: start; }

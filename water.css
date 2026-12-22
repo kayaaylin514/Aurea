@@ -64,7 +64,9 @@
   .w-quick { grid-template-columns: repeat(2, 1fr); }
 }
 @media (min-width: 700px) {
+html:not([data-tablet]) {
   .w-log { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); column-gap: 24px; }
+}
 }
 
 /* ---------- Geçmiş düzenleme, geri al, kaplar ---------- */

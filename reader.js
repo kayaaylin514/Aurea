@@ -35,7 +35,7 @@
 
     // iPad dikeyde sayfa 640 px genişliğe ölçekli; okurken gerçek çözünürlük kullanılsın, yön değişince sayfa yenilenmesin
     const vp = document.querySelector('meta[name="viewport"]'), vp0 = vp ? vp.getAttribute("content") : "";
-    if (vp && document.documentElement.dataset.tablet) vp.setAttribute("content", "width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover");
+    if (vp && !window.__AUREA_ZOOM && document.documentElement.dataset.tablet) vp.setAttribute("content", "width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover");
     window.__aureaHoldReload = true;
 
     const stage = el.querySelector(".rd-stage"), pgIn = el.querySelector("[data-rpage]"), totEl = el.querySelector("[data-rtotal]");
@@ -54,7 +54,7 @@
       if (pdf) pdf.destroy();
       window.__aureaHoldReload = false;
       if (window.__aureaReloadPending) { location.reload(); return; }
-      if (vp && vp0) vp.setAttribute("content", vp0);
+      if (vp && vp0 && !window.__AUREA_ZOOM) vp.setAttribute("content", vp0);
       if (onClose) onClose();
     }
     const showChrome = () => { el.classList.add("chrome"); clearTimeout(hideT); hideT = setTimeout(() => el.classList.remove("chrome"), 3000); };

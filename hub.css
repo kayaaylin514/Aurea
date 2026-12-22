@@ -133,3 +133,11 @@
   .hub-groups .hub-tab { flex-direction: column; gap: 4px; padding: 8px 4px; min-height: 58px; font-size: 12px; line-height: 1.2; white-space: normal; text-align: center; border-radius: 14px; }
   .hub-groups .hub-tab svg { width: 21px; height: 21px; }
 }
+/* iPad dikey (gerçek boyutta çizilir): yukarıdaki dar ekran kuralları burada da geçerli */
+html[data-tablet] {
+  /* telefon: gruplar alt alta, tam genişlik; simge üstte, ad altta — taşma ve kesilme yok */
+  .hub-groups { flex-direction: column; flex-wrap: nowrap; gap: 8px; }
+  .hub-groups .hub-tabs { width: 100%; gap: 3px; padding: 4px; border-radius: 18px; }
+  .hub-groups .hub-tab { flex-direction: column; gap: 4px; padding: 8px 4px; min-height: 58px; font-size: 12px; line-height: 1.2; white-space: normal; text-align: center; border-radius: 14px; }
+  .hub-groups .hub-tab svg { width: 21px; height: 21px; }
+}

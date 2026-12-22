@@ -1,6 +1,7 @@
 // ---------- Giderler ve birikim ----------
 // Ay ay gelir / gider / kenara atılan para; kategori dağılımı, birikim toplamı ve hedefi.
-// localStorage "aurea.finance": { cur, goal, budget, items: [{ id, date: "YYYY-MM-DD", type: exp|inc|save|use, amount, cat, note }] }
+// localStorage "aurea.finance": { cur, goal, budget, items: [{ id, date: "YYYY-MM-DD", type: exp|inc|save|use, amount, cat, note, sub? }],
+//   subs: [{ id, name, amount, cat, day (1-31), from: "YYYY-MM", skip: ["YYYY-MM"] }] }  ← sabit abonelikler: her ay kendiliğinden gider olarak yazılır
 (() => {
   const K = AureaKit, esc = K.esc;
   const root = document.getElementById("finance-root");
@@ -8,6 +9,7 @@
   const db = S.data;
   // Para birimi euro (ilk sürümde lira kalmışsa bir kez euroya çevrilir)
   if (!db.curSet) { db.cur = "EUR"; db.curSet = true; S.save(); }
+  if (!Array.isArray(db.subs)) db.subs = [];
   const CATS = ["market", "yemek", "fatura", "kira", "ulasim", "giyim", "saglik", "bakim", "eglence", "abonelik", "hediye", "egitim", "ev", "diger"];
   const ICON = { market: "🛒", yemek: "🍽️", fatura: "💡", kira: "🏠", ulasim: "🚌", giyim: "👗", saglik: "💊", bakim: "💄", eglence: "🎬", abonelik: "📺", hediye: "🎁", egitim: "📚", ev: "🛋️", diger: "•" };
   const TYPES = ["exp", "inc", "save", "use"];
@@ -23,6 +25,41 @@
     return s;
   }
   const savedTotal = () => { const s = sums(db.items); return s.save - s.use; };
+
+  // Sabit abonelikler: başladığı aydan bu aya kadar, günü gelen her ay için bir gider kaydı (silinen ay "skip"e yazılır, geri gelmez)
+  function applySubs() {
+    const now = new Date(), nowMk = K.monthKey(now);
+    let changed = false;
+    db.subs.forEach((sb) => {
+      if (!(sb.amount > 0) || !sb.from) return;
+      let [y, m] = sb.from.split("-").map(Number);
+      for (let guard = 0; guard < 240; guard++) {
+        const mk = `${y}-${K.pad(m)}`;
+        if (mk > nowMk) break;
+        const last = new Date(y, m, 0).getDate(), day = Math.min(Math.max(1, sb.day || 1), last);
+        const due = mk < nowMk || now.getDate() >= day;
+        if (due && !(sb.skip || []).includes(mk) && !db.items.some((x) => x.sub === sb.id && x.date.slice(0, 7) === mk)) {
+          db.items.push({ id: K.uid(), date: `${mk}-${K.pad(day)}`, type: "exp", amount: sb.amount, cat: CATS.includes(sb.cat) ? sb.cat : "abonelik", note: sb.name || "", sub: sb.id });
+          changed = true;
+        }
+        if (++m > 12) { m = 1; y++; }
+      }
+    });
+    if (changed) { db.items.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)); S.save(); }
+  }
+  // Kategori pastası (halka grafik): renkler sıraya göre, ortada toplam
+  const PIE = ["#7b1e3a", "#c2577a", "#e8a0b4", "#b5835a", "#6b8f71", "#4a6fa5", "#8e7cc3", "#d9a441", "#5f9ea0", "#a26769", "#9aa5b1", "#cdb4db", "#e07a5f", "#7a7a7a"];
+  function donut(cats, total) {
+    const r = 54, C = 2 * Math.PI * r;
+    let off = 0;
+    const segs = cats.map(([c, v], i) => {
+      const len = (v / total) * C, gap = cats.length > 1 ? Math.min(2, len / 3) : 0;
+      const el = `<circle r="${r}" cx="70" cy="70" fill="none" stroke="${PIE[i % PIE.length]}" stroke-width="22" stroke-dasharray="${Math.max(0, len - gap)} ${C}" stroke-dashoffset="${-off}"><title>${esc(catLabel(c))}: ${m$(v)}</title></circle>`;
+      off += len; return el;
+    }).join("");
+    return `<div class="f-donut"><svg viewBox="0 0 140 140" role="img" aria-label="${t("fin.byCat")}"><g transform="rotate(-90 70 70)">${segs}</g></svg>
+      <div class="f-donutmid"><small>${t("fin.exp")}</small><b>${m$(total)}</b></div></div>`;
+  }
 
   function add(d) {
     const amount = Math.round(K.num(d.amount) * 100) / 100;
@@ -120,6 +157,7 @@
   }
 
   function render() {
+    applySubs();
     if (!root) return;
     if (mode === "year") return renderYear();
     const mk = K.monthKey(month), now = new Date();
@@ -155,8 +193,8 @@
       <div class="f-grid">
         <section class="d-card">
           <div class="d-head"><h3>${t("fin.byCat")}</h3></div>
-          ${cats.length ? `<ul class="f-cats">${cats.map(([c, v]) => `<li><span class="f-ic">${ICON[c] || "•"}</span><div class="f-catrow"><div><b>${esc(catLabel(c))}</b><span>${m$(v)} · ${Math.round((v / s.exp) * 100)}%</span></div>
-            <div class="w-bar"><i style="width:${(v / cats[0][1]) * 100}%"></i></div></div></li>`).join("")}</ul>` : `<p class="w-empty">${t("fin.noExp")}</p>`}
+          ${cats.length ? `<div class="f-pie">${donut(cats, s.exp)}<ul class="f-cats">${cats.map(([c, v], ci) => `<li><span class="f-ic" style="box-shadow:inset 0 0 0 2px ${PIE[ci % PIE.length]}">${ICON[c] || "•"}</span><div class="f-catrow"><div><b>${esc(catLabel(c))}</b><span>${m$(v)} · ${Math.round((v / s.exp) * 100)}%</span></div>
+            <div class="w-bar"><i style="width:${(v / cats[0][1]) * 100}%;background:${PIE[ci % PIE.length]}"></i></div></div></li>`).join("")}</ul></div>` : `<p class="w-empty">${t("fin.noExp")}</p>`}
         </section>
 
         <section class="d-card">
@@ -172,12 +210,20 @@
         </section>
       </div>
 
+      <section class="d-card f-subs">
+        <div class="d-head"><h3>${t("fin.subs")}</h3><button class="btn-ghost" data-subnew>＋ ${t("fin.addSub")}</button></div>
+        ${db.subs.length ? `<p class="w-left">${t("fin.subMonthly", { n: m$(db.subs.reduce((a, x) => a + (x.amount || 0), 0)) })}</p>
+          ${db.subs.map((x) => `<button class="f-item exp" data-subedit="${x.id}"><span class="f-ic">${ICON[x.cat] || "📺"}</span>
+            <span class="f-txt"><b>${esc(x.name || catLabel(x.cat || "abonelik"))}</b><small>${t("fin.subEvery", { d: x.day || 1 })}</small></span>
+            <b class="f-amt">${m$(x.amount)}</b></button>`).join("")}` : `<p class="w-empty">${t("fin.noSubs")}</p>`}
+      </section>
+
       <section class="d-card">
         <div class="d-head"><h3>${t("fin.moves")}</h3></div>
         ${days.length ? days.map((d) => `<div class="f-day"><h5 class="cap">${dateText(d.date)}</h5>
           ${d.items.map((x) => `<button class="f-item ${x.type}" data-edit="${x.id}">
             <span class="f-ic">${x.type === "exp" ? ICON[x.cat] || "•" : x.type === "inc" ? "＋" : x.type === "save" ? "🐷" : "↩"}</span>
-            <span class="f-txt"><b>${esc(x.note || (x.type === "exp" ? catLabel(x.cat) : t("fin.t." + x.type)))}</b>${x.note ? `<small>${x.type === "exp" ? esc(catLabel(x.cat)) : t("fin.t." + x.type)}</small>` : ""}</span>
+            <span class="f-txt"><b>${esc(x.note || (x.type === "exp" ? catLabel(x.cat) : t("fin.t." + x.type)))}</b>${x.note || x.sub ? `<small>${x.type === "exp" ? esc(catLabel(x.cat)) : t("fin.t." + x.type)}${x.sub ? " · ↻ " + t("fin.subAuto") : ""}</small>` : ""}</span>
             <b class="f-amt">${x.type === "exp" || x.type === "save" ? "−" : "+"}${m$(x.amount)}</b></button>`).join("")}</div>`).join("")
           : `<p class="w-empty">${t("fin.empty")}</p>`}
       </section>
@@ -219,7 +265,12 @@
     f.addEventListener("change", (e) => { if (e.target.name === "type") f.querySelector(".f-catpick").hidden = e.target.value !== "exp"; });
     f.querySelector("[data-cancel]").onclick = K.close;
     const del = f.querySelector("[data-del]");
-    if (del) del.onclick = () => K.confirmDel(del, () => { db.items = db.items.filter((y) => y.id !== x.id); S.save(); K.close(); render(); });
+    if (del) del.onclick = () => K.confirmDel(del, () => {
+      // abonelikten gelen kayıt silinirse o ay bir daha eklenmez
+      const sb = x.sub && db.subs.find((y) => y.id === x.sub);
+      if (sb) { sb.skip = sb.skip || []; const mk = x.date.slice(0, 7); if (!sb.skip.includes(mk)) sb.skip.push(mk); }
+      db.items = db.items.filter((y) => y.id !== x.id); S.save(); K.close(); render();
+    });
     f.addEventListener("submit", (e) => {
       e.preventDefault();
       const el = f.elements, amount = K.num(el.amount.value);
@@ -232,6 +283,46 @@
     setTimeout(() => f.elements.amount.focus(), 50);
   }
 
+  function subForm(x) {
+    const isNew = !x;
+    x = x || { name: "", amount: "", cat: "abonelik", day: new Date().getDate() };
+    const sh = K.open(`
+      <form class="kit-form f-form">
+        <h3>${isNew ? t("fin.addSub") : t("fin.editSub")}</h3>
+        <p class="w-left">${t("fin.subHint")}</p>
+        <label><span>${t("fin.subName")}</span><input name="name" value="${esc(x.name || "")}" placeholder="${t("fin.subNamePh")}" autocomplete="off" /></label>
+        <div class="row">
+          <label class="grow"><span>${t("fin.amount")} (${db.cur})</span><input name="amount" inputmode="decimal" required value="${x.amount || ""}" autocomplete="off" /></label>
+          <label><span>${t("fin.subDay")}</span><input name="day" type="number" min="1" max="31" inputmode="numeric" value="${x.day || 1}" required /></label>
+        </div>
+        <div class="f-catpick">
+          <span class="field-label">${t("fin.cat")}</span>
+          <div class="f-chips">${CATS.map((c) => `<label><input type="radio" name="cat" value="${c}" ${c === (x.cat || "abonelik") ? "checked" : ""} /><span>${ICON[c]} ${esc(catLabel(c))}</span></label>`).join("")}</div>
+        </div>
+        <div class="form-actions">
+          ${isNew ? "" : `<button type="button" class="btn-ghost danger" data-del>${t("delete")}</button>`}
+          <span class="grow"></span>
+          <button type="button" class="btn-ghost" data-cancel>${t("cancel")}</button>
+          <button type="submit" class="btn-primary">${t("save")}</button>
+        </div>
+      </form>`);
+    const f = sh.querySelector("form");
+    f.querySelector("[data-cancel]").onclick = K.close;
+    const del = f.querySelector("[data-del]");
+    // abonelik silinir; geçmiş aylarda yazılmış giderler kayıtlarda kalır
+    if (del) del.onclick = () => K.confirmDel(del, () => { db.subs = db.subs.filter((y) => y.id !== x.id); S.save(); K.close(); render(); });
+    f.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const el = f.elements, amount = Math.round(K.num(el.amount.value) * 100) / 100;
+      if (!(amount > 0)) { el.amount.focus(); return; }
+      const d = { name: el.name.value.trim(), amount, day: Math.min(31, Math.max(1, Math.round(+el.day.value || 1))), cat: el.cat.value || "abonelik" };
+      if (isNew) db.subs.push({ id: K.uid(), from: K.monthKey(new Date()), skip: [], ...d });
+      else Object.assign(db.subs.find((y) => y.id === x.id), d);
+      S.save(); K.close(); render();
+    });
+    setTimeout(() => f.elements.name.focus(), 50);
+  }
+
   if (root) {
     root.addEventListener("click", (e) => {
       const b = e.target.closest("button");
@@ -241,6 +332,8 @@
       else if (b.dataset.fyearview != null) { mode = "year"; render(); }
       else if (b.dataset.new != null) form(null);
       else if (b.dataset.edit) form(db.items.find((x) => x.id === b.dataset.edit));
+      else if (b.dataset.subnew != null) subForm(null);
+      else if (b.dataset.subedit) subForm(db.subs.find((x) => x.id === b.dataset.subedit));
     });
     root.addEventListener("change", (e) => {
       const el = e.target.closest("[data-set]");

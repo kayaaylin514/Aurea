@@ -102,7 +102,7 @@
       <form class="kit-form">
         <h3>${isNew ? t("wl.add") : t("wl.edit")}</h3>
         <div class="k-photo-slot"></div><div class="k-extra-slot"></div>
-        <label><span>${t("wl.name")}</span><input name="name" required value="${esc(x.name)}" autocomplete="off" /></label>
+        <label><span>${t("wl.name")}</span><input name="name" value="${esc(x.name)}" autocomplete="off" /></label>
         <div class="row">
           <label class="grow"><span>${t("wl.price")}</span><input name="price" inputmode="decimal" value="${x.price || ""}" autocomplete="off" /></label>
           <label><span>${t("fin.currency")}</span><select name="cur">${K.CURRENCIES.map((c) => `<option ${c === (x.cur || "EUR") ? "selected" : ""}>${c}</option>`).join("")}</select></label>
@@ -147,7 +147,7 @@
       // Moda'da görünme etiketlerden geliyorsa ayrıca saklanmaz; böylece etiketin 👗 ayarı değişince ürün de izler
       const tf = f.elements.toFashion.checked;
       d.inFashion = tf === hasFashionTag(d.tags) ? undefined : tf;
-      if (!d.name) return;
+      // isimsiz de kaydedilebilir (tüm cihazlar)
       let item = x;
       if (isNew) { item = { id: K.uid(), at: Date.now(), bought: false, ...d }; db.items.push(item); }
       else Object.assign(item, d);

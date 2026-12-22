@@ -235,7 +235,7 @@
         <div class="m-formhead"><h3>${isNew ? t("m.newItem") : t("m.editItem")}</h3>
           <label class="m-heart" title="${t("m.favAdd")}"><input type="checkbox" name="fav" ${x.fav ? "checked" : ""} aria-label="${t("m.favAdd")}" /><svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20.3C5.6 15.2 1.5 11.6 1.5 6.9 1.5 3.9 3.9 1.5 6.8 1.5c2.1 0 3.9 1.1 5.2 2.9 1.3-1.8 3.1-2.9 5.2-2.9 2.9 0 5.3 2.4 5.3 5.4 0 4.7-4.1 8.3-10.5 13.4z"/></svg></label></div>
         <div class="k-photo-slot"></div><div class="k-extra-slot"></div>
-        <label><span>${t("m.name")}</span><input name="name" required value="${esc(x.name)}" placeholder="${t("m.namePh")}" autocomplete="off" /></label>
+        <label><span>${t("m.name")}</span><input name="name" value="${esc(x.name)}" placeholder="${t("m.namePh")}" autocomplete="off" /></label>
         <div><span class="field-label">${t("m.catLabel")}</span>
           ${catChips(x.cat)}</div>
         <label><span>${t("m.color")}</span><input name="color" value="${esc(x.color || "")}" placeholder="${t("m.colorPh")}" autocomplete="off" /></label>
@@ -254,7 +254,7 @@
       const el = f.elements;
       const d = { name: el.name.value.trim(), cat: el.cat.value || "diger", color: el.color.value.trim(), seasons: [...f.querySelectorAll("input[name=season]:checked")].map((i) => i.value),
         fav: el.fav.checked, note: el.note.value.trim(), photoPos: ph.get().pos };
-      if (!d.name) return;
+      // isimsiz de kaydedilebilir (tüm cihazlar)
       let it = x;
       if (isNew) { it = { id: K.uid(), at: Date.now(), ...d }; db.items.push(it); } else Object.assign(it, d);
       await K.applyPhoto(pkey(it.id), ph.get());
@@ -508,7 +508,7 @@ ${lookGroups.length ? `        <div><span class="field-label">${t("m.pickLooks")
       <form class="kit-form">
         <h3>${isNew ? t("m.newShop") : t("m.editShop")}</h3>
         <div class="k-photo-slot"></div><div class="k-extra-slot"></div>
-        <label><span>${t("m.shopName")}</span><input name="name" required value="${esc(x.name)}" placeholder="${t("m.shopNamePh")}" autocomplete="off" /></label>
+        <label><span>${t("m.shopName")}</span><input name="name" value="${esc(x.name)}" placeholder="${t("m.shopNamePh")}" autocomplete="off" /></label>
         <div><span class="field-label">${t("m.catLabel")}</span>
           ${catChips(x.cat)}</div>
         <div class="row">
@@ -531,7 +531,7 @@ ${lookGroups.length ? `        <div><span class="field-label">${t("m.pickLooks")
       const el = f.elements, c = f.querySelector("input[name=cat]:checked");
       const d = { name: el.name.value.trim(), cat: c ? c.value : "", price: K.num(el.price.value), cur: el.cur.value, links: readLinks(f).map((l) => l.url), note: el.note.value.trim(), photoPos: ph.get().pos,
         inFashion: true, inWishlist: el.toWish.checked };
-      if (!d.name) return;
+      // isimsiz de kaydedilebilir (tüm cihazlar)
       let it = x;
       if (isNew) { it = { id: K.uid(), at: Date.now(), bought: false, prio: 2, tags: [], ...d }; W.db.items.push(it); } else Object.assign(it, d);
       // Wishlist'te de görünecekse ve etiketi yoksa kategorisine uyan moda etiketini ver (Ayakkabı, Çanta…)

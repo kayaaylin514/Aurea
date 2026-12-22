@@ -928,10 +928,11 @@ loadPhotos().then(renderRecipes);
 
 // ---------- iPhone: ana sayfa dışında aşağı kaydırınca üst şerit gizlenir, yukarı kaydırınca geri gelir ----------
 (() => {
-  if (!isPhone()) return;
+  if (!isTouchApp()) return; // iPad'de yön değişince telefon düzenine geçilebildiği için her seferinde bakılır
   let lastY = window.scrollY, ticking = false;
   const update = () => {
     ticking = false;
+    if (!isPhone()) { document.body.classList.remove("nav-up"); return; }
     const y = Math.max(0, window.scrollY), dy = y - lastY;
     const home = document.body.classList.contains("is-home");
     const menuOpen = !document.getElementById("menu-panel").hidden;

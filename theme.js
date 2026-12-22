@@ -24,6 +24,9 @@
     try { localStorage.setItem(KEY, theme); } catch {}
     apply();
     // Yıllık özetteki ay renkleri temaya göre hesaplandığı için yeniden çizilir.
-    if (location.hash === "#wellness" && window.renderWellness) window.renderWellness();
+    // (Alışkanlık / Kilo ve Giderler hangi sayfada olursa olsun; tema menüden de değişebiliyor)
+    try { if (window.renderWellness) window.renderWellness(); } catch {}
+    try { if (window.renderFinance && document.querySelector("#view-finance.active")) window.renderFinance(); } catch {}
+    window.dispatchEvent(new Event("aurea:theme"));
   });
 })();

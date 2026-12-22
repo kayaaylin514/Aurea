@@ -375,8 +375,9 @@
   let inkOn = false, inkTool = "p", penSeen = false, popOpen = false;
   let inkUndo = [], inkRedo = [];
   // Araçlar: dolma kalem, keçeli kalem, kurşun kalem, fosforlu kalem, silgi
-  const TOOLS = ["p", "m", "k", "h", "e"];
-  const TOOL_LBL = { p: "n.pen", m: "n.marker", k: "n.pencil", h: "n.highlighter", e: "n.eraser" };
+  // "s": seçim kalemi — dikdörtgen içine alınan el yazısı taşınır / büyütülüp küçültülür
+  const TOOLS = ["p", "m", "k", "h", "e", "s"];
+  const TOOL_LBL = { p: "n.pen", m: "n.marker", k: "n.pencil", h: "n.highlighter", e: "n.eraser", s: "n.select" };
   const INK_COLORS = ["auto", "#7b1e3a", "#2f5a8a", "#2f6b4f", "#b4631c", "#c00000", "#6b3fa0", "#857479"];
   const HL_COLORS = ["#ffd84d", "#f4a6bf", "#9fe0b0", "#a9cdf5", "#ffb37a"];
   const PEN_SIZES = { p: [1.6, 2.6, 4.2], m: [3, 5, 8], k: [1.4, 2.2, 3.4], h: [1, 2, 3] };
@@ -400,21 +401,24 @@
   }
   const PENCIL_ICON = `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M16.9 3.6a2.2 2.2 0 0 1 3.1 0l.4.4a2.2 2.2 0 0 1 0 3.1L9.6 17.9 4.8 19.6a.6.6 0 0 1-.8-.8l1.7-4.8z"/></svg>`;
   // Kalem: araç çubuğunda geri al / yinele oklarının yanında. Basınca yanında aynı boyda küçük bir menü açılır.
-  const toolIcon = (tl) => toolSVG(tl).replace('viewBox="0 0 36 72" width="48" height="96"', 'viewBox="4 0 28 46" width="16" height="26"');
+  const SEL_ICON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 2.4" aria-hidden="true"><rect x="3.5" y="5" width="13" height="11" rx="1.5"/><path d="M14 13.5l6.5 2.6-2.8 1.1-1.1 2.8z" fill="currentColor" stroke-dasharray="none" stroke-linejoin="round"/></svg>`;
+  const KB_ICON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 9.5h.01M9.3 9.5h.01M12.6 9.5h.01M15.9 9.5h.01M18 9.5h.01M6 12.3h.01M9.3 12.3h.01M12.6 12.3h.01M15.9 12.3h.01M18 12.3h.01M8 15h8" stroke-width="2"/></svg>`;
+  const toolIcon = (tl) => tl === "s" ? SEL_ICON : toolSVG(tl).replace('viewBox="0 0 36 72" width="48" height="96"', 'viewBox="4 0 28 46" width="16" height="26"');
   function pencilHTML() {
     if (!isTab()) return "";
     const tl = inkTool, col = toolC[tl], sizes = PEN_SIZES[tl];
     return `<span class="n-pen ${inkOn ? "on" : ""}">
       <span class="n-sep"></span>
+      <button type="button" class="n-tb n-kbmode ${inkOn ? "" : "on"}" data-kbmode aria-pressed="${!inkOn}" title="${t("n.kbMode")}" aria-label="${t("n.kbMode")}">${KB_ICON}</button>
       <button type="button" class="n-tb n-pmode ${inkOn ? "on" : ""}" data-inkmode aria-pressed="${inkOn}" title="${t(inkOn ? "n.inkDone" : "n.ink")}" aria-label="${t(inkOn ? "n.inkDone" : "n.ink")}">${PENCIL_ICON}</button>
       ${inkOn ? `<span class="n-penmenu" role="toolbar" aria-label="${t("n.ink")}">
         ${TOOLS.map((x) => `<button type="button" class="n-tb n-ptool ${x === tl ? "on" : ""}" data-inktool="${x}" title="${t(TOOL_LBL[x])}" aria-label="${t(TOOL_LBL[x])}" aria-pressed="${x === tl}">${toolIcon(x)}</button>`).join("")}
-        <span class="n-pop n-pcolwrap"><button type="button" class="n-tb n-pcol" data-inkpop title="${t("n.color")}" aria-label="${t("n.color")}" aria-expanded="${popOpen}"><i style="background:${tl === "e" ? "conic-gradient(#c00000,#ffc000,#00b050,#0070c0,#7030a0,#c00000)" : cssCol(col)}"></i></button>
+        ${tl === "s" ? "" : `<span class="n-pop n-pcolwrap"><button type="button" class="n-tb n-pcol" data-inkpop title="${t("n.color")}" aria-label="${t("n.color")}" aria-expanded="${popOpen}"><i style="background:${tl === "e" ? "conic-gradient(#c00000,#ffc000,#00b050,#0070c0,#7030a0,#c00000)" : cssCol(col)}"></i></button>
         ${popOpen ? `<span class="n-ppop" role="dialog" aria-label="${t("n.color")}">
           ${tl === "e" ? "" : `<span class="n-ppgrid">${colorsFor(tl).map((c) => `<button type="button" class="n-inksw ${c === col ? "on" : ""}" data-inkcolor="${c}" style="background:${cssCol(c)}" title="${c === "auto" ? t("n.autoColor") : c}" aria-label="${c === "auto" ? t("n.autoColor") : c}"></button>`).join("")}</span>
           <span class="n-ppgrid">${sizes.map((w, i) => `<button type="button" class="n-inkw ${i === toolS[tl] ? "on" : ""}" data-inksize="${i}" title="${t("n.inkWidth")} ${i + 1}" aria-label="${t("n.inkWidth")} ${i + 1}"><i style="width:${5 + i * 4}px;height:${5 + i * 4}px;background:${cssCol(col)}"></i></button>`).join("")}</span>`}
           <button type="button" class="n-pclear" data-inkclear>🗑 ${t("n.inkClear")}</button>
-        </span>` : ""}</span>
+        </span>` : ""}</span>`}
       </span>` : ""}
     </span>`;
   }
@@ -476,7 +480,7 @@
     // Kalem varken parmak çizmesin (avuç içi); sayfayı kaydırsın
     const accept = (e) => { if (e.pointerType === "pen") { penSeen = true; return true; } if (e.pointerType === "touch") return !penSeen; return e.button === 0; };
     live.addEventListener("touchstart", (e) => { const tt = e.touches[0] && e.touches[0].touchType; if (inkOn && (tt === "stylus" || !penSeen)) e.preventDefault(); }, { passive: false });
-    live.addEventListener("touchmove", (e) => { if (drawing || erasing) e.preventDefault(); }, { passive: false });
+    live.addEventListener("touchmove", (e) => { if (drawing || erasing || selAct) e.preventDefault(); }, { passive: false });
     const pr = (e) => Math.round((e.pressure > 0 ? Math.min(1, e.pressure) : 0.5) * 100) / 100;
     const evs = (e) => { const l = e.getCoalescedEvents ? e.getCoalescedEvents() : null; return l && l.length ? l : [e]; };
     function eraseAt(x, y) {
@@ -489,16 +493,75 @@
         }
       }
     }
+    // ---- seçim kalemi ----
+    let sel = null, selAct = null; // sel: { list: [stroke], box: {x,y,w,h} }; selAct: { kind: rect|move|size, … }
+    const HANDLE = 22;
+    const bboxOf = (list) => {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      list.forEach((s) => { const h = LW(s) / 2 + 2; for (let i = 0; i < s.p.length; i += 2) { x0 = Math.min(x0, s.p[i] - h); x1 = Math.max(x1, s.p[i] + h); y0 = Math.min(y0, s.p[i + 1] - h); y1 = Math.max(y1, s.p[i + 1] + h); } });
+      return { x: x0 - 6, y: y0 - 6, w: x1 - x0 + 12, h: y1 - y0 + 12 };
+    };
+    const accent = () => getComputedStyle(wrap).getPropertyValue("--accent").trim() || "#7b1e3a";
+    function drawSel(rect) {
+      const x = ctxOf(live); x.clearRect(0, 0, W, H);
+      const b = rect || (sel && sel.box); if (!b) return;
+      x.save(); x.strokeStyle = accent(); x.lineWidth = 1.5; x.setLineDash([6, 4]);
+      x.fillStyle = "rgba(123,30,58,.06)"; x.fillRect(b.x, b.y, b.w, b.h); x.strokeRect(b.x, b.y, b.w, b.h);
+      if (!rect) { x.setLineDash([]); x.fillStyle = accent(); x.beginPath(); x.arc(b.x + b.w, b.y + b.h, 9, 0, 7); x.fill(); x.strokeStyle = "#fff"; x.lineWidth = 2; x.stroke(); }
+      x.restore();
+    }
+    const clearSel = () => { sel = null; selAct = null; ctxOf(live).clearRect(0, 0, W, H); };
+    wrap._clearSel = clearSel;
+    function selDown(x, y) {
+      if (sel) {
+        const b = sel.box, hx = b.x + b.w, hy = b.y + b.h;
+        const snap = sel.list.map((s) => [s, s.p.slice(), s.w]);
+        if ((x - hx) ** 2 + (y - hy) ** 2 <= HANDLE * HANDLE) { selAct = { kind: "size", x, y, box: { ...b }, snap }; return; }
+        if (x >= b.x && x <= hx && y >= b.y && y <= hy) { selAct = { kind: "move", x, y, box: { ...b }, snap }; return; }
+      }
+      sel = null; selAct = { kind: "rect", x, y, r: { x, y, w: 0, h: 0 } }; drawSel(selAct.r);
+    }
+    function selMove(x, y) {
+      const a = selAct; if (!a) return;
+      if (a.kind === "rect") { a.r = { x: Math.min(a.x, x), y: Math.min(a.y, y), w: Math.abs(x - a.x), h: Math.abs(y - a.y) }; drawSel(a.r); return; }
+      if (a.kind === "move") {
+        const dx = x - a.x, dy = y - a.y;
+        a.snap.forEach(([s, p]) => { s.p = p.map((v, i) => Math.round((v + (i % 2 ? dy : dx)) * 10) / 10); });
+        sel.box = { ...a.box, x: a.box.x + dx, y: a.box.y + dy };
+      } else {
+        // sol üst köşe sabit; köşeden sürükleyerek orantılı büyüt / küçült
+        const b = a.box, k = Math.max(0.15, Math.min(8, Math.max((x - b.x) / b.w, (y - b.y) / b.h)));
+        a.snap.forEach(([s, p, w]) => { s.p = p.map((v, i) => Math.round(((i % 2 ? b.y : b.x) + (v - (i % 2 ? b.y : b.x)) * k) * 10) / 10); s.w = Math.round(w * k * 100) / 100; });
+        sel.box = { x: b.x, y: b.y, w: b.w * k, h: b.h * k };
+      }
+      redraw(); drawSel();
+    }
+    function selUp() {
+      const a = selAct; selAct = null; if (!a) return;
+      if (a.kind === "rect") {
+        const r = a.r;
+        const list = r.w > 4 && r.h > 4 ? strokes().filter((s) => { for (let i = 0; i < s.p.length; i += 2) if (s.p[i] >= r.x && s.p[i] <= r.x + r.w && s.p[i + 1] >= r.y && s.p[i + 1] <= r.y + r.h) return true; return false; }) : [];
+        if (list.length) { sel = { list, box: bboxOf(list) }; drawSel(); } else clearSel();
+        return;
+      }
+      const xf = a.snap.map(([s, p, w]) => [s, p, w, s.p.slice(), s.w]);
+      if (xf.some(([s, p]) => p[0] !== s.p[0] || p[1] !== s.p[1] || p.length !== s.p.length) || xf.some(([s, , w]) => w !== s.w)) { inkUndo.push({ xf }); inkRedo = []; inkChanged(); }
+      sel.box = bboxOf(sel.list); drawSel();
+    }
+
     live.addEventListener("pointerdown", (e) => {
       if (!inkOn || !accept(e)) return;
       e.preventDefault(); try { live.setPointerCapture(e.pointerId); } catch {}
       const [x, y] = pos(e);
+      if (inkTool === "s") { selDown(x, y); return; }
+      if (sel) clearSel();
       if (inkTool === "e") { erasing = []; eraseAt(x, y); redraw(); return; }
       const tl = inkTool, c = colorsFor(tl).includes(toolC[tl]) ? toolC[tl] : colorsFor(tl)[0];
       drawing = { c, w: PEN_SIZES[tl][toolS[tl]] || PEN_SIZES[tl][1], t: tl, p: [x, y], id: e.pointerId, f: e.pointerType === "pen" && (tl === "p" || tl === "k") ? [pr(e)] : null };
       if (popOpen) { popOpen = false; inkUI(); }
     });
     live.addEventListener("pointermove", (e) => {
+      if (selAct) { e.preventDefault(); selMove(...pos(e)); return; }
       if (erasing) { evs(e).forEach((ev) => eraseAt(...pos(ev))); redraw(); return; }
       if (!drawing || e.pointerId !== drawing.id) return;
       e.preventDefault();
@@ -513,6 +576,7 @@
       if (ly > H - 90 && Date.now() - lastBar > 300) { lastBar = Date.now(); const b = body(); b._minH0 = H + 400; b.style.minHeight = H + 400 + "px"; fit(); }
     });
     const end = () => {
+      if (selAct) { selUp(); return; }
       if (erasing) { if (erasing.length) { inkUndo.push({ erase: erasing }); inkRedo = []; inkChanged(); } erasing = null; return; }
       if (!drawing) return;
       const s = { c: drawing.c, w: drawing.w, t: drawing.t, p: drawing.p };
@@ -528,16 +592,18 @@
       if (op.add) { const i = strokes().lastIndexOf(op.add); if (i >= 0) strokes().splice(i, 1); }
       else if (op.erase) op.erase.slice().reverse().forEach(([i, s]) => strokes().splice(Math.min(i, strokes().length), 0, s));
       else if (op.clear) cur.ink = op.clear.slice();
-      inkRedo.push(op); redraw(); inkChanged();
+      else if (op.xf) op.xf.forEach(([s, p, w]) => { s.p = p.slice(); s.w = w; });
+      clearSel(); inkRedo.push(op); redraw(); inkChanged();
     };
     wrap._redo = () => {
       const op = inkRedo.pop(); if (!op) return;
       if (op.add) strokes().push(op.add);
       else if (op.erase) op.erase.forEach(([, s]) => { const i = strokes().indexOf(s); if (i >= 0) strokes().splice(i, 1); });
       else if (op.clear) cur.ink = [];
-      inkUndo.push(op); redraw(); inkChanged();
+      else if (op.xf) op.xf.forEach(([s, , , p, w]) => { s.p = p.slice(); s.w = w; });
+      clearSel(); inkUndo.push(op); redraw(); inkChanged();
     };
-    wrap._clear = () => { if (!strokes().length) return; inkUndo.push({ clear: strokes().slice() }); inkRedo = []; cur.ink = []; body()._minH0 = 0; redraw(); inkChanged(); };
+    wrap._clear = () => { clearSel(); if (!strokes().length) return; inkUndo.push({ clear: strokes().slice() }); inkRedo = []; cur.ink = []; body()._minH0 = 0; redraw(); inkChanged(); };
   }
   // Kalem modunda yazı alanları kilitlenir: iOS (Scribble) el yazısını yakındaki bir yazı kutusuna metin olarak çevirmesin;
   // "Başlık" / "Yazmaya başla" gibi yer tutucu yazılar da görünmesin
@@ -554,6 +620,7 @@
     const wrap = root.querySelector(".n-inkwrap"), bar = root.querySelector(".n-pen");
     if (!wrap || !bar) return;
     wrap.classList.toggle("inking", inkOn);
+    if (wrap._clearSel && (!inkOn || inkTool !== "s")) wrap._clearSel();
     const tmp = document.createElement("div"); tmp.innerHTML = pencilHTML(); bar.replaceWith(tmp.firstElementChild);
     if (inkOn && document.activeElement && document.activeElement.blur) document.activeElement.blur();
     inkLock();
@@ -611,6 +678,12 @@
     });
     else if (x.dataset.ndel != null) K.confirmDel(x, () => { db.notes = db.notes.filter((n) => n.id !== cur.id); cur = null; S.save(); render(); renderHome(); });
     else if (x.dataset.inkmode != null) { inkOn = !inkOn; popOpen = false; inkUI(); }
+    else if (x.dataset.kbmode != null) {
+      // Klavye modu: kalem kapanır, yazı alanına odaklanılır (klavye açılır), imleç sona gider
+      inkOn = false; popOpen = false; inkUI();
+      const b = body();
+      if (b) { b.focus(); try { const r = document.createRange(); r.selectNodeContents(b); r.collapse(false); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); } catch {} }
+    }
     else if (x.dataset.inktool) { if (inkTool === x.dataset.inktool) popOpen = !popOpen; else { inkTool = x.dataset.inktool; popOpen = false; } inkPref(); inkUI(); }
     else if (x.dataset.inkpop != null) { popOpen = !popOpen; inkUI(); }
     else if (x.dataset.inkcolor) { toolC[inkTool] = x.dataset.inkcolor; inkPref(); inkUI(); }

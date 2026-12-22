@@ -3,6 +3,26 @@
 import SwiftUI
 import WebKit
 
+// iPad: yön değişince sayfaya bildirilir (dikeyde telefon düzeni, yatayda tablet düzeni). Sayfa yenilenmez:
+// eskiden yenileniyordu (açık not / tarif kapanıyor, geçiş takılıyordu); artık canlı geçiş.
+final class AureaWKWebView: WKWebView {
+    private var portrait: Bool?
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        syncOrientation(force: false)
+    }
+    func syncOrientation(force: Bool) {
+        guard UIDevice.current.userInterfaceIdiom == .pad, let win = window else { return }
+        let size = win.bounds.size                 // klavye açılınca küçülmez
+        guard size.width > 0 else { return }
+        let p = size.height > size.width
+        if force || p != portrait {
+            portrait = p
+            evaluateJavaScript("window.__aureaOrient && window.__aureaOrient(\(p))", completionHandler: nil)
+        }
+    }
+}
+
 struct AureaWebView: UIViewRepresentable {
     let url: URL
 
@@ -14,7 +34,8 @@ struct AureaWebView: UIViewRepresentable {
         config.allowsInlineMediaPlayback = true
         // Sayfaya cihazı bildir: iPhone'a özel düzen yalnızca "phone"da, iPad "tablet" (Mac uygulaması hiçbirini göndermez)
         let device = UIDevice.current.userInterfaceIdiom == .pad ? "tablet" : "phone"
-        config.userContentController.addUserScript(WKUserScript(source: "window.__AUREA_DEVICE = \"\(device)\";",
+        // __AUREA_ZOOM: yön değişimini uygulama bildirir (window.__aureaOrient); sayfa yön değişince yeniden yüklenmez
+        config.userContentController.addUserScript(WKUserScript(source: "window.__AUREA_DEVICE = \"\(device)\"; window.__AUREA_ZOOM = true;",
                                                                 injectionTime: .atDocumentStart, forMainFrameOnly: true))
         // Apple Watch köprüsü: web uygulaması bugünün özetini buradan saate gönderir
         config.userContentController.add(WatchBridge.shared, name: "aureaWatch")
@@ -24,7 +45,7 @@ struct AureaWebView: UIViewRepresentable {
             config.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         }
         #endif
-        let wv = WKWebView(frame: .zero, configuration: config)
+        let wv = AureaWKWebView(frame: .zero, configuration: config)
         wv.navigationDelegate = context.coordinator
         wv.uiDelegate = context.coordinator
         wv.allowsBackForwardNavigationGestures = true
@@ -83,6 +104,7 @@ struct AureaWebView: UIViewRepresentable {
         // Yakınlaştırma kapalı: sayfa her yüklendiğinde iki parmak hareketi devre dışı
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             WatchBridge.shared.pageLoaded()
+            (webView as? AureaWKWebView)?.syncOrientation(force: true)
             webView.scrollView.pinchGestureRecognizer?.isEnabled = false
             // iPad dikeyde sayfa telefon genişliğinde çizilip ekrana büyütülür; o ölçek korunur
             if UIDevice.current.userInterfaceIdiom != .pad { webView.scrollView.setZoomScale(1, animated: false) }

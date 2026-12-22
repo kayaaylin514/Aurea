@@ -180,3 +180,7 @@
 .n-edhead .n-titlein { flex: 1; min-width: 0; padding: 4px 10px; font-size: 26px; margin-right: 6px; border-radius: 10px; }
 .n-edhead .n-titlein:focus { background: var(--accent-soft); }
 .n-edhead:has(.n-titlein) .n-sidebtn { margin-right: 0; }
+
+.n-kbmode { color: var(--accent); }
+.n-kbmode.on { background: var(--accent-soft); color: var(--accent); }
+.n-ptool[data-inktool="s"] { color: var(--ink); width: 34px; }

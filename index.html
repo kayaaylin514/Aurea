@@ -11,18 +11,32 @@
       if (!d && window.matchMedia && matchMedia("(pointer: coarse)").matches) d = Math.min(screen.width, screen.height) < 600 ? "phone" : "tablet";
       if (d) document.documentElement.setAttribute("data-device", d);
       // iPad dik tutulunca iPhone düzeni (telefon kuralları); kart listeleri beşli, ana sayfa tek ekrana sığacak şekilde (styles.css).
-      // Yatay tutulunca iPad'in kendi (geniş) düzeni. Yön değişince sayfa yeni düzenle yeniden yüklenir.
+      // Yatay tutulunca iPad'in kendi (geniş) düzeni. 
       if (d === "tablet" && window.matchMedia) {
-        var mq = matchMedia("(orientation: portrait)"), vp = document.querySelector('meta[name="viewport"]');
-        if (mq.matches) {
-          document.documentElement.setAttribute("data-device", "phone");
-          document.documentElement.setAttribute("data-tablet", "portrait");
-          // 640 px: telefonun dar ekran kuralları geçerli olur, sayfa ekrana hafifçe (~%16) büyütülür
-          if (vp) vp.setAttribute("content", "width=640, user-scalable=no, viewport-fit=cover");
-        }
+        var mq = matchMedia("(orientation: portrait)"), vp = document.querySelector('meta[name="viewport"]'), root = document.documentElement;
+        // iPad uygulaması (__AUREA_ZOOM) yön değişimini kendisi bildirir: sayfa yenilenmez, yalnızca düzen değişir
+        // (açık not, tarif, kitap açık kalır). Tarayıcıda eskisi gibi yeniden yüklenir.
+        var live = !!window.__AUREA_ZOOM;
+        var setP = function (p) {
+          root.setAttribute("data-device", p ? "phone" : "tablet");
+          if (p) root.setAttribute("data-tablet", "portrait"); else root.removeAttribute("data-tablet");
+          // Tarayıcıda: 640 px genişlik, sayfa ekrana hafifçe (~%16) büyütülür. Uygulamada sayfa gerçek boyutunda kalır
+          // (görünüm ölçeğini canlı değiştirmek WebKit'te ekranın bir kısmının boş kalmasına yol açıyordu); telefon kuralları
+          // html[data-tablet] ile yine geçerli, yazılar yataydakiyle aynı boyda.
+          if (vp && p && !live) vp.setAttribute("content", "width=640, user-scalable=no, viewport-fit=cover");
+        };
         var was = mq.matches;
-        // Kitap okurken yenileme yapılmaz (okuyucu kendini yeni yöne göre düzenler); okuyucu kapanınca yenilenir
-        mq.addEventListener && mq.addEventListener("change", function () { if (mq.matches !== was) { if (window.__aureaHoldReload) window.__aureaReloadPending = true; else location.reload(); } });
+        setP(was);
+        if (live) {
+          window.__aureaOrient = function (p) {
+            if (p === was) return;
+            was = p; setP(p);
+            window.dispatchEvent(new Event("aurea:orient"));
+          };
+        } else {
+          // Kitap okurken yenileme yapılmaz (okuyucu kendini yeni yöne göre düzenler); okuyucu kapanınca yenilenir
+          mq.addEventListener && mq.addEventListener("change", function () { if (mq.matches !== was) { if (window.__aureaHoldReload) window.__aureaReloadPending = true; else location.reload(); } });
+        }
       }
     })();
   </script>
