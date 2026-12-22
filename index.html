@@ -10,6 +10,18 @@
       var d = window.__AUREA_DEVICE || "";
       if (!d && window.matchMedia && matchMedia("(pointer: coarse)").matches) d = Math.min(screen.width, screen.height) < 600 ? "phone" : "tablet";
       if (d) document.documentElement.setAttribute("data-device", d);
+      // iPad dik tutulunca iPhone ile birebir aynı düzen: telefon kuralları + telefon genişliğinde sayfa (ekrana büyütülerek sığar).
+      // Yatay tutulunca iPad'in kendi (geniş) düzeni. Yön değişince sayfa yeni düzenle yeniden yüklenir.
+      if (d === "tablet" && window.matchMedia) {
+        var mq = matchMedia("(orientation: portrait)"), vp = document.querySelector('meta[name="viewport"]');
+        if (mq.matches) {
+          document.documentElement.setAttribute("data-device", "phone");
+          document.documentElement.setAttribute("data-tablet", "portrait");
+          if (vp) vp.setAttribute("content", "width=430, user-scalable=no, viewport-fit=cover");
+        }
+        var was = mq.matches;
+        mq.addEventListener && mq.addEventListener("change", function () { if (mq.matches !== was) location.reload(); });
+      }
     })();
   </script>
   <title>Aurea</title>

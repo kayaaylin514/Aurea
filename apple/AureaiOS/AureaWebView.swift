@@ -28,7 +28,6 @@ struct AureaWebView: UIViewRepresentable {
         wv.allowsBackForwardNavigationGestures = true
         wv.scrollView.contentInsetAdjustmentBehavior = .never // güvenli alanları sayfa kendisi yönetir
         wv.scrollView.bouncesZoom = false                      // yakınlaştırma / uzaklaştırma yok
-        wv.scrollView.keyboardDismissMode = .interactive       // sayfayı aşağı sürükleyince klavye kapanır
         wv.isOpaque = false
         wv.backgroundColor = .systemBackground
         #if DEBUG
@@ -80,7 +79,8 @@ struct AureaWebView: UIViewRepresentable {
         // Yakınlaştırma kapalı: sayfa her yüklendiğinde iki parmak hareketi devre dışı
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             webView.scrollView.pinchGestureRecognizer?.isEnabled = false
-            webView.scrollView.setZoomScale(1, animated: false)
+            // iPad dikeyde sayfa telefon genişliğinde çizilip ekrana büyütülür; o ölçek korunur
+            if UIDevice.current.userInterfaceIdiom != .pad { webView.scrollView.setZoomScale(1, animated: false) }
         }
 
         // İnternet yoksa sade uyarı (service worker önbelleği varsa sayfa zaten açılır)
