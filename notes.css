@@ -173,3 +173,6 @@
 .n-inkmode .n-body:empty::before { content: none; }
 .n-inkmode input::placeholder { color: transparent; }
 .n-inkmode .n-titlein, .n-inkmode .n-body { -webkit-user-select: none; user-select: none; }
+/* iki / üç parmak dokunuşu bildirimi */
+.n-gtoast { position: fixed; top: calc(80px + env(safe-area-inset-top, 0px)); left: 50%; transform: translate(-50%, -8px); z-index: 60; padding: 8px 16px; border-radius: 999px; background: rgba(30, 20, 24, .82); color: #fff; font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; }
+.n-gtoast.show { opacity: 1; transform: translate(-50%, 0); }

@@ -707,6 +707,45 @@
     location.hash = "notes";
     setTimeout(() => open(id), 0);
   }
+  // ---- Parmak hareketleri (Apple Notlar / Freenotes gibi): iki parmakla dokun → geri al, üç parmakla dokun → yinele ----
+  // Kalem modunda çizimi, normal modda yazıyı etkiler. Kaydırma / yakınlaştırma (parmak hareket edince) sayılmaz.
+  (() => {
+    let g = null;
+    const pts = (e) => [...e.touches].map((x) => [x.identifier, x.clientX, x.clientY]);
+    root.addEventListener("touchstart", (e) => {
+      if (!cur || !e.target.closest(".n-editor") || e.target.closest(".n-toolbar")) { g = null; return; }
+      const now = Date.now();
+      if (!g || !e.touches.length || now - g.t0 > 350) g = { t0: now, max: 0, start: new Map(), moved: false };
+      pts(e).forEach(([id, x, y]) => { if (!g.start.has(id)) g.start.set(id, [x, y]); });
+      g.max = Math.max(g.max, e.touches.length);
+    }, { passive: true });
+    root.addEventListener("touchmove", (e) => {
+      if (!g) return;
+      for (const [id, x, y] of pts(e)) { const s0 = g.start.get(id); if (s0 && Math.hypot(x - s0[0], y - s0[1]) > 14) { g.moved = true; break; } }
+    }, { passive: true });
+    root.addEventListener("touchend", (e) => {
+      if (!g || e.touches.length) return;
+      const ok = !g.moved && Date.now() - g.t0 < 400 && g.max >= 2, n = g.max;
+      g = null;
+      if (!ok) return;
+      const redo = n >= 3;
+      const w = root.querySelector(".n-inkwrap");
+      if (inkOn && isTab() && w) (redo ? w._redo : w._undo)();
+      else {
+        // yazıda: yalnızca not yazılırken (klavye açıkken) — aksi halde klavyeyi açmasın
+        const b = body(); if (!b || document.activeElement !== b) return;
+        document.execCommand(redo ? "redo" : "undo"); saveSoon();
+      }
+      gestureToast(t(redo ? "n.redone" : "n.undone"));
+    });
+    root.addEventListener("touchcancel", () => { g = null; });
+  })();
+  function gestureToast(msg) {
+    let el = document.getElementById("n-gtoast");
+    if (!el) { el = document.createElement("div"); el.id = "n-gtoast"; el.className = "n-gtoast"; el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
+    el.textContent = msg; el.classList.add("show");
+    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 900);
+  }
   // tema değişince "otomatik" renkli el yazısı yeni temaya göre yeniden çizilsin
   new MutationObserver(() => { const w = root.querySelector(".n-inkwrap"); if (w && w._redraw) w._redraw(); renderHome(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   window.addEventListener("aurea:lang", () => { if (cur) { clearTimeout(timer); saveNow(); } render(); renderHome(); });
