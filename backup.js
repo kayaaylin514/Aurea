@@ -6,7 +6,8 @@
 //   OKUBENI.txt
 // Geri yükleme: önce dosyanın tamamı doğrulanır (biçim + her dosyanın CRC'si), sonra mevcut metin verisinin
 //   güvenlik yedeği alınır, fotoğraflar yazılır (yazma bitmeden hiçbir şey silinmez), en son metin verisi yazılır.
-// Otomatik yedek: metin verisinin anlık kopyası IndexedDB "backups" deposunda (fotoğraflar hariç; boyutu küçük).
+// Otomatik yedek: metin verisinin anlık kopyası ayrı bir IndexedDB veritabanında ("aurea-backups" → "snaps"),
+//   fotoğraflar hariç. Ana "aurea" veritabanının yapısı ve sürümü hiç değişmez.
 // Ayarlar ve geçmiş: localStorage "aurea.backup" { auto, freq, keep, remind, lastFull, lastAuto, log: [] }
 //   Bu anahtar geri yüklemede korunur (geçmiş kaybolmaz).
 window.AureaBackup = (() => {
@@ -15,6 +16,23 @@ window.AureaBackup = (() => {
   const STORES = ["photos", "files"];
   const DAY = 864e5;
   const enc = new TextEncoder();
+
+  // ---- anlık yedeklerin kendi küçük veritabanı ----
+  const SDB = (() => {
+    const ready = new Promise((res) => {
+      try {
+        const r = indexedDB.open("aurea-backups", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("snaps");
+        r.onsuccess = () => res(r.result); r.onerror = () => res(null);
+      } catch { res(null); }
+    });
+    const run = async (mode, fn) => {
+      const db = await ready; if (!db) throw new Error("no-db");
+      return new Promise((res, rej) => { const tx = db.transaction("snaps", mode); const q = fn(tx.objectStore("snaps")); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); });
+    };
+    return { put: (k, v) => run("readwrite", (s) => s.put(v, k)), get: (k) => run("readonly", (s) => s.get(k)),
+      del: (k) => run("readwrite", (s) => s.delete(k)), all: () => run("readonly", (s) => s.getAll()) };
+  })();
 
   // ---- ayarlar / geçmiş ----
   function meta() {
@@ -208,20 +226,20 @@ window.AureaBackup = (() => {
     const data = lsAll(); delete data[META];
     const text = JSON.stringify(data);
     const at = Date.now();
-    await AureaDB.put("backups", "snap:" + at, { at, reason, data, size: text.length, keys: Object.keys(data).length });
+    await SDB.put("snap:" + at, { at, reason, data, size: text.length, keys: Object.keys(data).length });
     await prune();
     if (reason === "auto") { const m = meta(); m.lastAuto = at; saveMeta(m); }
     log({ type: reason === "auto" ? "auto" : "snapshot", reason, size: text.length, counts: { keys: Object.keys(data).length } });
     return at;
   }
   async function snapshots() {
-    const all = (await AureaDB.all("backups")) || [];
-    return all.map(([, v]) => v).filter((v) => v && v.at).sort((a, b) => b.at - a.at);
+    const all = (await SDB.all()) || [];
+    return all.filter((v) => v && v.at).sort((a, b) => b.at - a.at);
   }
   async function prune() {
     const keep = meta().keep || 14, list = await snapshots();
     const autos = list.filter((s) => s.reason === "auto"), others = list.filter((s) => s.reason !== "auto");
-    for (const s of [...autos.slice(keep), ...others.slice(10)]) await AureaDB.del("backups", "snap:" + s.at);
+    for (const s of [...autos.slice(keep), ...others.slice(10)]) await SDB.del("snap:" + s.at);
   }
   async function autoTick() {
     const m = meta();
@@ -260,7 +278,7 @@ window.AureaBackup = (() => {
   }
   // Anlık yedekten (metin verisi; fotoğraflara dokunmaz)
   async function restoreSnapshot(at) {
-    const s = await AureaDB.get("backups", "snap:" + at);
+    const s = await SDB.get("snap:" + at);
     if (!s) throw new Error("missing");
     await snapshot("before-restore");
     writeLS(s.data, localStorage.getItem(META));
@@ -278,7 +296,7 @@ window.AureaBackup = (() => {
     return name;
   }
   async function exportSnapshot(at) {
-    const s = await AureaDB.get("backups", "snap:" + at);
+    const s = await SDB.get("snap:" + at);
     if (!s) return;
     const blob = new Blob([JSON.stringify({ app: "Aurea", snapshotAt: new Date(at).toISOString(), reason: s.reason, localStorage: s.data }, null, 2)], { type: "application/json" });
     api.saveFile(blob, `Aurea-Otomatik-Yedek-${stamp(new Date(at))}.json`);

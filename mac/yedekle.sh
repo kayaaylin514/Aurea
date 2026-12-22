@@ -88,8 +88,8 @@ def ext(path):
 for p in glob.glob(os.path.join(src, "**/IndexedDB/*/IndexedDB.sqlite3"), recursive=True):
     c = copydb(p); d = os.path.dirname(p)
     stores = dict(c.execute("select id, name from ObjectStoreInfo"))
-    q = """select r.objectStoreID, r.key, f.fileName from Records r
-           left join BlobRecords b on b.objectStoreRecordID = r.recordID
+    q = """select r.objectStoreID, cast(r.key as blob), f.fileName from Records r
+           left join BlobRecords b on b.objectStoreRow = r.rowid
            left join BlobFiles f on f.blobURL = b.blobURL"""
     for sid, key, fn in c.execute(q):
         st = stores.get(sid, str(sid)); s = info["stores"].setdefault(st, {"records": 0, "files": 0, "bytes": 0, "missing": 0})

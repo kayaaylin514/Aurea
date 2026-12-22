@@ -1,12 +1,12 @@
 // ---------- Aurea dosya deposu (IndexedDB) ----------
 // Fotoğraf ve PDF gibi büyük dosyalar burada saklanır.
-// "photos": tarif fotoğrafları, "files": diyet listeleri gibi ekler,
-// "backups": otomatik metin yedekleri (Ayarlar → Yedekleme). Sürüm 3 yalnızca yeni depo ekler; eski depolara dokunmaz.
+// "photos": tarif fotoğrafları, "files": diyet listeleri gibi ekler.
+// Sürüm 2'de kalır (eski kodla da açılabilsin diye). Otomatik yedekler ayrı "aurea-backups" veritabanındadır (backup.js).
 window.AureaDB = (() => {
-  const STORES = ["photos", "files", "backups"];
+  const STORES = ["photos", "files"];
   const ready = new Promise((resolve) => {
     try {
-      const req = indexedDB.open("aurea", 3);
+      const req = indexedDB.open("aurea", 2);
       req.onupgradeneeded = () => {
         const db = req.result;
         STORES.forEach((s) => { if (!db.objectStoreNames.contains(s)) db.createObjectStore(s); });
