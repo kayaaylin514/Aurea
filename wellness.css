@@ -178,3 +178,18 @@ html[data-device] .w-table td { padding-top: 4px; padding-bottom: 4px; }
 /* Değerler gizliyken de kutuya dokunup yazılabilsin; yazarken görünür olsun */
 .w-masked .w-in { pointer-events: auto; }
 .w-masked .w-in:focus { filter: none; }
+
+/* ---- Kilo sayfası düzenlemeleri (tüm cihazlar) ---- */
+/* Hedef kilo: değerleri gizle satırının sağında küçük sayı */
+.w-prefs { align-items: center; }
+.w-target { margin-left: auto; align-self: center; font-size: 12px; color: var(--w-muted, var(--muted)); font-variant-numeric: tabular-nums; padding: 0 4px; }
+/* Ölçüm tarihi satırı: tarih biraz solda, sağında küçük birim kutusu */
+.w-mdate { display: flex; justify-content: space-between; align-items: center; }
+.w-mdright { display: inline-flex; align-items: center; gap: 6px; }
+.w-mdate .w-unit.sm { width: 52px; text-align: center; }
+/* Ölçü adları tek satır (Kilo (kg), Yağ oranı (%)…) */
+.w-mtable td:first-child, .w-mtable th { white-space: nowrap; }
+/* Tarih ve kilo / ölçü kutularındaki yazı sayfanın diğer yazılarıyla aynı boyda */
+.w-card .w-in, .w-card .w-mdate input, .w-card .w-unit,
+html[data-device] .w-card input.w-in:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), html[data-device] .w-card .w-mdate input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), html[data-device] .w-card input.w-unit:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]) { font-size: 12px !important; }
+html[data-device] .w-mdate input[type=date] { width: 118px !important; max-width: 118px !important; text-align: left; }

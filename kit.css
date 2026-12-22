@@ -495,3 +495,23 @@ html[data-device="tablet"] .b-book > small, html[data-tablet] .b-book > small { 
 .f-subs .d-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .f-subs .w-left { margin: 0 0 8px; }
 @media (max-width: 1100px) { .f-pie { grid-template-columns: 1fr; justify-items: center; } .f-pie .f-cats { width: 100%; } }
+
+/* Telefon: kitaplıkta bir satırda 4 kitap */
+html[data-device="phone"]:not([data-tablet]) .b-shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 10px; }
+html[data-device="phone"]:not([data-tablet]) .b-book > b { font-size: 12px; margin-top: 4px; }
+html[data-device="phone"]:not([data-tablet]) .b-book > small { font-size: 10.5px; }
+html[data-device="phone"]:not([data-tablet]) .b-book .stars.small { transform: scale(.85); transform-origin: left; }
+/* Telefon: kitaplık (Tümü / Okudum / Okuyorum…) ve Wishlist etiketleri tek satır, yana kaydırmalı (tarif etiketleri gibi) */
+html[data-device="phone"]:not([data-tablet]) #books-root .k-seg,
+html[data-device="phone"]:not([data-tablet]) .wl-tags {
+  flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; max-width: 100%; min-width: 0;
+}
+html[data-device="phone"]:not([data-tablet]) #books-root .k-seg::-webkit-scrollbar,
+html[data-device="phone"]:not([data-tablet]) .wl-tags::-webkit-scrollbar { display: none; }
+html[data-device="phone"]:not([data-tablet]) #books-root .k-seg { flex: 1 1 100%; border-radius: 999px; }
+html[data-device="phone"]:not([data-tablet]) #books-root .k-seg button,
+html[data-device="phone"]:not([data-tablet]) .wl-tags > button { flex: none; white-space: nowrap; }
+html[data-device="phone"]:not([data-tablet]) .wl-tags { padding-bottom: 4px; }
+/* Tablet dikey: kitaplık üst menüsü ekran genişliğini doldursun */
+html[data-tablet] #books-root .k-seg { flex: 1 1 100%; flex-wrap: nowrap; }
+html[data-tablet] #books-root .k-seg button { flex: 1 1 auto; white-space: nowrap; }

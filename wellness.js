@@ -58,7 +58,8 @@
   // Birimler kullanıcının yazdığı gibi saklanır; boş = eski kayıtlar (kilo için kg). Farklı birimler karşılaştırılmaz.
   const unitN = (u) => String(u || "").trim().toLocaleLowerCase("tr").replace(/\.$/, "");
   const isKg = (u) => u === "" || u === "kg";
-  const mUnit = (mo, k) => unitN(mo && mo.mUnits && mo.mUnits[k]);
+  // Ölçü birimi: ayın ortak birimi (tarihin yanındaki kutu); eski kayıtlarda ölçüye özel birim varsa o geçerli
+  const mUnit = (mo, k) => unitN(mo && ((mo.mUnits && mo.mUnits[k]) || mo.mUnit));
   const prefs = () => (db.wPrefs = db.wPrefs || { mask: false, hideGoal: false, hideDaily: false, hideMeasures: false });
   const fmt = (v) => (v == null ? "" : v.toLocaleString(I18N.locale(), { maximumFractionDigits: 2 }));
   const signed = (v) => (v == null ? "" : (v > 0 ? "+" : "") + fmt(r2(v)));
@@ -219,23 +220,22 @@
               <div class="w-head">${t("w.weightSummary")}</div>
               <div class="w-summary">
                 <div><small>${t("w.currentWeight")}</small><b data-ws="current"></b></div>
-                ${P.hideGoal ? "" : `<div><small>${t("w.toGoal")} (${fmt(TARGET)} kg)</small><b data-ws="goal"></b></div>`}
+                ${P.hideGoal ? "" : `<div><small>${t("w.toGoal")}</small><b data-ws="goal"></b></div>`}
                 <div><small>${t("w.monthlyChange")}</small><b data-ws="change"></b></div>
               </div>
             </section>
 
             ${P.hideMeasures ? "" : `<section class="w-card">
               <div class="w-head">${t("w.measurements")}</div>
-              <label class="w-mdate">${t("w.measureDate")} <input type="date" data-mdate value="${mDate}"></label>
-              <table class="w-table">
-                <thead><tr><th>${t("w.measurement")}</th><th>${t("w.previous")}</th><th>${t("w.current")}</th><th>${t("w.unit")}</th><th>${t("w.change")}</th></tr></thead>
+              <div class="w-mdate"><span>${t("w.measureDate")}</span><span class="w-mdright"><input type="date" data-mdate value="${mDate}" aria-label="${t("w.measureDate")}"><input class="w-unit sm" data-mallu value="${esc(mo.mUnit || "")}" placeholder="cm" maxlength="10" aria-label="${t("w.unit")}" title="${t("w.unit")}"></span></div>
+              <table class="w-table w-mtable">
+                <thead><tr><th>${t("w.measurement")}</th><th>${t("w.previous")}</th><th>${t("w.current")}</th><th>${t("w.change")}</th></tr></thead>
                 <tbody>
                   ${MEASURES.map(([k, label]) => { const pm = previousMeasure(k); return `
                     <tr>
                       <td>${t("m." + k)}</td>
                       <td data-mp="${k}">${fmt(pm.v)}${pm.v != null && pm.unit ? ` <small>${esc(pm.unit)}</small>` : ""}</td>
                       <td><input class="w-in" inputmode="decimal" data-m="${k}" value="${fmt(num(mo.measures[k]))}" placeholder="–"></td>
-                      <td><input class="w-unit sm" data-mu="${k}" value="${esc((mo.mUnits && mo.mUnits[k]) || "")}" placeholder="${pm.unit ? esc(pm.unit) : "–"}" maxlength="10" aria-label="${t("m." + k)} ${t("w.unit")}"></td>
                       <td class="w-change" data-mc="${k}"></td>
                     </tr>`; }).join("")}
                 </tbody>
@@ -304,7 +304,8 @@
   function updateMeasure(k) {
     const cur = num(month().measures[k]);
     const prev = previousMeasure(k);
-    const same = mUnit(month(), k) === prev.unit;
+    // birim boşsa (eski kayıt / girilmemiş) karşılaştırmaya engel olmaz
+    const u = mUnit(month(), k), same = !u || !prev.unit || u === prev.unit;
     setText(`[data-mc="${k}"]`, cur != null && prev.v != null ? (same ? signed(cur - prev.v) : t("w.unitDiffShort")) : "");
   }
   function prefsBar() {
@@ -320,6 +321,7 @@
             <small>${t("w.maskHint")}</small>
           </div>
         </details>
+        ${P.hideGoal ? "" : `<span class="w-target" title="${t("w.goal")}" aria-label="${t("w.goal")}: ${fmt(TARGET)}">${fmt(TARGET)}</span>`}
       </div>`;
   }
 
@@ -344,6 +346,10 @@
       const mo = month(); const v = t.value.trim();
       if (v) mo.wUnit = v; else delete mo.wUnit;
       save(); render();
+    } else if (t.matches("[data-mallu]")) {
+      const mo = month(); const v = t.value.trim();
+      if (v) mo.mUnit = v; else delete mo.mUnit;
+      save(); MEASURES.forEach(([k]) => updateMeasure(k));
     } else if (t.dataset.mu) {
       const mo = month(); const v = t.value.trim();
       mo.mUnits = mo.mUnits || {};
