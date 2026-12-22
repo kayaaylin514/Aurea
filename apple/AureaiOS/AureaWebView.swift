@@ -16,6 +16,8 @@ struct AureaWebView: UIViewRepresentable {
         let device = UIDevice.current.userInterfaceIdiom == .pad ? "tablet" : "phone"
         config.userContentController.addUserScript(WKUserScript(source: "window.__AUREA_DEVICE = \"\(device)\";",
                                                                 injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        // Apple Watch köprüsü: web uygulaması bugünün özetini buradan saate gönderir
+        config.userContentController.add(WatchBridge.shared, name: "aureaWatch")
         #if DEBUG
         // Yalnızca geliştirme: simülatör testlerinde örnek veri / sayfa geçişi için betik (-AUREA_JS "...")
         if let js = UserDefaults.standard.string(forKey: "AUREA_JS") {
@@ -35,6 +37,7 @@ struct AureaWebView: UIViewRepresentable {
         if #available(iOS 16.4, *) { wv.isInspectable = true } // Safari → Geliştir menüsünden incelenebilir
         #endif
         context.coordinator.webView = wv
+        WatchBridge.shared.webView = wv
         wv.load(URLRequest(url: url))
         return wv
     }
@@ -79,6 +82,7 @@ struct AureaWebView: UIViewRepresentable {
 
         // Yakınlaştırma kapalı: sayfa her yüklendiğinde iki parmak hareketi devre dışı
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            WatchBridge.shared.pageLoaded()
             webView.scrollView.pinchGestureRecognizer?.isEnabled = false
             // iPad dikeyde sayfa telefon genişliğinde çizilip ekrana büyütülür; o ölçek korunur
             if UIDevice.current.userInterfaceIdiom != .pad { webView.scrollView.setZoomScale(1, animated: false) }

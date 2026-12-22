@@ -5,6 +5,8 @@ import SwiftUI
 
 @main
 struct AureaApp: App {
+    init() { WatchBridge.shared.start() } // Apple Watch bağlantısı
+
     var body: some Scene {
         WindowGroup {
             AureaWebView(url: AureaSite.url)
