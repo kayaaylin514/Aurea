@@ -159,11 +159,14 @@
   }
 
   const tb = (cmd, label, title, cls = "") => `<button type="button" class="n-tb ${cls}" data-cmd="${cmd}" title="${t(title)}" aria-label="${t(title)}">${label}</button>`;
+  // Tablette not adı üst satırda (kenar çubuğu düğmesinin yanında); araç çubuğunun altı tamamen yazı / kalem alanı
+  const titleIn = (n) => `<input class="n-titlein" data-ntitle value="${esc(n.title)}" placeholder="${t("n.titlePh")}" autocomplete="off" />`;
   function editorHTML(n) {
     return `
       <div class="n-edhead">
         <button class="back n-back" data-nback><span>‹</span> <b>${t("n.title")}</b></button>
         ${sideBtn()}
+        ${isTab() ? titleIn(n) : ""}
         <div class="n-edtools">
           <label class="n-homepin"><input type="checkbox" data-npin ${n.pin ? "checked" : ""} /> <span>📌 ${t("n.pinHome")}</span></label>
           <button class="bubble-btn del" data-ndel title="${t("delete")}" aria-label="${t("delete")}">✕</button>
@@ -197,7 +200,7 @@
         ${tb("insertHorizontalRule", "―", "n.hr")}${tb("removeFormat", "⌫", "n.clear")}${tb("undo", "↶", "n.undo")}${tb("redo", "↷", "n.redo")}
         ${pencilHTML()}
       </div>
-      <input class="n-titlein" data-ntitle value="${esc(n.title)}" placeholder="${t("n.titlePh")}" autocomplete="off" />
+      ${isTab() ? "" : titleIn(n)}
       <div class="n-inkwrap ${inkOn && isTab() ? "inking" : ""}">
         <div class="n-body" contenteditable="${inkOn && isTab() ? "false" : "true"}" spellcheck="true" data-placeholder="${t("n.bodyPh")}">${n.html || ""}</div>
         <canvas class="n-ink" aria-hidden="true"></canvas><canvas class="n-ink live" aria-hidden="true"></canvas>

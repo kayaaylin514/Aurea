@@ -176,3 +176,7 @@
 /* iki / üç parmak dokunuşu bildirimi */
 .n-gtoast { position: fixed; top: calc(80px + env(safe-area-inset-top, 0px)); left: 50%; transform: translate(-50%, -8px); z-index: 60; padding: 8px 16px; border-radius: 999px; background: rgba(30, 20, 24, .82); color: #fff; font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; }
 .n-gtoast.show { opacity: 1; transform: translate(-50%, 0); }
+/* Tablet: not adı üst satırda, kenar çubuğu düğmesi ile "Ana sayfaya sabitle" arasında */
+.n-edhead .n-titlein { flex: 1; min-width: 0; padding: 4px 10px; font-size: 26px; margin-right: 6px; border-radius: 10px; }
+.n-edhead .n-titlein:focus { background: var(--accent-soft); }
+.n-edhead:has(.n-titlein) .n-sidebtn { margin-right: 0; }
