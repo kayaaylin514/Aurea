@@ -182,7 +182,10 @@ html[data-device] .w-table td { padding-top: 4px; padding-bottom: 4px; }
 /* ---- Kilo sayfası düzenlemeleri (tüm cihazlar) ---- */
 /* Hedef kilo: değerleri gizle satırının sağında küçük sayı */
 .w-prefs { align-items: center; }
-.w-target { margin-left: auto; align-self: center; font-size: 12px; color: var(--w-muted, var(--muted)); font-variant-numeric: tabular-nums; padding: 0 4px; }
+.w-target, html[data-device] input.w-target:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]) { margin-left: auto; align-self: center; width: 46px; min-height: 0; font: inherit; font-size: 12px !important; text-align: right; color: var(--w-muted, var(--muted)); font-variant-numeric: tabular-nums;
+  background: none; border: 1px solid transparent; border-radius: 6px; padding: 4px 6px; }
+.w-target:hover { border-color: var(--line); }
+.w-target:focus { outline: none; border-color: var(--accent); color: var(--ink); background: var(--surface); }
 /* Ölçüm tarihi satırı: tarih biraz solda, sağında küçük birim kutusu */
 .w-mdate { display: flex; justify-content: space-between; align-items: center; }
 .w-mdright { display: inline-flex; align-items: center; gap: 6px; }

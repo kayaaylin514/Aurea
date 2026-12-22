@@ -6,7 +6,8 @@
     "Vitamin D", "Vitamin C", "AM Skincare", "PM Skincare", "AM Brush", "PM Brush"];
   // Dile göre çevrilen alışkanlıklar (key → i18n "h.<key>")
   const KEYED_HABITS = ["spearmint"];
-  const TARGET = 50; // hedef kilo (sabit)
+  // Hedef kilo: Kilo sayfasındaki üst satırdan değiştirilebilir (varsayılan 50)
+  const TARGET = () => (db.wTarget > 0 ? db.wTarget : 50);
   const MEASURES = [["weight", "Weight (kg)"], ["fat", "Body Fat (%)"], ["fatkg", "Body Fat (kg)"],
     ["musclepct", "Muscle Mass (%)"], ["muscle", "Muscle Mass (kg)"],
     ["chest", "Chest"], ["underbust", "Underbust"], ["waist", "Waist"], ["belly", "Belly"], ["hips", "Hips"],
@@ -65,7 +66,7 @@
   const signed = (v) => (v == null ? "" : (v > 0 ? "+" : "") + fmt(r2(v)));
   const hname = (h) => (h.key ? t("h." + h.key) : h.name);
   // Hedefe kalan: eksi → o kadar kilo verilmeli, artı → alınmalı
-  const toGoal = (cur) => (cur == null ? null : r2(TARGET - cur));
+  const toGoal = (cur) => (cur == null ? null : r2(TARGET() - cur));
   // Sadece işaret + sayı + birim: −5 kg, +1,2 kg; 1 kg'ın altı gram: −450 g
   const goalFmt = (g) => {
     if (g == null) return "";
@@ -321,7 +322,7 @@
             <small>${t("w.maskHint")}</small>
           </div>
         </details>
-        ${P.hideGoal ? "" : `<span class="w-target" title="${t("w.goal")}" aria-label="${t("w.goal")}: ${fmt(TARGET)}">${fmt(TARGET)}</span>`}
+        ${P.hideGoal ? "" : `<input class="w-target" data-wtarget inputmode="decimal" value="${fmt(TARGET())}" title="${t("w.goal")}" aria-label="${t("w.goal")}" autocomplete="off">`}
       </div>`;
   }
 
@@ -345,6 +346,10 @@
     } else if (t.matches("[data-wunit]")) {
       const mo = month(); const v = t.value.trim();
       if (v) mo.wUnit = v; else delete mo.wUnit;
+      save(); render();
+    } else if (t.matches("[data-wtarget]")) {
+      const v = num(t.value);
+      if (v != null && v > 0) db.wTarget = r2(v);
       save(); render();
     } else if (t.matches("[data-mallu]")) {
       const mo = month(); const v = t.value.trim();
@@ -538,7 +543,7 @@
       <div class="w-dash">
         ${yTitle(t("w.weightDashboard"))}
         <section class="w-card">
-          <div class="w-head wy-left">${t("w.weightYear")} · ${t("w.goal")} ${fmt(TARGET)} kg</div>
+          <div class="w-head wy-left">${t("w.weightYear")} · ${t("w.goal")} ${fmt(TARGET())} kg</div>
           <div class="w-scroll">
             <table class="wy-table">
               <thead><tr><th class="wy-first">${t("w.month")}</th><th>${t("w.startWeight")}</th><th>${t("w.currentWeight")}</th><th>${t("w.toGoal")}</th><th>${t("w.weightChange")}</th></tr></thead>
@@ -581,7 +586,7 @@
   const parts = (date) => { const [y, m, d] = String(date).split("-").map(Number); return [y, m - 1, d]; };
   const valid = (date) => /^\d{4}-\d{2}-\d{2}$/.test(String(date));
   window.AureaWellness = {
-    target: TARGET,
+    get target() { return TARGET(); },
     habits(date) {
       if (!valid(date)) return null;
       const [y, m, d] = parts(date);
