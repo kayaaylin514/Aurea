@@ -814,3 +814,9 @@ html[data-device="tablet"] #recipe-detail .detail-body { display: contents; }
 html[data-device="tablet"] #recipe-detail .detail-body > .k-nutriview { grid-area: nutri; padding: 0 28px; margin-top: 16px; align-self: start; }
 html[data-device="tablet"] #recipe-detail .detail-body > :not(.k-nutriview) { grid-column: 1 / -1; margin-left: 28px; margin-right: 28px; }
 html[data-device="tablet"] #recipe-detail .detail-body > :last-child { margin-bottom: 28px; }
+/* iPhone / iPad: klavye açıkken açılır kart görünür alanın içinde kalsın; arka plan bulanıklığı (iOS'ta çizim hatası yapabiliyor) yok */
+html.kb-open dialog.sheet[open] {
+  position: fixed; top: calc(var(--vvt, 0px) + 8px); bottom: auto; margin: 0 auto;
+  max-height: calc(var(--vvh, 100dvh) - 16px); overflow-y: auto;
+}
+:is(html[data-device="phone"], html[data-device="tablet"]) .sheet::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }

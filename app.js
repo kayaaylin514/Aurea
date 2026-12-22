@@ -218,10 +218,28 @@ if (isTouchApp()) {
     if (!el.matches || !el.matches(TYPING)) return;
     setTimeout(() => {
       if (document.activeElement !== el) return;
-      const r = el.getBoundingClientRect(), vv = window.visualViewport, h = vv ? vv.height : innerHeight;
-      if (r.bottom > h - 16 || r.top < 70) el.scrollIntoView({ block: "center", behavior: "smooth" });
+      const r = el.getBoundingClientRect(), vv = window.visualViewport, h = vv ? vv.height : innerHeight, top = vv ? vv.offsetTop : 0;
+      // açılır kartın içindeki alan: sayfayı değil yalnızca kartın kendisini kaydır (kart ekrandan kaymasın)
+      const sh = el.closest("dialog.sheet");
+      if (sh) {
+        const sr = sh.getBoundingClientRect();
+        if (r.bottom > sr.bottom - 12 || r.top < sr.top + 12) sh.scrollTop += (r.top - sr.top) - sh.clientHeight / 3;
+        return;
+      }
+      if (r.bottom > top + h - 16 || r.top < top + 70) el.scrollIntoView({ block: "center", behavior: "smooth" });
     }, 380);
   });
+  // Klavye açılınca iOS görünür alanı kaydırıyor; açık kart o alana yerleşsin (yoksa ekran boş/beyaz ya da kararmış kalıyor)
+  const vv = window.visualViewport;
+  if (vv) {
+    const root = document.documentElement;
+    const syncVV = () => {
+      root.classList.toggle("kb-open", window.innerHeight - vv.height > 120);
+      root.style.setProperty("--vvh", Math.round(vv.height) + "px");
+      root.style.setProperty("--vvt", Math.round(vv.offsetTop) + "px");
+    };
+    vv.addEventListener("resize", syncVV); vv.addEventListener("scroll", syncVV); syncVV();
+  }
 }
 
 // ---------- Ana sayfa menüsü (☰): bölümler baloncuk olarak açılır ----------

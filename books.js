@@ -167,6 +167,14 @@
     b.opened = Date.now();
     if (b.status === "want") b.status = "reading";
     S.save(); render();
+    // iPad / iPhone: tam ekran okuma modu (iOS'ta iframe yalnızca kapağı gösteriyor)
+    if (document.documentElement.dataset.device && window.AureaReader) {
+      K.close();
+      AureaReader.open({ title: b.title, blob, page: b.page || 1,
+        onPage: (n) => { b.page = n; S.save(); },
+        onClose: () => { render(); detail(b); } });
+      return;
+    }
     const src = readerURL + (b.page ? `#page=${b.page}` : "");
     const sh = K.open(`
       <div class="b-reader">

@@ -21,7 +21,8 @@
           if (vp) vp.setAttribute("content", "width=640, user-scalable=no, viewport-fit=cover");
         }
         var was = mq.matches;
-        mq.addEventListener && mq.addEventListener("change", function () { if (mq.matches !== was) location.reload(); });
+        // Kitap okurken yenileme yapılmaz (okuyucu kendini yeni yöne göre düzenler); okuyucu kapanınca yenilenir
+        mq.addEventListener && mq.addEventListener("change", function () { if (mq.matches !== was) { if (window.__aureaHoldReload) window.__aureaReloadPending = true; else location.reload(); } });
       }
     })();
   </script>
@@ -380,6 +381,7 @@
   <script src="finance.js"></script>
   <script src="wishlist.js"></script>
   <script src="fashion.js"></script>
+  <script src="reader.js"></script>
   <script src="books.js"></script>
   <script src="notes.js"></script>
   <script src="plates.js"></script>
