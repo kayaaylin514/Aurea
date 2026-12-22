@@ -740,3 +740,35 @@ html[data-device="phone"] .sl-actions button { min-height: 44px; flex: 1; }
 /* Spor: sayfa boş (simge ve bağlantı duruyor, kayıtlar saklanıyor) — tüm cihazlar */
 #workout-root { display: none !important; }
 html[data-device="phone"] .w-card { overflow-x: auto; }
+
+/* =====================================================================
+   iPad dikey (html[data-tablet="portrait"]): iPhone düzeni, iPad genişliğinde
+   ===================================================================== */
+/* Ana sayfa tek ekrana sığsın: solda yaklaşanlar + seçili gün, sağda takvim; altta alınacaklar ve yapılacaklar yan yana */
+html[data-tablet="portrait"] .home-layout {
+  display: grid; gap: 14px; align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: "up cal" "day cal" "shop todo" "notes notes";
+  grid-template-rows: min-content 1fr auto auto;
+}
+html[data-tablet="portrait"] .home-layout .home-left,
+html[data-tablet="portrait"] .home-layout .cal-side,
+html[data-tablet="portrait"] .home-layout #calendar-root,
+html[data-tablet="portrait"] .home-layout .cal-wrap { display: contents; }
+html[data-tablet="portrait"] .home-layout .cal-upcoming { grid-area: up; }
+html[data-tablet="portrait"] .home-layout .cal-day { grid-area: day; }
+html[data-tablet="portrait"] .home-layout .cal-main { grid-area: cal; }
+html[data-tablet="portrait"] .home-layout #shop-root { grid-area: shop; }
+html[data-tablet="portrait"] .home-layout #todo-root { grid-area: todo; }
+html[data-tablet="portrait"] .home-layout #home-notes-root { grid-area: notes; }
+html[data-tablet="portrait"] .home-layout > *, html[data-tablet="portrait"] .home-layout .cal-card { min-width: 0; margin: 0; }
+html[data-tablet="portrait"] .hero { padding-bottom: 6px; }
+
+/* Kart listeleri (tarifler, moda, tabak fikirleri…): bir satırda beş kart */
+html[data-tablet="portrait"] .cards { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+html[data-tablet="portrait"] .cards .card-name { font-size: 15px; }
+html[data-tablet="portrait"] .m-board { --mcols: 5; }
+html[data-tablet="portrait"] .pl-board { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+html[data-tablet="portrait"] .home-layout .cal-day { align-self: start; }
+html[data-tablet="portrait"] .cal-cell { min-height: 46px; padding: 4px 2px; }
+html[data-tablet="portrait"] .hero { padding-top: 0; margin-bottom: 8px; }
