@@ -1,0 +1,258 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXFileReference section */
+		696C93F95644CCEE13BBDE29 /* Aurea.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Aurea.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		D3EAB19BF0D2479635B264FC /* AureaiOS */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AureaiOS;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		EF1F596BA107F46280BC65E3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		88CDFAE6A7B79A96B48E0358 = {
+			isa = PBXGroup;
+			children = (
+				D3EAB19BF0D2479635B264FC /* AureaiOS */,
+				EC762D0A5368793BB83B24B4 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		EC762D0A5368793BB83B24B4 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				696C93F95644CCEE13BBDE29 /* Aurea.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		2F98656BF009ED904DB4436B /* Aurea iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 328E5CA29FF4A7E5A476609E /* Build configuration list for PBXNativeTarget "Aurea iOS" */;
+			buildPhases = (
+				51D44C5BBCDA82BE927C36DA /* Sources */,
+				EF1F596BA107F46280BC65E3 /* Frameworks */,
+				434A65B91C88A8DE4E573075 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D3EAB19BF0D2479635B264FC /* AureaiOS */,
+			);
+			name = "Aurea iOS";
+			productName = Aurea;
+			productReference = 696C93F95644CCEE13BBDE29 /* Aurea.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		8F5AA345E4208629D94A2335 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
+				TargetAttributes = {
+					2F98656BF009ED904DB4436B = {
+						CreatedOnToolsVersion = 27.3;
+					};
+				};
+			};
+			buildConfigurationList = 8459D3A3AB965E0435AA7B72 /* Build configuration list for PBXProject "Aurea" */;
+			developmentRegion = tr;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				tr,
+				en,
+				Base,
+			);
+			mainGroup = 88CDFAE6A7B79A96B48E0358;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = EC762D0A5368793BB83B24B4 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				2F98656BF009ED904DB4436B /* Aurea iOS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		434A65B91C88A8DE4E573075 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		51D44C5BBCDA82BE927C36DA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		42C88A45446C586ACF4FA90C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		A43033CE5A2D6E6172F5AF36 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		352516CD3A1820246CF83EB0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Aurea;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Aurea, tariflerine ve kayıtlarına fotoğraf ekleyebilmen için kamerayı kullanır.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Aurea sesli asistanı seni duyabilsin diye mikrofonu kullanır.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Aurea, kayıtlarına fotoğraf ekleyebilmen için fotoğraf arşivine erişir.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Aurea, söylediklerini yazıya çevirmek için konuşma tanımayı kullanır.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.kayaaylin514.aurea;
+				PRODUCT_NAME = Aurea;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A6D148449E5109461C04D99C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Aurea;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Aurea, tariflerine ve kayıtlarına fotoğraf ekleyebilmen için kamerayı kullanır.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Aurea sesli asistanı seni duyabilsin diye mikrofonu kullanır.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Aurea, kayıtlarına fotoğraf ekleyebilmen için fotoğraf arşivine erişir.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Aurea, söylediklerini yazıya çevirmek için konuşma tanımayı kullanır.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.kayaaylin514.aurea;
+				PRODUCT_NAME = Aurea;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		8459D3A3AB965E0435AA7B72 /* Build configuration list for PBXProject "Aurea" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				42C88A45446C586ACF4FA90C /* Debug */,
+				A43033CE5A2D6E6172F5AF36 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		328E5CA29FF4A7E5A476609E /* Build configuration list for PBXNativeTarget "Aurea iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				352516CD3A1820246CF83EB0 /* Debug */,
+				A6D148449E5109461C04D99C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 8F5AA345E4208629D94A2335 /* Project object */;
+}

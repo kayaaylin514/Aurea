@@ -1,0 +1,150 @@
+// Aurea web görünümü (iPhone): siteyi açar; dış linkler Safari'de, alert/confirm/prompt yerel pencerelerde,
+// indirilen dosyalar (ör. Ayarlar → Tam yedek) paylaş/Dosyalar'a kaydet penceresinde, mikrofon yalnızca Aurea için.
+import SwiftUI
+import WebKit
+
+struct AureaWebView: UIViewRepresentable {
+    let url: URL
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .default()                 // kayıtlar uygulamada kalıcı saklanır
+        config.allowsInlineMediaPlayback = true
+        let wv = WKWebView(frame: .zero, configuration: config)
+        wv.navigationDelegate = context.coordinator
+        wv.uiDelegate = context.coordinator
+        wv.allowsBackForwardNavigationGestures = true
+        wv.scrollView.contentInsetAdjustmentBehavior = .never // güvenli alanları sayfa kendisi yönetir
+        wv.isOpaque = false
+        wv.backgroundColor = .systemBackground
+        #if DEBUG
+        if #available(iOS 16.4, *) { wv.isInspectable = true } // Safari → Geliştir menüsünden incelenebilir
+        #endif
+        context.coordinator.webView = wv
+        wv.load(URLRequest(url: url))
+        return wv
+    }
+
+    func updateUIView(_ uiView: WKWebView, context: Context) {}
+
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+        weak var webView: WKWebView?
+        private var downloads: [WKDownload: URL] = [:]
+
+        private func isExternal(_ url: URL) -> Bool {
+            guard let s = url.scheme, s == "http" || s == "https" else { return false }
+            return url.host != AureaSite.host || !url.path.hasPrefix(AureaSite.url.path)
+        }
+        private func topVC() -> UIViewController? {
+            let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+            var vc = scene?.windows.first(where: { $0.isKeyWindow })?.rootViewController
+            while let p = vc?.presentedViewController { vc = p }
+            return vc
+        }
+
+        // ---- gezinme ----
+        func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+            if action.shouldPerformDownload { return decisionHandler(.download) }
+            if let url = action.request.url {
+                if let s = url.scheme, ["mailto", "tel", "sms", "maps"].contains(s) {
+                    UIApplication.shared.open(url); return decisionHandler(.cancel)
+                }
+                if isExternal(url), action.navigationType == .linkActivated {
+                    UIApplication.shared.open(url); return decisionHandler(.cancel)
+                }
+            }
+            decisionHandler(.allow)
+        }
+        func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
+                     decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+            decisionHandler(response.canShowMIMEType ? .allow : .download)
+        }
+        func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
+        func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) { download.delegate = self }
+
+        // İnternet yoksa sade uyarı (service worker önbelleği varsa sayfa zaten açılır)
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            let html = """
+            <html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+            <body style="font-family:-apple-system;display:flex;height:100vh;margin:0;align-items:center;justify-content:center;text-align:center;color:#5c122a">
+            <div><h2>Aurea</h2><p>İnternet bağlantısı yok.<br>Bağlanınca uygulamayı yeniden aç.</p></div></body></html>
+            """
+            webView.loadHTMLString(html, baseURL: nil)
+        }
+
+        // target="_blank": dış link → Safari; iç içerik (ör. diyet dosyası) → üstte açılan ayrı görünüm
+        func webView(_ webView: WKWebView, createWebViewWith config: WKWebViewConfiguration,
+                     for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+            if let url = action.request.url, isExternal(url) { UIApplication.shared.open(url); return nil }
+            let popup = WKWebView(frame: .zero, configuration: config)
+            popup.navigationDelegate = self; popup.uiDelegate = self
+            let vc = UIViewController(); vc.view = popup
+            let nav = UINavigationController(rootViewController: vc)
+            vc.navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { _ in nav.dismiss(animated: true) })
+            topVC()?.present(nav, animated: true)
+            return popup
+        }
+        func webViewDidClose(_ webView: WKWebView) {
+            if webView !== self.webView { topVC()?.dismiss(animated: true) }
+        }
+
+        // ---- alert / confirm / prompt ----
+        func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+                     initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+            let a = UIAlertController(title: "Aurea", message: message, preferredStyle: .alert)
+            a.addAction(UIAlertAction(title: "Tamam", style: .default) { _ in completionHandler() })
+            guard let vc = topVC() else { return completionHandler() }
+            vc.present(a, animated: true)
+        }
+        func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+                     initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+            let a = UIAlertController(title: "Aurea", message: message, preferredStyle: .alert)
+            a.addAction(UIAlertAction(title: "Vazgeç", style: .cancel) { _ in completionHandler(false) })
+            a.addAction(UIAlertAction(title: "Tamam", style: .default) { _ in completionHandler(true) })
+            guard let vc = topVC() else { return completionHandler(false) }
+            vc.present(a, animated: true)
+        }
+        func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
+                     initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
+            let a = UIAlertController(title: "Aurea", message: prompt, preferredStyle: .alert)
+            a.addTextField { $0.text = defaultText }
+            a.addAction(UIAlertAction(title: "Vazgeç", style: .cancel) { _ in completionHandler(nil) })
+            a.addAction(UIAlertAction(title: "Tamam", style: .default) { _ in completionHandler(a.textFields?.first?.text) })
+            guard let vc = topVC() else { return completionHandler(nil) }
+            vc.present(a, animated: true)
+        }
+
+        // Mikrofon: yalnızca Aurea sitesi için (sesli asistan)
+        func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+                     initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
+                     decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+            decisionHandler(origin.host == AureaSite.host && type == .microphone ? .prompt : .deny)
+        }
+
+        // ---- indirme: geçici klasöre yaz, sonra paylaş / Dosyalar'a kaydet ----
+        func download(_ download: WKDownload, decideDestinationUsing response: URLResponse,
+                      suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent("indirilenler", isDirectory: true)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let dest = dir.appendingPathComponent(suggestedFilename)
+            try? FileManager.default.removeItem(at: dest)
+            downloads[download] = dest
+            completionHandler(dest)
+        }
+        func downloadDidFinish(_ download: WKDownload) {
+            guard let url = downloads.removeValue(forKey: download), let vc = topVC() else { return }
+            let share = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+            share.popoverPresentationController?.sourceView = vc.view
+            vc.present(share, animated: true)
+        }
+        func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+            downloads.removeValue(forKey: download)
+            let a = UIAlertController(title: "Aurea", message: "Dosya kaydedilemedi: \(error.localizedDescription)", preferredStyle: .alert)
+            a.addAction(UIAlertAction(title: "Tamam", style: .default))
+            topVC()?.present(a, animated: true)
+        }
+    }
+}
